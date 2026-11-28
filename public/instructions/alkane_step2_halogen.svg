@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 72" fill="none">
+  <rect width="220" height="72" rx="10" fill="#F8FAFC"/>
+  <rect x="16" y="18" width="54" height="36" rx="8" fill="#ECFDF5" stroke="#10B981" stroke-width="1.5"/>
+  <text x="43" y="40" text-anchor="middle" font-family="monospace" font-size="13" font-weight="bold" fill="#047857">Cl₂</text>
+  <rect x="80" y="18" width="54" height="36" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+  <text x="107" y="40" text-anchor="middle" font-family="monospace" font-size="13" font-weight="bold" fill="#B91C1C">Br₂</text>
+  <path d="M144 36 H162" stroke="#0284C7" stroke-width="2" stroke-linecap="round"/>
+  <polygon points="160,31 169,36 160,41" fill="#0284C7"/>
+  <rect x="174" y="18" width="32" height="36" rx="8" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5"/>
+  <text x="190" y="34" text-anchor="middle" font-family="monospace" font-size="10" font-weight="bold" fill="#0369A1">3°&gt;2°</text>
+  <text x="190" y="47" text-anchor="middle" font-family="monospace" font-size="10" font-weight="bold" fill="#0369A1">&gt;1°</text>
+</svg>
+

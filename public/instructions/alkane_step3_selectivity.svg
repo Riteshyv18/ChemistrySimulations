@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 72" fill="none">
+  <rect width="220" height="72" rx="10" fill="#F8FAFC"/>
+  <circle cx="38" cy="36" r="14" fill="#334155"/>
+  <text x="38" y="40" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="bold" fill="white">sp³</text>
+  <path d="M58 36 H76" stroke="#64748B" stroke-width="2"/>
+  <polygon points="75,32 82,36 75,40" fill="#64748B"/>
+  <ellipse cx="106" cy="36" rx="16" ry="9" fill="#0284C7"/>
+  <text x="106" y="40" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="bold" fill="white">sp² •</text>
+  <path d="M128 36 H146" stroke="#64748B" stroke-width="2"/>
+  <polygon points="145,32 152,36 145,40" fill="#64748B"/>
+  <circle cx="172" cy="36" r="14" fill="#334155"/>
+  <text x="172" y="40" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="bold" fill="white">R</text>
+  <circle cx="196" cy="36" r="11" fill="#DC2626"/>
+  <text x="196" y="40" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="bold" fill="white">X</text>
+</svg>
+

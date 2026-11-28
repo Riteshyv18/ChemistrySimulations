@@ -49,59 +49,63 @@ const CATALYSTS: CatalystOption[] = [
     name: "No Catalyst",
     shortLabel: "None",
     type: "none",
-    eaValue: 85,
+    eaValue: 165,
     curvePeakY: 0.9,
-    tag: "Uncatalyzed (85 kJ)",
+    tag: "Uncatalyzed (165 kJ)",
     tagColor: "bg-slate-100 text-slate-700 border-slate-300",
-    description: "High natural barrier. Reactants lack sufficient energy and bounce back.",
+    description:
+      "Uncatalyzed gas-phase H₂ + I₂ collision requires 165 kJ/mol. Molecules lack enough energy and bounce back.",
     barrierOutcome: "blocked",
   },
   {
-    id: "catalyst_alpha",
-    name: "Catalyst Alpha (Weak)",
-    shortLabel: "Cat α",
+    id: "weak_au",
+    name: "Gold Surface (Au)",
+    shortLabel: "Au (Gold)",
     type: "weak",
-    eaValue: 60,
+    eaValue: 105,
     curvePeakY: 0.45,
-    tag: "Weak (60 kJ)",
+    tag: "Weak (105 kJ)",
     tagColor: "bg-amber-100 text-amber-800 border-amber-300",
-    description: "Lowers Ea slightly, but barrier remains too high for efficient conversion.",
+    description:
+      "Gold weakly adsorbs reactants, lowering Ea to 105 kJ/mol—still too high for rapid conversion.",
     barrierOutcome: "partial",
   },
   {
-    id: "catalyst_beta",
-    name: "Catalyst Beta (Optimal)",
-    shortLabel: "Cat β",
+    id: "optimal_pt",
+    name: "Platinum (Pt)",
+    shortLabel: "Pt (Platinum)",
     type: "optimal",
-    eaValue: 35,
+    eaValue: 58,
     curvePeakY: 0.05,
-    tag: "Target Met (35 kJ)",
+    tag: "Target Met (58 kJ)",
     tagColor: "bg-emerald-100 text-emerald-800 border-emerald-300",
-    description: "Provides an alternative low-energy pathway. Reactants surmount barrier effortlessly!",
+    description:
+      "Platinum dissociatively adsorbs H₂ and I₂ on active sites, lowering Ea to 58 kJ/mol for rapid HI formation!",
     barrierOutcome: "success",
   },
   {
-    id: "inhibitor",
-    name: "Inhibitor (Poison)",
-    shortLabel: "Inhibitor",
+    id: "inhibitor_co",
+    name: "Carbon Monoxide (CO Poison)",
+    shortLabel: "CO (Poison)",
     type: "inhibitor",
-    eaValue: 110,
+    eaValue: 195,
     curvePeakY: 1.15,
-    tag: "Inhibitor (110 kJ)",
+    tag: "Inhibitor (195 kJ)",
     tagColor: "bg-rose-100 text-rose-800 border-rose-300",
-    description: "Blocks reactive sites, increasing activation energy barrier even further.",
+    description:
+      "CO strongly binds to active surface sites, poisoning the pathway and raising the barrier to 195 kJ/mol.",
     barrierOutcome: "inhibited",
   },
 ];
 
-const TARGET_EA = 35; // Target Ea value in kJ/mol
+const TARGET_EA = 58; // Target Ea value in kJ/mol for Pt-catalyzed H2 + I2 -> 2HI
 
 // ============================================================================
 // 3D MOLECULE & BARRIER COMPONENTS
 // ============================================================================
 
-// 3D Diatomic Reactant Molecule A2 (Red)
-function MoleculeA2({ position }: { position: [number, number, number] }) {
+// 3D Diatomic Reactant Molecule H2 (Light Slate/White)
+function MoleculeH2({ position }: { position: [number, number, number] }) {
   const groupRef = useRef<THREE.Group>(null);
   useFrame((state) => {
     if (groupRef.current) {
@@ -111,35 +115,35 @@ function MoleculeA2({ position }: { position: [number, number, number] }) {
 
   return (
     <group ref={groupRef} position={position}>
-      {/* Atom 1 */}
-      <mesh position={[-0.14, 0, 0]}>
-        <sphereGeometry args={[0.13, 24, 24]} />
-        <meshStandardMaterial color="#EF4444" roughness={0.3} metalness={0.1} />
+      {/* Atom 1 (H) */}
+      <mesh position={[-0.12, 0, 0]}>
+        <sphereGeometry args={[0.11, 24, 24]} />
+        <meshStandardMaterial color="#F8FAFC" roughness={0.25} metalness={0.08} />
       </mesh>
-      <Text position={[-0.14, 0, 0.15]} fontSize={0.12} color="#FFFFFF" anchorX="center" anchorY="middle">
-        A
+      <Text position={[-0.12, 0, 0.13]} fontSize={0.1} color="#0F172A" anchorX="center" anchorY="middle">
+        H
       </Text>
 
       {/* Bond */}
       <mesh position={[0, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.035, 0.035, 0.28, 16]} />
+        <cylinderGeometry args={[0.03, 0.03, 0.24, 16]} />
         <meshStandardMaterial color="#94A3B8" roughness={0.4} />
       </mesh>
 
-      {/* Atom 2 */}
-      <mesh position={[0.14, 0, 0]}>
-        <sphereGeometry args={[0.13, 24, 24]} />
-        <meshStandardMaterial color="#DC2626" roughness={0.3} metalness={0.1} />
+      {/* Atom 2 (H) */}
+      <mesh position={[0.12, 0, 0]}>
+        <sphereGeometry args={[0.11, 24, 24]} />
+        <meshStandardMaterial color="#E2E8F0" roughness={0.25} metalness={0.08} />
       </mesh>
-      <Text position={[0.14, 0, 0.15]} fontSize={0.12} color="#FFFFFF" anchorX="center" anchorY="middle">
-        A
+      <Text position={[0.12, 0, 0.13]} fontSize={0.1} color="#0F172A" anchorX="center" anchorY="middle">
+        H
       </Text>
     </group>
   );
 }
 
-// 3D Diatomic Reactant Molecule B2 (Blue)
-function MoleculeB2({ position }: { position: [number, number, number] }) {
+// 3D Diatomic Reactant Molecule I2 (Deep Violet/Purple)
+function MoleculeI2({ position }: { position: [number, number, number] }) {
   const groupRef = useRef<THREE.Group>(null);
   useFrame((state) => {
     if (groupRef.current) {
@@ -149,35 +153,35 @@ function MoleculeB2({ position }: { position: [number, number, number] }) {
 
   return (
     <group ref={groupRef} position={position}>
-      {/* Atom 1 */}
-      <mesh position={[-0.14, 0, 0]}>
-        <sphereGeometry args={[0.13, 24, 24]} />
-        <meshStandardMaterial color="#3B82F6" roughness={0.3} metalness={0.1} />
+      {/* Atom 1 (I) */}
+      <mesh position={[-0.16, 0, 0]}>
+        <sphereGeometry args={[0.15, 24, 24]} />
+        <meshStandardMaterial color="#7C3AED" roughness={0.3} metalness={0.1} />
       </mesh>
-      <Text position={[-0.14, 0, 0.15]} fontSize={0.12} color="#FFFFFF" anchorX="center" anchorY="middle">
-        B
+      <Text position={[-0.16, 0, 0.17]} fontSize={0.12} color="#FFFFFF" anchorX="center" anchorY="middle">
+        I
       </Text>
 
       {/* Bond */}
       <mesh position={[0, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.035, 0.035, 0.28, 16]} />
+        <cylinderGeometry args={[0.035, 0.035, 0.32, 16]} />
         <meshStandardMaterial color="#94A3B8" roughness={0.4} />
       </mesh>
 
-      {/* Atom 2 */}
-      <mesh position={[0.14, 0, 0]}>
-        <sphereGeometry args={[0.13, 24, 24]} />
-        <meshStandardMaterial color="#2563EB" roughness={0.3} metalness={0.1} />
+      {/* Atom 2 (I) */}
+      <mesh position={[0.16, 0, 0]}>
+        <sphereGeometry args={[0.15, 24, 24]} />
+        <meshStandardMaterial color="#6D28D9" roughness={0.3} metalness={0.1} />
       </mesh>
-      <Text position={[0.14, 0, 0.15]} fontSize={0.12} color="#FFFFFF" anchorX="center" anchorY="middle">
-        B
+      <Text position={[0.16, 0, 0.17]} fontSize={0.12} color="#FFFFFF" anchorX="center" anchorY="middle">
+        I
       </Text>
     </group>
   );
 }
 
-// 3D Product Molecule AB (Red-Blue hetero-diatomic)
-function MoleculeAB({ position }: { position: [number, number, number] }) {
+// 3D Product Molecule HI (Hydrogen Iodide hetero-diatomic)
+function MoleculeHI({ position }: { position: [number, number, number] }) {
   const groupRef = useRef<THREE.Group>(null);
   useFrame((state) => {
     if (groupRef.current) {
@@ -187,28 +191,28 @@ function MoleculeAB({ position }: { position: [number, number, number] }) {
 
   return (
     <group ref={groupRef} position={position}>
-      {/* Atom A (Red) */}
-      <mesh position={[-0.12, 0, 0]}>
-        <sphereGeometry args={[0.13, 24, 24]} />
-        <meshStandardMaterial color="#EF4444" roughness={0.3} />
+      {/* Atom H (White/Slate) */}
+      <mesh position={[-0.13, 0, 0]}>
+        <sphereGeometry args={[0.11, 24, 24]} />
+        <meshStandardMaterial color="#F8FAFC" roughness={0.25} />
       </mesh>
-      <Text position={[-0.12, 0, 0.15]} fontSize={0.12} color="#FFFFFF" anchorX="center" anchorY="middle">
-        A
+      <Text position={[-0.13, 0, 0.13]} fontSize={0.1} color="#0F172A" anchorX="center" anchorY="middle">
+        H
       </Text>
 
       {/* Bond */}
       <mesh position={[0, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.035, 0.035, 0.24, 16]} />
+        <cylinderGeometry args={[0.032, 0.032, 0.26, 16]} />
         <meshStandardMaterial color="#FDE047" roughness={0.3} />
       </mesh>
 
-      {/* Atom B (Blue) */}
-      <mesh position={[0.12, 0, 0]}>
-        <sphereGeometry args={[0.13, 24, 24]} />
-        <meshStandardMaterial color="#3B82F6" roughness={0.3} />
+      {/* Atom I (Purple) */}
+      <mesh position={[0.14, 0, 0]}>
+        <sphereGeometry args={[0.15, 24, 24]} />
+        <meshStandardMaterial color="#7C3AED" roughness={0.3} />
       </mesh>
-      <Text position={[0.12, 0, 0.15]} fontSize={0.12} color="#FFFFFF" anchorX="center" anchorY="middle">
-        B
+      <Text position={[0.14, 0, 0.17]} fontSize={0.12} color="#FFFFFF" anchorX="center" anchorY="middle">
+        I
       </Text>
     </group>
   );
@@ -285,7 +289,7 @@ function EnergyProfileCurve({
             <sphereGeometry args={[0.055, 16, 16]} />
             <meshBasicMaterial color={color} />
           </mesh>
-          <Html position={[0, labelOffsetY, 0]} center>
+          <Html position={[0, labelOffsetY, 0]} center zIndexRange={[10, 0]}>
             <div
               className="px-2 py-0.5 rounded-full bg-white/95 border shadow-xs text-[10px] font-extrabold whitespace-nowrap select-none pointer-events-none"
               style={{ color, borderColor: color }}
@@ -364,17 +368,17 @@ function TravelingMolecule({
   return (
     <group ref={meshRef} scale={1.28}>
       {hasFormedProducts ? (
-        // Render 2 separate AB product molecules (2 AB)
+        // Render 2 separate HI product molecules (2 HI)
         <group>
-          <MoleculeAB position={[-0.22, 0, 0.08]} />
-          <MoleculeAB position={[0.22, 0, -0.08]} />
+          <MoleculeHI position={[-0.24, 0, 0.08]} />
+          <MoleculeHI position={[0.24, 0, -0.08]} />
           <pointLight color="#FBBF24" intensity={1.5} distance={1.2} />
         </group>
       ) : (
-        // Render reacting A2 + B2 complex
+        // Render reacting H2 + I2 complex
         <group>
-          <MoleculeA2 position={[-0.22, 0, 0]} />
-          <MoleculeB2 position={[0.22, 0, 0]} />
+          <MoleculeH2 position={[-0.24, 0, 0]} />
+          <MoleculeI2 position={[0.24, 0, 0]} />
           <pointLight color="#38BDF8" intensity={1.0} distance={1.0} />
         </group>
       )}
@@ -405,7 +409,7 @@ function BarrierEnvironmentScene({
           <meshStandardMaterial color="#E2E8F0" roughness={0.3} metalness={0.1} />
         </mesh>
         <Text position={[0, -0.18, 0]} fontSize={0.14} color="#0F172A" anchorX="center" anchorY="top">
-          REACTANTS (A2 + B2)
+          REACTANTS (H2 + I2)
         </Text>
       </group>
 
@@ -416,7 +420,7 @@ function BarrierEnvironmentScene({
           <meshStandardMaterial color="#E2E8F0" roughness={0.3} metalness={0.1} />
         </mesh>
         <Text position={[0, -0.18, 0]} fontSize={0.14} color="#0F172A" anchorX="center" anchorY="top">
-          PRODUCTS (2 AB)
+          PRODUCTS (2 HI)
         </Text>
       </group>
 
@@ -427,7 +431,7 @@ function BarrierEnvironmentScene({
         opacity={activeCatalyst.type === "none" ? 0.95 : 0.4}
         dashed={activeCatalyst.type !== "none"}
         label="Uncatalyzed"
-        eaText="85 kJ"
+        eaText="165 kJ"
         showLabel={true}
         labelOffsetY={activeCatalyst.type === "inhibitor" ? -0.42 : 0.18}
       />
@@ -676,7 +680,7 @@ export default function ActivationEnergyGamePage({
                     </h3>
                   </div>
                   <p className="text-slate-600 font-medium text-[10px] sm:text-[11px] leading-tight mt-1.5">
-                    See how the energy hill changes between Reactants (A₂ + B₂) and Products (2 AB).
+                    See how the energy hill changes between Reactants (H₂ + I₂) and Products (2 HI).
                   </p>
                 </div>
                 <div className="w-full h-24 sm:h-28 rounded-xl overflow-hidden border border-slate-200/80 bg-slate-50/80 flex items-center justify-center mt-2 shadow-inner p-1">
@@ -896,7 +900,7 @@ export default function ActivationEnergyGamePage({
           SCREEN 3: EXPLANATION MODAL (Clean Full-Screen Rounded Modal)
           ══════════════════════════════════════════════════════════════════════ */}
       {showExplanationModal && (
-        <div className="absolute inset-0 z-50 flex flex-col justify-between bg-white/98 backdrop-blur-md animate-in fade-in duration-150 rounded-3xl sm:rounded-[32px]">
+        <div className="absolute inset-0 z-[120] flex flex-col justify-between bg-white/98 backdrop-blur-md animate-in fade-in duration-150 rounded-3xl sm:rounded-[32px]">
           {/* Header */}
           <div className="flex items-center justify-between p-3 sm:p-4 border-b border-slate-200 bg-white">
             <div>
@@ -943,10 +947,13 @@ export default function ActivationEnergyGamePage({
               <div className="bg-emerald-50/80 p-3 rounded-xl border border-emerald-100 text-slate-700 space-y-1.5 my-1">
                 <ul className="space-y-1 text-xs">
                   <li>
-                    <strong className="text-slate-800">• Without Catalyst (Uncatalyzed):</strong> You must drive all the way over a steep, towering mountain peak (High Ea = 85 kJ/mol). Only cars with massive engine energy can make the climb.
+                    <strong className="text-slate-800">• Uncatalyzed (H₂ + I₂ ⟶ 2 HI):</strong> Without a catalyst, breaking the strong H–H and I–I bonds requires overcoming a steep energy barrier (<strong>Ea = 165 kJ/mol</strong>).
                   </li>
                   <li>
-                    <strong className="text-slate-800">• With Catalyst (Catalyzed):</strong> The catalyst carves a <strong>low-altitude tunnel</strong> through the mountain (Low Ea = 35 kJ/mol). Almost every car can cruise through effortlessly!
+                    <strong className="text-slate-800">• With Platinum Catalyst (Pt):</strong> Platinum provides surface active sites that weaken the H–H and I–I bonds via dissociative adsorption, cutting the activation barrier down to <strong>Ea = 58 kJ/mol</strong>!
+                  </li>
+                  <li>
+                    <strong className="text-slate-800">• Gold (Au) vs. CO Poison:</strong> Gold only weakly lowers the barrier (105 kJ/mol), while Carbon Monoxide (CO) poisons active sites and raises the effective barrier (195 kJ/mol).
                   </li>
                 </ul>
               </div>
@@ -959,10 +966,10 @@ export default function ActivationEnergyGamePage({
                 Catalyst Does NOT Change Enthalpy (ΔH)
               </h4>
               <p className="text-slate-600">
-                Notice that the elevation difference between Town A and Town B is strictly fixed:
+                For the gas-phase reaction H₂(g) + I₂(g) ⟶ 2 HI(g), the enthalpy difference between reactants and products stays strictly fixed:
               </p>
               <div className="font-mono font-bold text-xs sm:text-sm text-blue-900 bg-blue-50 py-2 px-3 rounded-xl border border-blue-200">
-                ΔH = Energy(Products) - Energy(Reactants) = Constant (-45 kJ/mol)
+                ΔH° = Energy(2 HI) − Energy(H₂ + I₂) = Constant (−9.4 kJ/mol)
               </div>
               <p className="text-slate-600 text-xs">
                 A catalyst accelerates both forward and reverse rates by providing an alternative transition state, but it <strong>never</strong> alters reactant energy, product energy, or equilibrium thermodynamics.
@@ -976,16 +983,16 @@ export default function ActivationEnergyGamePage({
               </span>
               <ol className="list-decimal list-inside space-y-2 text-slate-600 pl-1 text-xs sm:text-sm">
                 <li>
-                  <strong className="text-slate-800">Observe the Initial Barrier:</strong> At start (No Catalyst), the energy curve peak is at 85 kJ/mol. Clicking <strong>ACTIVATE</strong> shows the molecules bouncing off the steep hill.
+                  <strong className="text-slate-800">Observe the Initial Barrier:</strong> With No Catalyst, the uncatalyzed H₂ + I₂ curve peaks at <strong>165 kJ/mol</strong>. Clicking <strong>ACTIVATE</strong> shows the molecules bouncing off the steep barrier.
                 </li>
                 <li>
-                  <strong className="text-slate-800">Select Catalysts:</strong> In the bottom dock, test different options (Weak α, Optimal β, Inhibitor).
+                  <strong className="text-slate-800">Compare Real Catalysts:</strong> In the bottom dropdown, test <strong>Au (Gold)</strong> (105 kJ/mol), <strong>Pt (Platinum)</strong> (58 kJ/mol), and <strong>CO (Poison)</strong> (195 kJ/mol).
                 </li>
                 <li>
-                  <strong className="text-slate-800">Reach the Target:</strong> Select <strong>Catalyst Beta</strong> to lower the barrier to <strong>Ea = 35 kJ/mol</strong>.
+                  <strong className="text-slate-800">Reach the Target:</strong> Select <strong>Platinum (Pt)</strong> to lower the barrier to <strong>Ea = 58 kJ/mol</strong>.
                 </li>
                 <li>
-                  <strong className="text-slate-800">Click Activate &amp; Submit:</strong> Watch the reactant molecules glide across the lowered peak into the product valley forming 2AB, then click the green <strong>SUBMIT</strong> button!
+                  <strong className="text-slate-800">Click Activate:</strong> Watch H₂ and I₂ glide over the lowered barrier into the product valley to form <strong>2 HI</strong>!
                 </li>
               </ol>
             </div>
@@ -1007,8 +1014,8 @@ export default function ActivationEnergyGamePage({
       {/* ══════════════════════════════════════════════════════════════════════
           SCREEN 4: VICTORY MODAL (SCORE BREAKDOWN & MASTERY)
           ══════════════════════════════════════════════════════════════════════ */}
-      {showVictoryModal && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center p-3 bg-slate-950/70 backdrop-blur-md animate-in fade-in duration-200">
+      {gameStarted && !showExplanationModal && showVictoryModal && (
+        <div className="absolute inset-0 z-[110] flex items-center justify-center p-3 bg-slate-950/70 backdrop-blur-md animate-in fade-in duration-200">
           <div className="bg-white rounded-2xl p-4 shadow-2xl border border-slate-200 max-w-sm w-full text-center space-y-2.5 animate-in zoom-in-95 duration-200">
             <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-inner">
               <Trophy className="w-5 h-5" />
@@ -1022,7 +1029,7 @@ export default function ActivationEnergyGamePage({
                 Barrier Overcome!
               </h2>
               <p className="text-[11px] text-slate-600 mt-0.5 leading-snug">
-                You lowered the activation energy to 35 kJ/mol and completed the reaction!
+                Platinum lowered Ea to 58 kJ/mol and converted H₂ + I₂ into 2 HI!
               </p>
             </div>
 
@@ -1036,8 +1043,8 @@ export default function ActivationEnergyGamePage({
                 <span className="font-black text-emerald-600">{activeCatalyst.eaValue} kJ/mol (Target Met)</span>
               </div>
               <div className="flex justify-between items-center text-[11px]">
-                <span className="font-semibold text-slate-600">Enthalpy (ΔH):</span>
-                <span className="font-black text-slate-800">-45 kJ/mol (Unchanged)</span>
+                <span className="font-semibold text-slate-600">Enthalpy (ΔH°):</span>
+                <span className="font-black text-slate-800">-9.4 kJ/mol (Unchanged)</span>
               </div>
             </div>
 
@@ -1072,8 +1079,8 @@ export default function ActivationEnergyGamePage({
       {/* ══════════════════════════════════════════════════════════════════════
           SCREEN 5: INCORRECT / RETRY MODAL
           ══════════════════════════════════════════════════════════════════════ */}
-      {showFailModal && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center p-3 bg-slate-950/70 backdrop-blur-md animate-in fade-in duration-200">
+      {gameStarted && !showExplanationModal && showFailModal && (
+        <div className="absolute inset-0 z-[110] flex items-center justify-center p-3 bg-slate-950/70 backdrop-blur-md animate-in fade-in duration-200">
           <div className="bg-white rounded-2xl p-4 shadow-2xl border border-slate-200 max-w-xs w-full text-center space-y-2.5 animate-in zoom-in-95 duration-200">
             <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto shadow-inner">
               <XCircle className="w-5 h-5" />

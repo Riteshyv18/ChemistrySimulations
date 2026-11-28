@@ -446,6 +446,14 @@ const CarboxylicAcidityGamePage = dynamic<{ difficulty?: string; onExit?: () => 
   { ssr: false, loading: LoadingFallback }
 );
 
+const AlkaneHalogenationGamePage = dynamic<{ difficulty?: string; onExit?: () => void }>(
+  () =>
+    import(
+      "@/features/challenges/topics/chemistry/alkane_halogenation/AlkaneHalogenationGamePage"
+    ).then((mod) => mod.default),
+  { ssr: false, loading: LoadingFallback }
+);
+
 const UnitCellBuilderGamePage = dynamic<{ difficulty?: string; onExit?: () => void }>(
   () =>
     import(
@@ -884,6 +892,13 @@ export function ChallengeDispatcher({
       ((normModule.includes("aldehydes") || normModule === "m11") &&
         (normTopic === "43" || normTopic.includes("nomenclature") || normTopic.includes("dimer"))));
 
+  const isAlkaneHalogenation =
+    normTopic === "39" ||
+    normTopic.includes("alkane") ||
+    normTopic.includes("free-radical-chlorination") ||
+    normTopic.includes("halogenation-selectivity") ||
+    (normModule.includes("hydrocarbon") && normTopic === "39");
+
   const isNucleophilicAddition =
     !isQualitativeTests &&
     !isCarbonylStructureDimerization &&
@@ -1007,6 +1022,8 @@ export function ChallengeDispatcher({
     content = <QualitativeTestsGamePage difficulty={normDifficulty} onExit={onExit} />;
   } else if (isCarbonylStructureDimerization) {
     content = <CarbonylStructureGamePage difficulty={normDifficulty} onExit={onExit} />;
+  } else if (isAlkaneHalogenation) {
+    content = <AlkaneHalogenationGamePage difficulty={normDifficulty} onExit={onExit} />;
   } else if (isNucleophilicAddition) {
     content = <NucleophilicAdditionGamePage difficulty={normDifficulty} onExit={onExit} />;
   } else {
@@ -1025,7 +1042,7 @@ export function ChallengeDispatcher({
     <CanvasErrorBoundary>
       <div className="w-full h-screen h-[100dvh] overflow-hidden bg-[#070D1E] select-none relative">
         {/* ─── TOP LEFT CANVAS: EXIT BUTTON (For full-screen canvases without integrated header) ─── */}
-        {showExitButton && !isCarboxylicAcidityHvz && !isAldolCannizzaro && !isQualitativeTests && !isCarbonylStructureDimerization && !isNucleophilicAddition && !isCrystalPacking && !isUnitCellBuilder && !isSolidStateClassification && !isRefiningOfMetals && !isReductionExtraction && !isCrushingRoastingCalcination && !isOreConcentration && !isGibbsFreeEnergy && !isEntropy && !isHesssLaw && !isEnthalpyHeatCapacity && !isFirstLawThermodynamics && !isSolubilityProduct && !isIonicEquilibrium && !isLeChatelier && !isEquilibriumConstant && !isChemicalEquilibrium && !isCollisionTheory && !isReactionRateControl && !isActivationEnergy && !isRateLawHalfLife && !isConcentrationTerms && !isRaoultsLaw && !isColligativeProperties && !isOsmoticPressure && !isSolutions && !isGalvanicCell && !isElectronIonFlow && !isElectrodePotential && !isElectrolysis && !isDualNature && !isAtomicOrbitals && !isElectronicConfig && !isBohr && !isVsepr && !isQuantumNumbers && !isHybridizationLevel1 && !isHybridizationLevel2 && !isHybridizationLevel3 && !isMotLevel1 && !isMotLevel2 && !isMotLevel3 && (
+        {showExitButton && !isAlkaneHalogenation && !isCarboxylicAcidityHvz && !isAldolCannizzaro && !isQualitativeTests && !isCarbonylStructureDimerization && !isNucleophilicAddition && !isCrystalPacking && !isUnitCellBuilder && !isSolidStateClassification && !isRefiningOfMetals && !isReductionExtraction && !isCrushingRoastingCalcination && !isOreConcentration && !isGibbsFreeEnergy && !isEntropy && !isHesssLaw && !isEnthalpyHeatCapacity && !isFirstLawThermodynamics && !isSolubilityProduct && !isIonicEquilibrium && !isLeChatelier && !isEquilibriumConstant && !isChemicalEquilibrium && !isCollisionTheory && !isReactionRateControl && !isActivationEnergy && !isRateLawHalfLife && !isConcentrationTerms && !isRaoultsLaw && !isColligativeProperties && !isOsmoticPressure && !isSolutions && !isGalvanicCell && !isElectronIonFlow && !isElectrodePotential && !isElectrolysis && !isDualNature && !isAtomicOrbitals && !isElectronicConfig && !isBohr && !isVsepr && !isQuantumNumbers && !isHybridizationLevel1 && !isHybridizationLevel2 && !isHybridizationLevel3 && !isMotLevel1 && !isMotLevel2 && !isMotLevel3 && (
           <div className="absolute top-0.9 sm:top-1.6 left-2 sm:left-3.5 z-[60] pointer-events-auto">
             <button
               type="button"

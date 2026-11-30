@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 72" fill="none">
+  <rect width="220" height="72" rx="10" fill="#F8FAFC"/>
+  <circle cx="38" cy="36" r="11" fill="#334155"/>
+  <text x="38" y="40" text-anchor="middle" font-family="sans-serif" font-size="9" font-weight="bold" fill="white">C</text>
+  <line x1="49" y1="33" x2="73" y2="33" stroke="#64748B" stroke-width="2.5"/>
+  <line x1="49" y1="39" x2="73" y2="39" stroke="#64748B" stroke-width="2.5"/>
+  <circle cx="84" cy="36" r="11" fill="#334155"/>
+  <text x="84" y="40" text-anchor="middle" font-family="sans-serif" font-size="9" font-weight="bold" fill="white">C</text>
+  <path d="M104 36 H128" stroke="#0284C7" stroke-width="2.2" stroke-linecap="round"/>
+  <polygon points="126,31.5 135,36 126,40.5" fill="#0284C7"/>
+  <circle cx="156" cy="36" r="11" fill="#334155"/>
+  <text x="156" y="40" text-anchor="middle" font-family="sans-serif" font-size="9" font-weight="bold" fill="white">C</text>
+  <line x1="167" y1="36" x2="185" y2="36" stroke="#C2410C" stroke-width="2.5"/>
+  <circle cx="195" cy="36" r="11" fill="#C2410C"/>
+  <text x="195" y="40" text-anchor="middle" font-family="sans-serif" font-size="9" font-weight="bold" fill="white">Br</text>
+</svg>
+

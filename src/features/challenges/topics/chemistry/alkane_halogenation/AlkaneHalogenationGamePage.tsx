@@ -550,6 +550,17 @@ export default function AlkaneHalogenationGamePage({
               {stage.mathDerivation.conclusion}
             </div>
           </div>
+
+          {/* Bottom Bar: RESUME CHALLENGE Button */}
+          <div className="p-3.5 border-t border-slate-200 bg-white flex items-center justify-center shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowExplanation(false)}
+              className="px-8 py-2.5 rounded-full font-black text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer transform hover:scale-105 active:scale-95"
+            >
+              RESUME CHALLENGE
+            </button>
+          </div>
         </div>
       )}
 

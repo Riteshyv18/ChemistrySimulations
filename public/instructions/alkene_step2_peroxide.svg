@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 72" fill="none">
+  <rect width="220" height="72" rx="10" fill="#F8FAFC"/>
+  <rect x="16" y="18" width="90" height="36" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="61" y="40" text-anchor="middle" font-family="monospace" font-size="11" font-weight="bold" fill="#6D28D9">ROOR ON</text>
+  <rect x="118" y="18" width="86" height="36" rx="10" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5"/>
+  <text x="161" y="40" text-anchor="middle" font-family="monospace" font-size="11" font-weight="bold" fill="#0369A1">C₁ / C₂ / C₃</text>
+</svg>
+

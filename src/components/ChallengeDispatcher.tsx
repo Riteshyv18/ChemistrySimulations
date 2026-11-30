@@ -454,6 +454,30 @@ const AlkaneHalogenationGamePage = dynamic<{ difficulty?: string; onExit?: () =>
   { ssr: false, loading: LoadingFallback }
 );
 
+const AlkeneAdditionGamePage = dynamic<{ difficulty?: string; onExit?: () => void }>(
+  () =>
+    import(
+      "@/features/challenges/topics/chemistry/alkene_addition/AlkeneAdditionGamePage"
+    ).then((mod) => mod.default),
+  { ssr: false, loading: LoadingFallback }
+);
+
+const AlkyneReactionsGamePage = dynamic<{ difficulty?: string; onExit?: () => void }>(
+  () =>
+    import(
+      "@/features/challenges/topics/chemistry/alkyne_reactions/AlkyneReactionsGamePage"
+    ).then((mod) => mod.default),
+  { ssr: false, loading: LoadingFallback }
+);
+
+const AromaticEasGamePage = dynamic<{ difficulty?: string; onExit?: () => void }>(
+  () =>
+    import(
+      "@/features/challenges/topics/chemistry/aromatic_eas/AromaticEasGamePage"
+    ).then((mod) => mod.default),
+  { ssr: false, loading: LoadingFallback }
+);
+
 const UnitCellBuilderGamePage = dynamic<{ difficulty?: string; onExit?: () => void }>(
   () =>
     import(
@@ -892,6 +916,30 @@ export function ChallengeDispatcher({
       ((normModule.includes("aldehydes") || normModule === "m11") &&
         (normTopic === "43" || normTopic.includes("nomenclature") || normTopic.includes("dimer"))));
 
+  const isAromaticEas =
+    normTopic === "42" ||
+    normTopic.includes("aromatic") ||
+    normTopic.includes("electrophilic") ||
+    normTopic.includes("benzene") ||
+    normTopic.includes("huckel") ||
+    (normModule.includes("hydrocarbon") && normTopic === "42");
+
+  const isAlkyneReactions =
+    normTopic === "41" ||
+    normTopic.includes("alkyne") ||
+    normTopic.includes("lindlar") ||
+    normTopic.includes("kucherov") ||
+    normTopic.includes("hydrogenation-stereoselector") ||
+    normTopic.includes("acetylide") ||
+    (normModule.includes("hydrocarbon") && normTopic === "41");
+
+  const isAlkeneAddition =
+    normTopic === "40" ||
+    normTopic.includes("alkene") ||
+    normTopic.includes("markovnikov") ||
+    normTopic.includes("ozonolysis") ||
+    (normModule.includes("hydrocarbon") && normTopic === "40");
+
   const isAlkaneHalogenation =
     normTopic === "39" ||
     normTopic.includes("alkane") ||
@@ -1022,6 +1070,12 @@ export function ChallengeDispatcher({
     content = <QualitativeTestsGamePage difficulty={normDifficulty} onExit={onExit} />;
   } else if (isCarbonylStructureDimerization) {
     content = <CarbonylStructureGamePage difficulty={normDifficulty} onExit={onExit} />;
+  } else if (isAromaticEas) {
+    content = <AromaticEasGamePage difficulty={normDifficulty} onExit={onExit} />;
+  } else if (isAlkyneReactions) {
+    content = <AlkyneReactionsGamePage difficulty={normDifficulty} onExit={onExit} />;
+  } else if (isAlkeneAddition) {
+    content = <AlkeneAdditionGamePage difficulty={normDifficulty} onExit={onExit} />;
   } else if (isAlkaneHalogenation) {
     content = <AlkaneHalogenationGamePage difficulty={normDifficulty} onExit={onExit} />;
   } else if (isNucleophilicAddition) {
@@ -1042,7 +1096,7 @@ export function ChallengeDispatcher({
     <CanvasErrorBoundary>
       <div className="w-full h-screen h-[100dvh] overflow-hidden bg-[#070D1E] select-none relative">
         {/* ─── TOP LEFT CANVAS: EXIT BUTTON (For full-screen canvases without integrated header) ─── */}
-        {showExitButton && !isAlkaneHalogenation && !isCarboxylicAcidityHvz && !isAldolCannizzaro && !isQualitativeTests && !isCarbonylStructureDimerization && !isNucleophilicAddition && !isCrystalPacking && !isUnitCellBuilder && !isSolidStateClassification && !isRefiningOfMetals && !isReductionExtraction && !isCrushingRoastingCalcination && !isOreConcentration && !isGibbsFreeEnergy && !isEntropy && !isHesssLaw && !isEnthalpyHeatCapacity && !isFirstLawThermodynamics && !isSolubilityProduct && !isIonicEquilibrium && !isLeChatelier && !isEquilibriumConstant && !isChemicalEquilibrium && !isCollisionTheory && !isReactionRateControl && !isActivationEnergy && !isRateLawHalfLife && !isConcentrationTerms && !isRaoultsLaw && !isColligativeProperties && !isOsmoticPressure && !isSolutions && !isGalvanicCell && !isElectronIonFlow && !isElectrodePotential && !isElectrolysis && !isDualNature && !isAtomicOrbitals && !isElectronicConfig && !isBohr && !isVsepr && !isQuantumNumbers && !isHybridizationLevel1 && !isHybridizationLevel2 && !isHybridizationLevel3 && !isMotLevel1 && !isMotLevel2 && !isMotLevel3 && (
+        {showExitButton && !isAromaticEas && !isAlkyneReactions && !isAlkeneAddition && !isAlkaneHalogenation && !isCarboxylicAcidityHvz && !isAldolCannizzaro && !isQualitativeTests && !isCarbonylStructureDimerization && !isNucleophilicAddition && !isCrystalPacking && !isUnitCellBuilder && !isSolidStateClassification && !isRefiningOfMetals && !isReductionExtraction && !isCrushingRoastingCalcination && !isOreConcentration && !isGibbsFreeEnergy && !isEntropy && !isHesssLaw && !isEnthalpyHeatCapacity && !isFirstLawThermodynamics && !isSolubilityProduct && !isIonicEquilibrium && !isLeChatelier && !isEquilibriumConstant && !isChemicalEquilibrium && !isCollisionTheory && !isReactionRateControl && !isActivationEnergy && !isRateLawHalfLife && !isConcentrationTerms && !isRaoultsLaw && !isColligativeProperties && !isOsmoticPressure && !isSolutions && !isGalvanicCell && !isElectronIonFlow && !isElectrodePotential && !isElectrolysis && !isDualNature && !isAtomicOrbitals && !isElectronicConfig && !isBohr && !isVsepr && !isQuantumNumbers && !isHybridizationLevel1 && !isHybridizationLevel2 && !isHybridizationLevel3 && !isMotLevel1 && !isMotLevel2 && !isMotLevel3 && (
           <div className="absolute top-0.9 sm:top-1.6 left-2 sm:left-3.5 z-[60] pointer-events-auto">
             <button
               type="button"

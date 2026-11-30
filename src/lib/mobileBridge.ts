@@ -42,11 +42,12 @@ export function exitSimulation(): boolean {
   }
 
   // 3. Fallback for desktop / standard browser testing
-  console.log("[SimulationBridge] exitSimulation called outside native app; invoking history fallback.");
+  console.log("[SimulationBridge] exitSimulation called outside native app; invoking history/home fallback.");
   if (typeof window.history !== "undefined" && window.history.length > 1) {
     window.history.back();
     return true;
   }
 
-  return false;
+  window.location.href = "/";
+  return true;
 }

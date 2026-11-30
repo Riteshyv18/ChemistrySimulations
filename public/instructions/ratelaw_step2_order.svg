@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 72" fill="none">
+  <rect width="220" height="72" rx="10" fill="#F8FAFC"/>
+  <rect x="16" y="16" width="84" height="40" rx="8" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.5"/>
+  <text x="58" y="34" text-anchor="middle" font-family="monospace" font-size="10" font-weight="bold" fill="#15803D">ORDER (n)</text>
+  <text x="58" y="48" text-anchor="middle" font-family="monospace" font-size="11" font-weight="bold" fill="#166534">0 | 1 | 2</text>
+  <rect x="114" y="16" width="90" height="40" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+  <text x="159" y="34" text-anchor="middle" font-family="monospace" font-size="10" font-weight="bold" fill="#B45309">t₁/₂ RULE</text>
+  <text x="159" y="48" text-anchor="middle" font-family="monospace" font-size="11" font-weight="bold" fill="#92400E">∝ [A]₀¹⁻ⁿ</text>
+</svg>
+

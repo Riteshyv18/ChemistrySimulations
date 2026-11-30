@@ -1,1190 +1,636 @@
 "use client";
 
-import React, { useState, useMemo, useRef, Suspense, useEffect } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { PerspectiveCamera, OrbitControls } from "@react-three/drei";
-import * as THREE from "three";
+import React, { useState } from "react";
+import { Canvas } from "@react-three/fiber";
 import {
-  ChevronLeft,
-  ChevronRight,
-  RotateCcw,
+  ArrowLeft,
   BookOpen,
-  Trophy,
   CheckCircle2,
-  X,
+  XCircle,
+  RotateCcw,
+  ChevronRight,
+  ChevronLeft,
+  ChevronUp,
+  ChevronDown,
   Play,
-  Pause,
-  Zap,
-  Clock,
-  Sparkles,
-  Layers,
-  ArrowRight,
-  TrendingDown,
-  Target,
-  FlaskConical,
+  Timer,
+  X,
 } from "lucide-react";
 import { exitSimulation } from "@/lib/mobileBridge";
+import RateLawHalfLife3D from "./RateLawHalfLife3D";
+import {
+  useRateLawHalfLifeStore,
+  RATE_LAW_STAGES,
+  ReactionOrder,
+} from "./RateLawHalfLifeStore";
 
-// ============================================================================
-// CONSTANTS & GAMEPLAY SPECS
-// First-Order Reaction: A -> B
-// Initial Concentration [A]0 = 1.000 M
-// Half-life t_1/2 = 10 s
-// Checkpoints: 10s (0.500 M), 20s (0.250 M), 30s (0.125 M)
-// ============================================================================
-
-const INITIAL_CONC = 1.0;
-const HALF_LIFE = 10.0;
-const MAX_MISSION_TIME = 30.0;
-const TOTAL_PARTICLES = 40;
-
-interface CheckpointData {
-  time: number;
-  expectedConc: number;
-  expectedPercent: number;
-  title: string;
-  subtitle: string;
-  options: { label: string; value: number }[];
-}
-
-const CHECKPOINTS: CheckpointData[] = [
-  {
-    time: 10,
-    expectedConc: 0.5,
-    expectedPercent: 50,
-    title: "Checkpoint 1 — 1st Half-Life (10s)",
-    subtitle: "10 seconds have elapsed (1 half-life). Predict the remaining concentration of Reactant A!",
-    options: [
-      { label: "0.750 M (75%)", value: 0.75 },
-      { label: "0.500 M (50%)", value: 0.5 },
-      { label: "0.333 M (33%)", value: 0.333 },
-      { label: "0.250 M (25%)", value: 0.25 },
-    ],
-  },
-  {
-    time: 20,
-    expectedConc: 0.25,
-    expectedPercent: 25,
-    title: "Checkpoint 2 — 2nd Half-Life (20s)",
-    subtitle: "20 seconds have elapsed (2 half-lives). How much Reactant A remains after another halving?",
-    options: [
-      { label: "0.375 M (37.5%)", value: 0.375 },
-      { label: "0.250 M (25%)", value: 0.25 },
-      { label: "0.125 M (12.5%)", value: 0.125 },
-      { label: "0.050 M (5%)", value: 0.05 },
-    ],
-  },
-  {
-    time: 30,
-    expectedConc: 0.125,
-    expectedPercent: 12.5,
-    title: "Checkpoint 3 — 3rd Half-Life (30s)",
-    subtitle: "30 seconds have elapsed (3 half-lives). Final prediction to complete the mission!",
-    options: [
-      { label: "0.187 M (18.7%)", value: 0.187 },
-      { label: "0.125 M (12.5%)", value: 0.125 },
-      { label: "0.062 M (6.2%)", value: 0.062 },
-      { label: "0.000 M (0%)", value: 0.0 },
-    ],
-  },
-];
-
-// ============================================================================
-// 3D REACTION CHAMBER & PARTICLE ANIMATION
-// ============================================================================
-
-interface ParticleState {
-  id: number;
-  initialPos: THREE.Vector3;
-  initialVel: THREE.Vector3;
-}
-
-function SingleParticle({
-  def,
-  isProduct,
-  speedFactor,
-  isRunning,
-}: {
-  def: ParticleState;
-  isProduct: boolean;
-  speedFactor: number;
-  isRunning: boolean;
-}) {
-  const meshRef = useRef<THREE.Group>(null);
-  const posRef = useRef(def.initialPos.clone());
-  const velRef = useRef(def.initialVel.clone());
-
-  const minX = -2.55;
-  const maxX = 2.55;
-  const minY = -0.85;
-  const maxY = 0.95;
-  const minZ = -0.65;
-  const maxZ = 0.65;
-
-  useFrame((_, delta) => {
-    if (!meshRef.current || !isRunning) return;
-    const dt = Math.min(delta, 0.04);
-    const speed = 1.4 * speedFactor;
-
-    const p = posRef.current;
-    const v = velRef.current;
-
-    p.x += v.x * speed * dt;
-    p.y += v.y * speed * dt;
-    p.z += v.z * speed * dt;
-
-    if (p.x <= minX) {
-      p.x = minX;
-      v.x = Math.abs(v.x);
-    } else if (p.x >= maxX) {
-      p.x = maxX;
-      v.x = -Math.abs(v.x);
-    }
-
-    if (p.y <= minY) {
-      p.y = minY;
-      v.y = Math.abs(v.y);
-    } else if (p.y >= maxY) {
-      p.y = maxY;
-      v.y = -Math.abs(v.y);
-    }
-
-    if (p.z <= minZ) {
-      p.z = minZ;
-      v.z = Math.abs(v.z);
-    } else if (p.z >= maxZ) {
-      p.z = maxZ;
-      v.z = -Math.abs(v.z);
-    }
-
-    meshRef.current.position.copy(p);
-  });
-
-  return (
-    <group ref={meshRef} position={def.initialPos}>
-      <mesh>
-        <sphereGeometry args={[0.085, 20, 20]} />
-        <meshStandardMaterial
-          color={isProduct ? "#0284C7" : "#E11D48"}
-          roughness={0.25}
-          metalness={0.4}
-          emissive={isProduct ? "#0369A1" : "#BE123C"}
-          emissiveIntensity={0.25}
-        />
-      </mesh>
-    </group>
-  );
-}
-
-function ReactionChamberVisual() {
-  return (
-    <group position={[0, 0.05, 0]}>
-      {/* Outer Chamber Glass Box */}
-      <mesh>
-        <boxGeometry args={[5.3, 1.95, 1.5]} />
-        <meshPhysicalMaterial
-          color="#38BDF8"
-          transmission={0.92}
-          opacity={0.35}
-          transparent
-          roughness={0.1}
-          ior={1.3}
-          thickness={0.4}
-        />
-      </mesh>
-
-      {/* Frame Beams */}
-      <lineSegments>
-        <edgesGeometry args={[new THREE.BoxGeometry(5.3, 1.95, 1.5)]} />
-        <lineBasicMaterial color="#0284C7" linewidth={2} transparent opacity={0.65} />
-      </lineSegments>
-
-      {/* Chamber Floor Stand */}
-      <mesh position={[0, -1.05, 0]}>
-        <boxGeometry args={[5.6, 0.14, 1.8]} />
-        <meshStandardMaterial color="#334155" roughness={0.4} metalness={0.6} />
-      </mesh>
-
-      {/* Top Pillar Caps */}
-      <mesh position={[0, 1.02, 0]}>
-        <boxGeometry args={[5.5, 0.08, 1.7]} />
-        <meshStandardMaterial color="#475569" roughness={0.4} metalness={0.5} />
-      </mesh>
-    </group>
-  );
-}
-
-function ReactionScene({
-  particleDefs,
-  reactantCount,
-  speedMultiplier,
-  isRunning,
-}: {
-  particleDefs: ParticleState[];
-  reactantCount: number;
-  speedMultiplier: number;
-  isRunning: boolean;
-}) {
-  return (
-    <group position={[0, 0.45, 0]} scale={[0.88, 0.88, 0.88]}>
-      <ReactionChamberVisual />
-      {particleDefs.map((p, idx) => (
-        <SingleParticle
-          key={p.id}
-          def={p}
-          isProduct={idx >= reactantCount}
-          speedFactor={speedMultiplier}
-          isRunning={isRunning}
-        />
-      ))}
-    </group>
-  );
-}
-
-// ============================================================================
-// MAIN COMPONENT
-// ============================================================================
-
-export function RateLawHalfLifeGamePage({
-  difficulty = "level1",
-  onExit,
-}: {
+export interface RateLawHalfLifeGamePageProps {
   difficulty?: string;
   onExit?: () => void;
-}) {
-  const exitSimulationHandler = () => {
-    if (onExit) onExit();
-    else exitSimulation();
-  };
+}
 
-  // Screen Stages: "mission" -> "instructions" -> main game
-  const [introStep, setIntroStep] = useState<"mission" | "instructions">("mission");
-  const [gameStarted, setGameStarted] = useState<boolean>(false);
+const ORDER_OPTIONS: Array<{ id: ReactionOrder; label: string }> = [
+  { id: 0, label: "0th Order" },
+  { id: 1, label: "1st Order" },
+  { id: 2, label: "2nd Order" },
+];
 
-  // --------------------------------------------------------------------------
-  // GAMEPLAY STATE
-  // --------------------------------------------------------------------------
-  const [currentTime, setCurrentTime] = useState<number>(0);
-  const [isRunning, setIsRunning] = useState<boolean>(false);
-  const [speedMultiplier, setSpeedMultiplier] = useState<number>(1);
-  const [score, setScore] = useState<number>(0);
+export default function RateLawHalfLifeGamePage({
+  onExit,
+}: RateLawHalfLifeGamePageProps) {
+  const [screen, setScreen] = useState<"mission" | "instructions" | "lab">(
+    "mission"
+  );
 
-  // Checkpoints status
-  const [completedCheckpoints, setCompletedCheckpoints] = useState<boolean[]>([false, false, false]);
-  const [activeCheckpointIdx, setActiveCheckpointIdx] = useState<number | null>(null);
-  const [selectedPrediction, setSelectedPrediction] = useState<number | null>(null);
-  const [checkpointFeedback, setCheckpointFeedback] = useState<{
-    correct: boolean;
-    text: string;
-  } | null>(null);
+  // Zustand Store
+  const currentStage = useRateLawHalfLifeStore((s) => s.currentStage);
+  const selectedOrder = useRateLawHalfLifeStore((s) => s.selectedOrder);
+  const isSimulating = useRateLawHalfLifeStore((s) => s.isSimulating);
+  const isWon = useRateLawHalfLifeStore((s) => s.isWon);
+  const isGameOver = useRateLawHalfLifeStore((s) => s.isGameOver);
+  const failureReason = useRateLawHalfLifeStore((s) => s.failureReason);
+  const showResultModal = useRateLawHalfLifeStore((s) => s.showResultModal);
 
-  // Modals
-  const [showExplanationModal, setShowExplanationModal] = useState<boolean>(false);
-  const [showVictoryModal, setShowVictoryModal] = useState<boolean>(false);
+  const setSelectedOrder = useRateLawHalfLifeStore((s) => s.setSelectedOrder);
+  const runReaction = useRateLawHalfLifeStore((s) => s.runReaction);
+  const resetSimulation = useRateLawHalfLifeStore((s) => s.resetSimulation);
+  const nextStage = useRateLawHalfLifeStore((s) => s.nextStage);
+  const restartAll = useRateLawHalfLifeStore((s) => s.restartAll);
 
-  // Particles initial positions definition
-  const particleDefs = useMemo(() => {
-    const list: ParticleState[] = [];
-    for (let i = 0; i < TOTAL_PARTICLES; i++) {
-      const x = (Math.random() - 0.5) * 4.6;
-      const y = (Math.random() - 0.5) * 1.3;
-      const z = (Math.random() - 0.5) * 1.1;
+  const stage = RATE_LAW_STAGES[currentStage] || RATE_LAW_STAGES[1];
 
-      const angle = Math.random() * Math.PI * 2;
-      const elev = (Math.random() - 0.5) * 0.9;
-      const vx = Math.cos(angle);
-      const vy = elev;
-      const vz = Math.sin(angle);
+  const [showExplanation, setShowExplanation] = useState(false);
+  const [openOrderDropdown, setOpenOrderDropdown] = useState(false);
 
-      list.push({
-        id: i,
-        initialPos: new THREE.Vector3(x, y, z),
-        initialVel: new THREE.Vector3(vx, vy, vz).normalize(),
-      });
-    }
-    return list;
-  }, []);
-
-  const currentConc = useMemo(() => {
-    return Math.max(INITIAL_CONC * Math.pow(0.5, currentTime / HALF_LIFE), 0.0001);
-  }, [currentTime]);
-
-  const percentRemaining = (currentConc / INITIAL_CONC) * 100;
-
-  const reactantCount = useMemo(() => {
-    return Math.round(TOTAL_PARTICLES * Math.pow(0.5, currentTime / HALF_LIFE));
-  }, [currentTime]);
-
-  const productCount = TOTAL_PARTICLES - reactantCount;
-
-  // Clock ticker
-  useEffect(() => {
-    if (!isRunning) return;
-
-    const interval = setInterval(() => {
-      setCurrentTime((prev) => {
-        const nextTime = Math.min(prev + 0.1 * speedMultiplier, MAX_MISSION_TIME);
-
-        // Checkpoint detection at 10s, 20s, 30s
-        for (let i = 0; i < CHECKPOINTS.length; i++) {
-          const cp = CHECKPOINTS[i];
-          if (!completedCheckpoints[i] && prev < cp.time && nextTime >= cp.time) {
-            setIsRunning(false);
-            setActiveCheckpointIdx(i);
-            setSelectedPrediction(null);
-            setCheckpointFeedback(null);
-            return cp.time;
-          }
-        }
-
-        if (nextTime >= MAX_MISSION_TIME) {
-          setIsRunning(false);
-          if (completedCheckpoints.every(Boolean)) {
-            setShowVictoryModal(true);
-          }
-        }
-
-        return nextTime;
-      });
-    }, 100);
-
-    return () => clearInterval(interval);
-  }, [isRunning, speedMultiplier, completedCheckpoints]);
-
-  const handleTogglePlay = () => {
-    if (activeCheckpointIdx !== null) return;
-    if (currentTime >= MAX_MISSION_TIME) {
-      handleReset();
-      return;
-    }
-    setIsRunning((prev) => !prev);
-  };
-
-  const handleReset = () => {
-    setIsRunning(false);
-    setCurrentTime(0);
-    setScore(0);
-    setCompletedCheckpoints([false, false, false]);
-    setActiveCheckpointIdx(null);
-    setSelectedPrediction(null);
-    setCheckpointFeedback(null);
-    setShowVictoryModal(false);
-  };
-
-  const handleSubmitPrediction = () => {
-    if (activeCheckpointIdx === null || selectedPrediction === null) return;
-    const cp = CHECKPOINTS[activeCheckpointIdx];
-    const isCorrect = Math.abs(selectedPrediction - cp.expectedConc) < 0.01;
-
-    if (isCorrect) {
-      setScore((s) => s + 100);
-      setCheckpointFeedback({
-        correct: true,
-        text: `Spot on! At t = ${cp.time}s, [A] decreases by half to exactly ${cp.expectedConc.toFixed(
-          3
-        )} M (${cp.expectedPercent}%).`,
-      });
-
-      const updated = [...completedCheckpoints];
-      updated[activeCheckpointIdx] = true;
-      setCompletedCheckpoints(updated);
+  const handleExit = () => {
+    if (onExit) {
+      onExit();
     } else {
-      setCheckpointFeedback({
-        correct: false,
-        text: `Incorrect prediction! Each half-life (10s) cuts the concentration by 50%. The reaction resets to the initial stage so you can try again.`,
-      });
+      exitSimulation();
     }
   };
-
-  const handleResumeAfterCheckpoint = () => {
-    // If answer was incorrect, reset completely to initial stage (0s)
-    if (checkpointFeedback && !checkpointFeedback.correct) {
-      handleReset();
-      return;
-    }
-
-    const nextCpIdx = activeCheckpointIdx;
-    setActiveCheckpointIdx(null);
-    setSelectedPrediction(null);
-    setCheckpointFeedback(null);
-
-    if (nextCpIdx === 2) {
-      setShowVictoryModal(true);
-    } else {
-      setIsRunning(true);
-    }
-  };
-
-  // SVG live graph dimensions (increased height for clear visibility)
-  const graphWidth = 720;
-  const graphHeight = 82;
-  const graphPadding = { top: 10, bottom: 20, left: 45, right: 25 };
-  const innerW = graphWidth - graphPadding.left - graphPadding.right;
-  const innerH = graphHeight - graphPadding.top - graphPadding.bottom;
-
-  const livePath = useMemo(() => {
-    const points: string[] = [];
-    const steps = 70;
-    const tMax = Math.max(currentTime, 0.05);
-
-    for (let i = 0; i <= steps; i++) {
-      const t = (i / steps) * tMax;
-      const c = INITIAL_CONC * Math.pow(0.5, t / HALF_LIFE);
-      const x = graphPadding.left + (t / MAX_MISSION_TIME) * innerW;
-      const y = graphPadding.top + innerH - (c / INITIAL_CONC) * innerH;
-      points.push(`${i === 0 ? "M" : "L"} ${x.toFixed(1)} ${y.toFixed(1)}`);
-    }
-
-    return points.join(" ");
-  }, [currentTime, innerW, innerH]);
-
-  const scrubberX = graphPadding.left + (currentTime / MAX_MISSION_TIME) * innerW;
-  const scrubberY = graphPadding.top + innerH - (currentConc / INITIAL_CONC) * innerH;
 
   return (
-    <div className="w-full h-full h-screen h-[100dvh] bg-[#F8FAFC] text-slate-800 relative overflow-hidden select-none font-sans flex flex-col rounded-3xl sm:rounded-[32px] border border-slate-200 shadow-2xl">
-      {/* ══════════════════════════════════════════════════════════════════════
-          SCREEN 0: MISSION INTRO SCREEN
-          ══════════════════════════════════════════════════════════════════════ */}
-      {!gameStarted && introStep === "mission" && (
-        <div className="absolute inset-0 z-40 flex flex-col justify-between p-3 sm:p-5 bg-white overflow-y-auto rounded-3xl sm:rounded-[32px]">
-          {/* Top Bar: Exit Button */}
+    <div className="w-full h-full h-[100dvh] bg-[#F8FAFC] text-slate-800 relative overflow-hidden select-none font-sans flex flex-col rounded-3xl sm:rounded-[32px]">
+      {/* ══════════════════════════════════════════════════════════════════
+          SCREEN 1: MISSION SCREEN
+          ══════════════════════════════════════════════════════════════════ */}
+      {screen === "mission" && (
+        <div className="absolute inset-0 z-50 flex flex-col justify-between p-3 sm:p-4 bg-white/98 backdrop-blur-md overflow-y-auto rounded-3xl sm:rounded-[32px]">
           <div className="w-full flex items-center justify-between z-10 shrink-0">
             <button
               type="button"
-              onClick={exitSimulationHandler}
-              className="flex items-center gap-1.5 h-7 sm:h-8 px-3.5 rounded-full font-bold text-xs uppercase tracking-wider bg-slate-800 hover:bg-slate-700 text-white shadow-sm transition-all cursor-pointer active:scale-95"
+              onClick={handleExit}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-mono font-bold text-xs uppercase tracking-wider hover:bg-slate-800 transition active:scale-95 shadow-md cursor-pointer"
+              title="Exit Simulation"
             >
-              <ChevronLeft className="w-3.5 h-3.5 text-slate-400" />
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               <span>EXIT</span>
             </button>
-            <div className="w-16" />
           </div>
 
-          {/* Centered Single-Liner Mission Statement */}
-          <div className="max-w-2xl mx-auto my-auto text-center space-y-4 sm:space-y-6 z-10 px-4 py-2 animate-in fade-in duration-200">
-            <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-[#1E293B] tracking-tight leading-tight">
-              <span className="text-[#0284C7]">MISSION:</span> Control the reaction clock and predict reactant concentration after successive half-lives!
+          <div className="max-w-2xl mx-auto my-auto text-center space-y-3 sm:space-y-4 z-10 px-2 sm:px-4 py-2 animate-in fade-in duration-200">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-[#1E293B] tracking-tight leading-snug">
+              <span className="text-[#2563EB]">MISSION:</span> Check the t₁/₂ clue at the top, pick the matching reaction order, and run the reaction!
             </h1>
 
-            <div>
+            <div className="pt-2 sm:pt-4">
               <button
                 type="button"
-                onClick={() => setIntroStep("instructions")}
-                className="px-8 sm:px-10 py-2.5 sm:py-3 rounded-full font-extrabold text-xs sm:text-sm uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-lg shadow-sky-600/30 inline-flex items-center gap-2 cursor-pointer transition-all transform hover:scale-105 active:scale-95"
+                onClick={() => setScreen("instructions")}
+                className="px-6 sm:px-8 py-2 rounded-full font-extrabold text-xs sm:text-sm uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-lg shadow-sky-600/30 flex items-center gap-2 mx-auto cursor-pointer transition-all transform hover:scale-105 active:scale-95"
               >
                 <span>NEXT</span>
                 <ChevronRight className="w-4 h-4 text-sky-200" />
               </button>
             </div>
           </div>
-
-          <div className="h-8 shrink-0" />
         </div>
       )}
 
-      {/* ══════════════════════════════════════════════════════════════════════
-          SCREEN 1: INSTRUCTIONS TO PLAY (3 Guidance Cards)
-          ══════════════════════════════════════════════════════════════════════ */}
-      {!gameStarted && introStep === "instructions" && (
-        <div className="absolute inset-0 z-40 flex flex-col justify-between p-3 sm:p-5 bg-white overflow-y-auto rounded-3xl sm:rounded-[32px]">
-          {/* Top Header */}
+      {/* ══════════════════════════════════════════════════════════════════
+          SCREEN 2: INSTRUCTIONS SCREEN (3 CARDS LANDSCAPE GRID)
+          ══════════════════════════════════════════════════════════════════ */}
+      {screen === "instructions" && (
+        <div className="absolute inset-0 z-50 flex flex-col justify-between p-3 sm:p-4 bg-white/98 backdrop-blur-md overflow-y-auto rounded-3xl sm:rounded-[32px]">
           <div className="w-full flex items-center justify-between z-10 shrink-0">
             <button
               type="button"
-              onClick={exitSimulationHandler}
-              className="flex items-center gap-1.5 h-7 sm:h-8 px-3.5 rounded-full font-bold text-xs uppercase tracking-wider bg-slate-800 hover:bg-slate-700 text-white shadow-sm transition-all cursor-pointer active:scale-95"
+              onClick={handleExit}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-mono font-bold text-xs uppercase tracking-wider hover:bg-slate-800 transition active:scale-95 shadow-md cursor-pointer"
+              title="Exit Simulation"
             >
-              <ChevronLeft className="w-3.5 h-3.5 text-slate-400" />
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               <span>EXIT</span>
             </button>
-
-            {/* Title Pill */}
-            <div className="flex items-center gap-2">
-              <div className="w-8 sm:w-16 h-[2px] bg-gradient-to-r from-transparent via-[#0284C7] to-[#0284C7] rounded-full hidden xs:block" />
-              <div className="px-4 py-1.5 rounded-full bg-slate-900 text-white font-extrabold text-[11px] sm:text-xs tracking-wider flex items-center gap-2 shadow-sm">
-                <span className="w-2 h-2 rounded-full bg-[#38BDF8] animate-ping" />
-                <span>INSTRUCTIONS TO PLAY</span>
-              </div>
-              <div className="w-8 sm:w-16 h-[2px] bg-gradient-to-l from-transparent via-[#0284C7] to-[#0284C7] rounded-full hidden xs:block" />
-            </div>
-
-            <div className="w-16" />
           </div>
 
-          {/* 3 Step Guidance Cards */}
-          <div className="max-w-4xl w-full mx-auto flex flex-col justify-center items-center z-10 px-2 sm:px-4 flex-1">
-            <div className="grid grid-cols-1 sm:grid-cols-3 landscape:grid-cols-3 gap-3 sm:gap-4 w-full items-stretch">
-              {/* Card 1: 3D Reaction Chamber */}
-              <div className="bg-white/95 backdrop-blur-xs rounded-2xl p-3 sm:p-3.5 shadow-md shadow-sky-900/5 border border-sky-200/80 hover:border-sky-400 transition-all flex flex-col justify-between">
+          <div className="max-w-4xl mx-auto my-auto flex flex-col justify-between z-10 px-2 sm:px-3 py-1 w-full animate-in fade-in duration-200 flex-1">
+            <div className="text-center pt-0.5 pb-2">
+              <h2 className="text-[#1E293B] text-sm sm:text-base md:text-lg font-black tracking-wide uppercase">
+                INSTRUCTIONS TO PLAY
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 landscape:grid-cols-3 gap-2.5 sm:gap-3.5 w-full mx-auto my-auto items-stretch">
+              {/* Card 1 */}
+              <div className="bg-white rounded-xl sm:rounded-2xl p-3 sm:p-3.5 shadow-md border border-slate-200 flex flex-col justify-between transition-all hover:shadow-lg">
                 <div>
                   <div className="flex items-center gap-2">
-                    <div className="w-5 h-5 rounded-md bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0 shadow-sm">
+                    <div className="w-6 h-6 rounded-md bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0 shadow-sm">
                       1
                     </div>
                     <h3 className="font-extrabold text-xs sm:text-sm text-slate-800 leading-tight">
-                      3D Reaction Chamber
+                      Read the t₁/₂ Clue
                     </h3>
                   </div>
-                  <div className="mt-1">
-                    <span className="inline-block px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-extrabold text-[9px]">
-                      Reactant A (40) → Product B (0)
-                    </span>
-                  </div>
-                  <p className="text-slate-600 font-medium text-[10px] sm:text-[11px] leading-tight mt-1.5">
-                    Observe the 3D reaction chamber. Watch Reactant A particles decay and transform into Product B over time.
+                  <p className="text-slate-600 font-medium text-xs leading-relaxed mt-2">
+                    Check the top bar to see how t₁/₂ changes when [A]₀ doubles (doubles, constant, or halves).
                   </p>
                 </div>
 
-                {/* Card 1 Graphic: Actual Chamber Image */}
-                <div className="w-full h-20 sm:h-24 rounded-xl overflow-hidden border border-slate-200/80 bg-slate-900/5 flex items-center justify-center mt-2 shadow-inner p-1">
+                <div className="w-full h-14 sm:h-16 rounded-xl bg-slate-50/90 border border-slate-200/80 flex items-center justify-center p-1.5 mt-2.5 overflow-hidden">
                   <img
-                    src="/images/half_life_chamber.png"
-                    alt="3D Reaction Chamber"
-                    className="w-full h-full object-cover rounded-lg"
+                    src="/instructions/ratelaw_step1_conc.svg"
+                    alt="Initial concentration toggle"
+                    className="max-h-full max-w-full object-contain pointer-events-none select-none"
                   />
                 </div>
               </div>
 
-              {/* Card 2: Live Decay Curve */}
-              <div className="bg-white/95 backdrop-blur-xs rounded-2xl p-3 sm:p-3.5 shadow-md shadow-sky-900/5 border border-sky-200/80 hover:border-sky-400 transition-all flex flex-col justify-between">
+              {/* Card 2 */}
+              <div className="bg-white rounded-xl sm:rounded-2xl p-3 sm:p-3.5 shadow-md border border-slate-200 flex flex-col justify-between transition-all hover:shadow-lg">
                 <div>
                   <div className="flex items-center gap-2">
-                    <div className="w-5 h-5 rounded-md bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0 shadow-sm">
+                    <div className="w-6 h-6 rounded-md bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0 shadow-sm">
                       2
                     </div>
                     <h3 className="font-extrabold text-xs sm:text-sm text-slate-800 leading-tight">
-                      Live Decay Curve
+                      Pick Reaction Order
                     </h3>
                   </div>
-                  <div className="mt-1">
-                    <span className="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-extrabold text-[9px]">
-                      10s, 20s, 30s Checkpoints
-                    </span>
-                  </div>
-                  <p className="text-slate-600 font-medium text-[10px] sm:text-[11px] leading-tight mt-1.5">
-                    Track concentration vs. time. At each checkpoint (10s, 20s, 30s), predict the remaining reactant concentration.
+                  <p className="text-slate-600 font-medium text-xs leading-relaxed mt-2">
+                    Choose the matching Reaction Order (0th, 1st, or 2nd) using t₁/₂ ∝ [A]₀¹⁻ⁿ.
                   </p>
                 </div>
 
-                {/* Card 2 Graphic: Actual Decay Curve Image */}
-                <div className="w-full h-20 sm:h-24 rounded-xl overflow-hidden border border-slate-200/80 bg-slate-900/5 flex items-center justify-center mt-2 shadow-inner p-1">
+                <div className="w-full h-14 sm:h-16 rounded-xl bg-slate-50/90 border border-slate-200/80 flex items-center justify-center p-1.5 mt-2.5 overflow-hidden">
                   <img
-                    src="/images/half_life_graph.png"
-                    alt="Live Decay Curve"
-                    className="w-full h-full object-contain rounded-lg bg-white"
+                    src="/instructions/ratelaw_step2_order.svg"
+                    alt="Order and half-life rule"
+                    className="max-h-full max-w-full object-contain pointer-events-none select-none"
                   />
                 </div>
               </div>
 
-              {/* Card 3: Reaction Control Panel */}
-              <div className="bg-white/95 backdrop-blur-xs rounded-2xl p-3 sm:p-3.5 shadow-md shadow-sky-900/5 border border-sky-200/80 hover:border-sky-400 transition-all flex flex-col justify-between">
+              {/* Card 3 */}
+              <div className="bg-white rounded-xl sm:rounded-2xl p-3 sm:p-3.5 shadow-md border border-slate-200 flex flex-col justify-between transition-all hover:shadow-lg">
                 <div>
                   <div className="flex items-center gap-2">
-                    <div className="w-5 h-5 rounded-md bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0 shadow-sm">
+                    <div className="w-6 h-6 rounded-md bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0 shadow-sm">
                       3
                     </div>
                     <h3 className="font-extrabold text-xs sm:text-sm text-slate-800 leading-tight">
-                      Control Panel &amp; Speed
+                      Click Run
                     </h3>
                   </div>
-                  <div className="mt-1">
-                    <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-extrabold text-[9px]">
-                      Clock &amp; Speed: 1x, 2x, 4x
-                    </span>
-                  </div>
-                  <p className="text-slate-600 font-medium text-[10px] sm:text-[11px] leading-tight mt-1.5">
-                    Start the reaction, monitor the clock and remaining concentration, and adjust playback speed between 1x, 2x, and 4x.
+                  <p className="text-slate-600 font-medium text-xs leading-relaxed mt-2">
+                    Press RUN to watch the real 3D molecules react and verify your kinetic law!
                   </p>
                 </div>
 
-                {/* Card 3 Graphic: Actual Control Panel Image */}
-                <div className="w-full h-20 sm:h-24 rounded-xl overflow-hidden border border-slate-200/80 bg-slate-900/5 flex items-center justify-center mt-2 shadow-inner p-1">
+                <div className="w-full h-14 sm:h-16 rounded-xl bg-slate-50/90 border border-slate-200/80 flex items-center justify-center p-1.5 mt-2.5 overflow-hidden">
                   <img
-                    src="/images/half_life_control.png"
-                    alt="Reaction Control Panel"
-                    className="w-full h-full object-contain rounded-lg bg-white"
+                    src="/instructions/ratelaw_step3_reaction.svg"
+                    alt="3D molecular decomposition"
+                    className="max-h-full max-w-full object-contain pointer-events-none select-none"
                   />
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* Bottom Back and Play Buttons */}
-          <div className="pt-2 pb-5 sm:pb-7 flex items-center justify-center gap-3 sm:gap-4 shrink-0 z-10">
-            <button
-              type="button"
-              onClick={() => setIntroStep("mission")}
-              className="w-28 sm:w-32 py-2 rounded-full font-black text-xs uppercase tracking-wider bg-slate-900 hover:bg-slate-800 text-white shadow-md transition-all cursor-pointer active:scale-95 text-center flex items-center justify-center gap-1"
-            >
-              <ChevronLeft className="w-3.5 h-3.5 text-slate-400 stroke-[3]" />
-              <span>BACK</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setGameStarted(true)}
-              className="w-28 sm:w-32 py-2 rounded-full font-black text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer transform hover:scale-105 active:scale-95 text-center flex items-center justify-center gap-1"
-            >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              <span>PLAY</span>
-            </button>
+            <div className="pt-2 pb-0.5 flex items-center justify-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => setScreen("mission")}
+                className="px-5 sm:px-6 py-1.5 rounded-full font-bold text-xs uppercase tracking-wider bg-slate-900 hover:bg-slate-800 text-white shadow-md flex items-center gap-1 cursor-pointer transition-all active:scale-95"
+              >
+                <ChevronLeft className="w-3.5 h-3.5 text-white" />
+                <span>BACK</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setScreen("lab")}
+                className="px-6 sm:px-8 py-1.5 rounded-full font-extrabold text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-lg shadow-sky-600/30 flex items-center gap-1.5 cursor-pointer transition-all transform hover:scale-105 active:scale-95"
+              >
+                <Play className="w-3.5 h-3.5 fill-white" />
+                <span>PLAY</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
 
-      {/* ══════════════════════════════════════════════════════════════════════
-          SCREEN 2: MAIN 3D SIMULATION SCREEN
-          ══════════════════════════════════════════════════════════════════════ */}
-      {gameStarted && (
-        <div className="relative w-full h-full flex flex-col justify-between overflow-hidden">
-          {/* ──────────────────────────────────────────────────────────────────
-              LAYER 0: FULL-SCREEN 3D THREE.JS WEBGL CANVAS
-              ────────────────────────────────────────────────────────────────── */}
-          <div className="absolute inset-0 z-0">
-            <Canvas gl={{ antialias: true, alpha: true }}>
-              <PerspectiveCamera makeDefault position={[0, 0.4, 6.2]} fov={34} />
-              <ambientLight intensity={0.9} />
-              <directionalLight position={[5, 8, 5]} intensity={1.3} castShadow />
-              <directionalLight position={[-5, 4, -3]} intensity={0.6} />
-              <pointLight position={[0, 0.7, 0]} intensity={0.6} color="#38BDF8" />
-
-              <gridHelper args={[10, 20, "#E2E8F0", "#F1F5F9"]} position={[0, -0.65, 0]} />
-
-              <Suspense fallback={null}>
-                <ReactionScene
-                  particleDefs={particleDefs}
-                  reactantCount={reactantCount}
-                  speedMultiplier={speedMultiplier}
-                  isRunning={isRunning}
-                />
-              </Suspense>
-
-              <OrbitControls
-                enableZoom={false}
-                enablePan={false}
-                minPolarAngle={Math.PI / 2.6}
-                maxPolarAngle={Math.PI / 1.9}
-                minAzimuthAngle={-Math.PI / 8}
-                maxAzimuthAngle={Math.PI / 8}
+      {/* ══════════════════════════════════════════════════════════════════
+          SCREEN 3: INTERACTIVE LAB GAMEPLAY
+          ══════════════════════════════════════════════════════════════════ */}
+      {screen === "lab" && (
+        <div className="w-full h-full relative z-10 overflow-hidden bg-gradient-to-b from-[#F8FAFC] via-[#F1F5F9] to-[#E2E8F0] rounded-3xl sm:rounded-[32px]">
+          <div className="absolute inset-0 w-full h-full z-0">
+            <Canvas
+              shadows
+              gl={{ antialias: true, alpha: true }}
+              className="w-full h-full"
+            >
+              <RateLawHalfLife3D
+                isModalOpen={showExplanation || showResultModal}
               />
             </Canvas>
           </div>
 
-          {/* ──────────────────────────────────────────────────────────────────
-              LAYER 1: TOP BAR HEADER
-              ────────────────────────────────────────────────────────────────── */}
-          <div className="w-full flex items-center justify-between px-4 sm:px-6 pt-2 pb-0.5 z-30 shrink-0">
-            {/* Exit Button */}
+          {/* Floating Top Header Bar */}
+          <div className="absolute top-0 left-0 right-0 p-3 sm:p-4 z-20 flex items-center justify-between pointer-events-none">
             <button
               type="button"
-              onClick={exitSimulationHandler}
-              className="flex items-center gap-1.5 h-7 px-3.5 rounded-full font-bold text-xs uppercase tracking-wider bg-slate-800 hover:bg-slate-700 text-white shadow-md transition-all cursor-pointer active:scale-95"
+              onClick={handleExit}
+              className="pointer-events-auto flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-mono font-bold text-xs uppercase tracking-wider hover:bg-slate-800 transition active:scale-95 shadow-md cursor-pointer"
             >
-              <ChevronLeft className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <ArrowLeft className="w-3.5 h-3.5" />
               <span>EXIT</span>
             </button>
 
-            {/* Explanation Button */}
+            {/* Single-Line Central Target HUD */}
+            <div className="px-3.5 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-sm font-mono text-[11px] select-none pointer-events-none flex items-center gap-2 whitespace-nowrap">
+              <span className="font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full border border-sky-200/80">
+                STAGE {currentStage}/3
+              </span>
+              <span className="flex items-center gap-1 font-bold text-sky-700">
+                <Timer className="w-3.5 h-3.5 text-sky-600" />
+                <span>{stage.halfLifeClue}</span>
+              </span>
+            </div>
+
             <button
               type="button"
-              onClick={() => setShowExplanationModal(true)}
-              className="flex items-center gap-1.5 h-7 px-3.5 rounded-full font-bold text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/20 transition-all cursor-pointer active:scale-95"
+              onClick={() => {
+                setOpenOrderDropdown(false);
+                setShowExplanation(true);
+              }}
+              className="pointer-events-auto flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-sky-600 hover:bg-sky-500 text-white font-mono font-bold text-xs uppercase tracking-wider transition active:scale-95 shadow-md shadow-sky-600/25 cursor-pointer"
             >
               <BookOpen className="w-3.5 h-3.5" />
               <span>EXPLANATION</span>
             </button>
           </div>
 
-          {/* ──────────────────────────────────────────────────────────────────
-              LAYER 2: TOP-CENTER PARTICLE STATUS PILL
-              ────────────────────────────────────────────────────────────────── */}
-          <div className="w-full flex justify-center px-4 sm:px-6 pointer-events-none z-20 pt-1">
-            <div className="flex items-center gap-2.5 px-3 py-1 rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-md">
-              <div className="flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#E11D48] shadow-xs" />
-                <span className="text-[10px] font-bold text-slate-900">
-                  Reactant A: <strong className="text-rose-600 font-black">{reactantCount}</strong>
-                </span>
+          {/* Floating Bottom Control Dock */}
+          <div className="absolute bottom-0 left-0 right-0 p-3 sm:p-4 z-30 flex items-center justify-center pointer-events-none">
+            <div className="pointer-events-auto py-2 px-3.5 sm:px-5 rounded-full bg-white/95 backdrop-blur-2xl border border-slate-200/90 shadow-lg flex flex-wrap sm:flex-nowrap items-center justify-center gap-2.5 sm:gap-3">
+              {/* Reaction Equation Pill (Left Side, Distinct Color) */}
+              <div className="px-3 py-1 rounded-full bg-sky-50 border border-sky-200 font-mono text-[11px] font-bold text-sky-800 whitespace-nowrap select-none">
+                {stage.reactionEquation}
               </div>
-              <div className="h-2.5 w-[1px] bg-slate-300" />
-              <div className="flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#0284C7] shadow-xs" />
-                <span className="text-[10px] font-bold text-slate-900">
-                  Product B: <strong className="text-sky-600 font-black">{productCount}</strong>
-                </span>
-              </div>
-            </div>
-          </div>
 
-          {/* Flexible spacer so chamber has full screen height & width */}
-          <div className="flex-1 pointer-events-none" />
+              <div className="hidden sm:block w-px h-4 bg-slate-200" />
 
-          {/* ──────────────────────────────────────────────────────────────────
-              LAYER 3: BOTTOM DOCK — LIVE DECAY GRAPH & INTEGRATED CONTROLS
-              ────────────────────────────────────────────────────────────────── */}
-          <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 pb-2 z-20">
-            <div className="flex flex-col sm:flex-row items-stretch gap-2.5">
-              {/* Left / Main Card: Live Decay Curve Graph (Takes ~80% of width) */}
-              <div className="w-full sm:w-[80%] bg-white/95 backdrop-blur-md rounded-2xl p-2.5 shadow-xl border border-slate-200/90 flex flex-col justify-between">
-                <div className="flex items-center justify-between px-2 pb-1 border-b border-slate-200">
-                  <div className="flex items-center gap-1.5">
-                    <TrendingDown className="w-3.5 h-3.5 text-rose-600" />
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-950">
-                      LIVE DECAY CURVE: [A] VS. TIME
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 text-[9px] font-black text-slate-900">
-                    <span>10s</span>
-                    <span>•</span>
-                    <span>20s</span>
-                    <span>•</span>
-                    <span>30s Checkpoint</span>
-                  </div>
-                </div>
-
-                {/* SVG Live Graph */}
-                <div className="relative w-full h-[78px] mt-1">
-                  <svg viewBox={`0 0 ${graphWidth} ${graphHeight}`} className="w-full h-full overflow-visible">
-                    <line
-                      x1={graphPadding.left}
-                      y1={graphPadding.top}
-                      x2={graphPadding.left}
-                      y2={graphPadding.top + innerH}
-                      stroke="#475569"
-                      strokeWidth="1.5"
-                    />
-                    <line
-                      x1={graphPadding.left}
-                      y1={graphPadding.top + innerH}
-                      x2={graphPadding.left + innerW}
-                      y2={graphPadding.top + innerH}
-                      stroke="#475569"
-                      strokeWidth="1.5"
-                    />
-
-                    {/* Y-Axis Label - Only 1.0M, No 0.5M or 0.0M hints */}
-                    <text
-                      x={graphPadding.left - 5}
-                      y={graphPadding.top + 3}
-                      textAnchor="end"
-                      className="text-[8.5px] fill-slate-950 font-mono font-black"
-                    >
-                      1.0M
-                    </text>
-
-                    {/* Checkpoint Markers (Showing ONLY Time, No Concentration Hints) */}
-                    {CHECKPOINTS.map((cp, idx) => {
-                      const x = graphPadding.left + (cp.time / MAX_MISSION_TIME) * innerW;
-                      const isDone = completedCheckpoints[idx];
-
+              {/* Order Upward Dropdown (Violet) */}
+              <div className="relative">
+                {openOrderDropdown && !isSimulating && (
+                  <div className="absolute bottom-full left-0 w-36 mb-2 bg-white/95 backdrop-blur-md rounded-2xl border border-violet-200 shadow-xl shadow-slate-900/15 p-1.5 z-50 space-y-1 animate-in fade-in duration-150">
+                    {ORDER_OPTIONS.map((opt) => {
+                      const isSelected = selectedOrder === opt.id;
                       return (
-                        <g key={idx}>
-                          <line
-                            x1={x}
-                            y1={graphPadding.top}
-                            x2={x}
-                            y2={graphPadding.top + innerH}
-                            stroke={isDone ? "#059669" : "#64748B"}
-                            strokeWidth="1.2"
-                            strokeDasharray="2 2"
-                          />
-                          <circle
-                            cx={x}
-                            cy={graphPadding.top + innerH - (cp.expectedConc / INITIAL_CONC) * innerH}
-                            r="3.5"
-                            fill={isDone ? "#059669" : "#334155"}
-                          />
-                          <text
-                            x={x}
-                            y={graphPadding.top + innerH + 13}
-                            textAnchor="middle"
-                            className={`text-[8.5px] font-mono font-black ${
-                              isDone ? "fill-emerald-800" : "fill-slate-950"
-                            }`}
-                          >
-                            {cp.time}s
-                          </text>
-                        </g>
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedOrder(opt.id);
+                            setOpenOrderDropdown(false);
+                          }}
+                          className={`w-full text-left px-3 py-1.5 rounded-xl font-mono text-[11px] font-bold transition-all cursor-pointer flex items-center justify-between ${
+                            isSelected
+                              ? "bg-violet-50 text-violet-700 border border-violet-200"
+                              : "text-slate-700 hover:bg-slate-100"
+                          }`}
+                        >
+                          <span>{opt.label}</span>
+                          {isSelected && (
+                            <span className="w-1.5 h-1.5 rounded-full bg-violet-600" />
+                          )}
+                        </button>
                       );
                     })}
-
-                    {/* Live Curve Path */}
-                    {currentTime > 0 && (
-                      <path
-                        d={livePath}
-                        fill="none"
-                        stroke="#E11D48"
-                        strokeWidth="2.2"
-                        strokeLinecap="round"
-                      />
-                    )}
-
-                    {/* Live Scrubber Indicator */}
-                    {currentTime > 0 && (
-                      <g>
-                        <line
-                          x1={scrubberX}
-                          y1={graphPadding.top}
-                          x2={scrubberX}
-                          y2={graphPadding.top + innerH}
-                          stroke="#E11D48"
-                          strokeWidth="1"
-                          strokeDasharray="2 2"
-                        />
-                        <circle cx={scrubberX} cy={scrubberY} r="3.5" fill="#E11D48" />
-                        <circle cx={scrubberX} cy={scrubberY} r="6" fill="#E11D48" opacity="0.3" />
-                      </g>
-                    )}
-                  </svg>
-                </div>
-              </div>
-
-              {/* Right Card: Next to Live Decay Curve — Clock, Speed & Long Start Button (Takes remaining ~20% of width, No Concentration hints) */}
-              <div className="w-full sm:w-[20%] bg-white/95 backdrop-blur-md rounded-2xl p-2.5 shadow-xl border border-slate-200/90 flex flex-col justify-between shrink-0">
-                {/* Clock Mini-Stat Only (Concentration removed to avoid giving hints) */}
-                <div className="bg-slate-50 px-2 py-1.5 rounded-xl border border-slate-200 flex items-center justify-between">
-                  <div className="flex items-center gap-1 text-[9px] font-black text-slate-700 uppercase">
-                    <Clock className="w-3 h-3 text-sky-600" /> CLOCK
-                  </div>
-                  <div className="text-xs font-black font-mono text-slate-950">
-                    {currentTime.toFixed(1)}<span className="text-[9.5px] text-slate-600 ml-0.5">s</span>
-                  </div>
-                </div>
-
-                {/* Speed Multiplier */}
-                <div className="flex items-center justify-between py-1 px-1 bg-slate-50 rounded-xl border border-slate-100">
-                  <span className="text-[9px] font-black uppercase text-slate-700 tracking-wider">SPEED:</span>
-                  <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200">
-                    {[1, 2, 4].map((spd) => (
-                      <button
-                        key={spd}
-                        type="button"
-                        onClick={() => setSpeedMultiplier(spd)}
-                        className={`px-2 py-0.5 rounded text-[9px] font-black transition-all cursor-pointer ${
-                          speedMultiplier === spd
-                            ? "bg-white text-sky-800 shadow-xs border border-slate-200"
-                            : "text-slate-700 hover:text-black"
-                        }`}
-                      >
-                        {spd}×
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Long Action Button: Start / Pause Reaction next to decay curve */}
-                <button
-                  type="button"
-                  onClick={handleTogglePlay}
-                  className={`w-full py-2.5 rounded-xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-md transition-all cursor-pointer active:scale-95 ${
-                    isRunning
-                      ? "bg-amber-500 hover:bg-amber-600 text-white shadow-amber-500/20"
-                      : "bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-sky-600/30"
-                  }`}
-                >
-                  {isRunning ? (
-                    <>
-                      <Pause className="w-3.5 h-3.5 fill-current" />
-                      <span>PAUSE</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play className="w-3.5 h-3.5 fill-current" />
-                      <span>{currentTime >= MAX_MISSION_TIME ? "REPLAY" : "START REACTION"}</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* ──────────────────────────────────────────────────────────────────
-              LAYER 4: CHECKPOINT PREDICTION CHALLENGE MODAL
-              ────────────────────────────────────────────────────────────────── */}
-          {activeCheckpointIdx !== null && (
-            <div className="absolute inset-0 z-40 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-              <div className="bg-white rounded-3xl p-5 sm:p-6 max-w-lg w-full shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-200">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center font-black text-sm shadow-md">
-                      <Sparkles className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h3 className="font-extrabold text-sm sm:text-base text-slate-800">
-                        {CHECKPOINTS[activeCheckpointIdx].title}
-                      </h3>
-                      <p className="text-[11px] text-slate-500 font-semibold">
-                        Half-Life Prediction Challenge
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <p className="text-slate-600 font-medium text-xs sm:text-sm mt-3 leading-relaxed">
-                  {CHECKPOINTS[activeCheckpointIdx].subtitle}
-                </p>
-
-                {/* Options Selection */}
-                <div className="grid grid-cols-2 gap-2.5 my-4">
-                  {CHECKPOINTS[activeCheckpointIdx].options.map((opt, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      disabled={checkpointFeedback !== null}
-                      onClick={() => setSelectedPrediction(opt.value)}
-                      className={`py-3 px-3 rounded-2xl border text-xs sm:text-sm font-bold transition-all cursor-pointer text-center ${
-                        selectedPrediction === opt.value
-                          ? "border-[#0284C7] bg-sky-50 text-sky-800 shadow-sm ring-2 ring-sky-400"
-                          : "border-slate-200 bg-slate-50/70 hover:bg-slate-100 text-slate-700"
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Feedback Alert */}
-                {checkpointFeedback && (
-                  <div
-                    className={`p-3 rounded-2xl border text-xs font-semibold mb-3 ${
-                      checkpointFeedback.correct
-                        ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                        : "bg-rose-50 border-rose-200 text-rose-800"
-                    }`}
-                  >
-                    {checkpointFeedback.text}
                   </div>
                 )}
 
-                {/* Submit / Continue / Retry Button */}
-                <div className="flex justify-end pt-2">
-                  {!checkpointFeedback ? (
-                    <button
-                      type="button"
-                      disabled={selectedPrediction === null}
-                      onClick={handleSubmitPrediction}
-                      className="w-full py-2.5 rounded-full font-black text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] disabled:opacity-50 text-white shadow-md transition-all cursor-pointer"
-                    >
-                      SUBMIT PREDICTION
-                    </button>
-                  ) : checkpointFeedback.correct ? (
-                    <button
-                      type="button"
-                      onClick={handleResumeAfterCheckpoint}
-                      className="w-full py-2.5 rounded-full font-black text-xs uppercase tracking-wider bg-emerald-600 hover:bg-emerald-700 text-white shadow-md transition-all cursor-pointer flex items-center justify-center gap-1"
-                    >
-                      <span>CONTINUE REACTION</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleResumeAfterCheckpoint}
-                      className="w-full py-2.5 rounded-full font-black text-xs uppercase tracking-wider bg-rose-600 hover:bg-rose-700 text-white shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>TRY AGAIN (RESTART AT 0s)</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ──────────────────────────────────────────────────────────────────
-              LAYER 5: VICTORY & SUMMARY MODAL
-              ────────────────────────────────────────────────────────────────── */}
-          {showVictoryModal && (
-            <div className="absolute inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-              <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-200 text-center animate-in fade-in zoom-in-95 duration-200">
-                <div className="w-16 h-16 rounded-3xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mx-auto mb-3 text-emerald-600 shadow-md">
-                  <Trophy className="w-8 h-8" />
-                </div>
-
-                <h2 className="text-xl sm:text-2xl font-black text-slate-800 mb-1">
-                  Mission Accomplished!
-                </h2>
-                <p className="text-slate-600 text-xs sm:text-sm mb-4">
-                  You successfully mastered the first-order half-life relationship across 3 complete half-lives!
-                </p>
-
-                <div className="bg-slate-50 rounded-2xl p-3 border border-slate-200/80 mb-4 space-y-1.5 text-xs text-left">
-                  <div className="flex justify-between font-medium">
-                    <span className="text-slate-500">Initial Concentration:</span>
-                    <span className="font-bold text-slate-800">1.000 M (100%)</span>
-                  </div>
-                  <div className="flex justify-between font-medium">
-                    <span className="text-slate-500">Final (at 30s):</span>
-                    <span className="font-bold text-emerald-600">0.125 M (12.5%)</span>
-                  </div>
-                  <div className="flex justify-between font-medium">
-                    <span className="text-slate-500">Total Score Earned:</span>
-                    <span className="font-bold text-amber-600">{score} / 300 PTS</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={handleReset}
-                    className="flex-1 py-2.5 rounded-full font-black text-xs uppercase tracking-wider bg-slate-100 hover:bg-slate-200 text-slate-700 transition-all cursor-pointer"
-                  >
-                    REPLAY
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowVictoryModal(false);
-                      setShowExplanationModal(true);
-                    }}
-                    className="flex-1 py-2.5 rounded-full font-black text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5"
-                  >
-                    <BookOpen className="w-3.5 h-3.5" />
-                    <span>EXPLANATION</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ──────────────────────────────────────────────────────────────────
-              SCREEN 3 / LAYER 6: EXPLANATION MODAL (Clean Full-Screen Rounded Modal)
-              ────────────────────────────────────────────────────────────────── */}
-          {showExplanationModal && (
-            <div className="absolute inset-0 z-50 flex flex-col justify-between bg-white/98 backdrop-blur-md animate-in fade-in duration-150 rounded-3xl sm:rounded-[32px]">
-              {/* Header */}
-              <div className="flex items-center justify-between p-3 sm:p-4 border-b border-slate-200 bg-white">
-                <div>
-                  <h2 className="text-sm sm:text-base font-black text-slate-900 tracking-tight">
-                    Rate Law, Reaction Order &amp; Half-Life Guide
-                  </h2>
-                  <p className="text-[10px] sm:text-xs text-slate-500 font-medium">
-                    Module 05: Chemical Kinetics • Rate Laws &amp; Decay Kinetics
-                  </p>
-                </div>
                 <button
                   type="button"
-                  onClick={() => setShowExplanationModal(false)}
-                  className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-all cursor-pointer"
+                  disabled={isSimulating}
+                  onClick={() => setOpenOrderDropdown((v) => !v)}
+                  className="px-3.5 py-1.5 rounded-full bg-violet-50 hover:bg-violet-100 border border-violet-200 font-mono text-[11px] font-bold text-violet-800 cursor-pointer flex items-center gap-1.5 transition-all disabled:opacity-50"
                 >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Explanation Content */}
-              <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-8 space-y-6 text-slate-700 leading-relaxed font-sans text-xs sm:text-sm">
-                {/* 1. The Big Everyday Question */}
-                <div className="space-y-3 bg-sky-50/70 p-4 rounded-2xl border border-sky-100">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-sky-700 bg-sky-200/60 px-2.5 py-0.5 rounded-full inline-block">
-                    PART 1: THE BIG EVERYDAY QUESTION
+                  <span>
+                    {ORDER_OPTIONS.find((o) => o.id === selectedOrder)?.label}
                   </span>
-                  <h3 className="font-extrabold text-sm sm:text-base text-slate-900">
-                    &ldquo;How Fast Do Things Disappear?&rdquo;
-                  </h3>
-                  <p className="text-slate-600">
-                    When you take medicine (like a headache pill), it doesn&apos;t stay in your body forever, nor does it vanish all at once in one second.
-                  </p>
-                  <p className="text-slate-600">
-                    Instead, your body slowly breaks it down over time.
-                  </p>
-                  <div className="bg-white p-3 rounded-xl border border-sky-200/80 text-xs sm:text-sm text-slate-700 space-y-1.5">
-                    <p className="font-semibold text-slate-900">But how does it break down?</p>
-                    <p className="text-slate-600">
-                      Does it lose 10 mg every hour steadily like a leaking bucket? <strong>No!</strong>
-                    </p>
-                    <p className="text-[#0284C7] font-bold">
-                      It decreases by percentage (by halves).
-                    </p>
-                  </div>
-                  <p className="text-xs text-slate-500 font-medium">
-                    This brings us to the core concept: <strong>Half-Life (t₁/₂)</strong>.
-                  </p>
-                </div>
-
-                {/* 2. What Is Half-Life in Simple Words? */}
-                <div className="space-y-3 border-l-4 border-emerald-500 pl-3.5 sm:pl-4 py-1">
-                  <h4 className="font-extrabold text-sm sm:text-base text-slate-900">
-                    2. What Is Half-Life in Simple Words?
-                  </h4>
-                  <p className="text-slate-700 font-medium">
-                    <strong>Half-Life</strong> is the time it takes for exactly <strong>HALF (50%)</strong> of what you started with to disappear.
-                  </p>
-                  <p className="text-slate-600">
-                    Imagine you have <strong>40 marbles</strong> in a box:
-                  </p>
-                  <p className="text-slate-600">
-                    You set a timer. Every <strong>10 seconds</strong>, half of whatever is inside turns into dust:
-                  </p>
-                  <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80 font-mono text-xs text-slate-800 space-y-1">
-                    <div>• <strong>At 0 seconds (Start):</strong> You have 40 marbles (100%).</div>
-                    <div>• <strong>After 10 seconds (1st Half-Life):</strong> Half disappear → <strong>20 marbles remain (50%)</strong>.</div>
-                    <div>• <strong>After 20 seconds (2nd Half-Life):</strong> Half of what was left disappears → <strong>10 marbles remain (25%)</strong>.</div>
-                    <div>• <strong>After 30 seconds (3rd Half-Life):</strong> Half again → <strong>5 marbles remain (12.5%)</strong>.</div>
-                  </div>
-                  <div className="bg-emerald-50/70 p-2.5 rounded-xl border border-emerald-100 text-xs text-emerald-950 space-y-1">
-                    <div className="font-bold text-emerald-800">Notice something very interesting:</div>
-                    <div>• It does <strong>not</strong> reach 0 after 20 seconds!</div>
-                    <div>• Each half-life cuts <strong>whatever is remaining in half</strong>.</div>
-                  </div>
-                </div>
-
-                {/* 3. The Big Scientific Mystery */}
-                <div className="space-y-3 border-l-4 border-indigo-500 pl-3.5 sm:pl-4 py-1">
-                  <h4 className="font-extrabold text-sm sm:text-base text-slate-900">
-                    3. The Big Scientific Mystery: &ldquo;Why Does It Not Depend on Amount?&rdquo; (First-Order Kinetics)
-                  </h4>
-                  <p className="text-slate-600">A student might ask:</p>
-                  <blockquote className="italic font-semibold text-slate-800 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs">
-                    &ldquo;If I start with 1,000,000 molecules instead of 40, won&apos;t it take way longer to reach half?&rdquo;
-                  </blockquote>
-                  <p className="text-slate-700">
-                    The surprising answer in a First-Order reaction is: <strong>NO! It takes the exact same 10 seconds!</strong>
-                  </p>
-                  <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 font-mono text-xs text-slate-800 space-y-1">
-                    <div className="font-sans font-bold text-slate-700">Whether you start with 100 M or 1.0 M:</div>
-                    <div>• 100 M → drops to 50 M in <strong>10 seconds</strong>.</div>
-                    <div>• 1.0 M → drops to 0.5 M in <strong>10 seconds</strong>.</div>
-                  </div>
-                  <div className="space-y-1.5 pt-1">
-                    <p className="font-bold text-slate-900 text-xs sm:text-sm">Why does this happen?</p>
-                    <p className="text-slate-600">Because the reaction speed depends directly on the concentration:</p>
-                    <ul className="list-disc list-inside space-y-1 text-slate-600 text-xs pl-1">
-                      <li>When there is <strong>a lot</strong> of reactant, reactions happen <strong>super fast</strong>.</li>
-                      <li>When there is <strong>less</strong> reactant, reactions <strong>slow down</strong>.</li>
-                    </ul>
-                    <p className="text-slate-700 font-semibold text-xs">
-                      These two effects balance each other out perfectly so that the time to lose 50% is always constant!
-                    </p>
-                  </div>
-
-                  <div className="bg-indigo-50/80 rounded-2xl p-3.5 border border-indigo-100 font-mono text-xs text-indigo-950 space-y-1">
-                    <div className="font-sans font-bold text-indigo-800 mb-1">Mathematically, scientists write this as:</div>
-                    <div className="text-sm font-bold text-indigo-900 bg-white p-2 rounded-xl border border-indigo-200 text-center">
-                      t₁/₂ = 0.693 / k
-                    </div>
-                    <div className="text-[11px] text-slate-600 mt-1 font-sans">
-                      (Notice: There is no starting amount <strong>[A]₀</strong> in this formula! Only the speed constant <strong>k</strong> matters.)
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Bottom Resume Challenge Button */}
-              <div className="p-3 sm:p-4 border-t border-slate-200 bg-white flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => setShowExplanationModal(false)}
-                  className="px-8 py-2.5 rounded-full font-black text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer transform hover:scale-105 active:scale-95"
-                >
-                  RESUME CHALLENGE
+                  {openOrderDropdown ? (
+                    <ChevronDown className="w-3.5 h-3.5 text-violet-500 shrink-0" />
+                  ) : (
+                    <ChevronUp className="w-3.5 h-3.5 text-violet-500 shrink-0" />
+                  )}
                 </button>
               </div>
+
+              {/* RUN Action Button (Emerald) */}
+              <button
+                type="button"
+                disabled={isSimulating}
+                onClick={() => {
+                  setOpenOrderDropdown(false);
+                  runReaction();
+                }}
+                className={`shrink-0 flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full font-mono text-xs font-bold tracking-wider transition-all duration-200 shadow-sm ${
+                  isSimulating
+                    ? "bg-slate-300 text-slate-500 cursor-not-allowed"
+                    : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/25 active:scale-95 cursor-pointer"
+                }`}
+              >
+                <Play
+                  className={`w-3.5 h-3.5 fill-current ${
+                    isSimulating ? "animate-pulse" : ""
+                  }`}
+                />
+                <span>{isSimulating ? "REACTING..." : "RUN"}</span>
+              </button>
             </div>
-          )}
+          </div>
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════════════
+          MODAL 1: EXPLANATION MODAL
+          ══════════════════════════════════════════════════════════════════ */}
+      {showExplanation && (
+        <div className="absolute inset-0 z-[120] bg-white/98 backdrop-blur-md flex flex-col justify-between overflow-hidden animate-in fade-in duration-200 rounded-3xl sm:rounded-[32px]">
+          <div className="flex items-center justify-between p-4 border-b border-slate-100 shrink-0">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center">
+                <BookOpen className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-base font-black text-slate-900">
+                  {stage.mathDerivation.title}
+                </h2>
+                <p className="text-xs text-slate-500 font-bold tracking-wider uppercase font-mono">
+                  Module 05 • Rate Law, Order &amp; Half-Life
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowExplanation(false)}
+              className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto px-5 sm:px-7 py-5 space-y-5 text-slate-700 text-xs sm:text-sm leading-relaxed w-full">
+            {/* Section 1: Core Concepts */}
+            <div className="space-y-2.5 pb-4 border-b border-slate-200">
+              <h3 className="font-black text-slate-900 text-sm sm:text-base">
+                1. The Core Concept
+              </h3>
+              <ul className="space-y-2 text-slate-600 list-disc pl-5">
+                <li>
+                  <strong className="text-slate-900">What is Half-Life (t₁/₂)?</strong>{" "}
+                  The time it takes for <strong>half (50%)</strong> of the starting reactant to react.
+                </li>
+                <li>
+                  <strong className="text-slate-900">What is Reaction Order (n)?</strong>{" "}
+                  In the rate law <span className="font-mono font-bold text-slate-900">Rate = k[A]ⁿ</span>, the order <strong>n</strong> tells you how concentration <strong>[A]₀</strong> affects reaction speed—and how <strong>t₁/₂</strong> changes when you double <strong>[A]₀</strong>:
+                  <div className="font-mono font-bold text-slate-900 mt-1">
+                    t₁/₂ ∝ [A]₀¹⁻ⁿ &nbsp;&nbsp;|&nbsp;&nbsp; Units of k: (mol L⁻¹)¹⁻ⁿ s⁻¹
+                  </div>
+                </li>
+                <li>
+                  <strong className="text-slate-900">0th Order (n = 0):</strong> Speed is{" "}
+                  <strong>constant</strong> (independent of [A]₀). Doubling reactant takes{" "}
+                  <strong>twice as long</strong> to finish half → <strong>t₁/₂ doubles</strong> (t₁/₂ ∝ [A]₀).
+                </li>
+                <li>
+                  <strong className="text-slate-900">1st Order (n = 1):</strong> Speed is{" "}
+                  <strong>proportional</strong> to [A]₀. Double reactant = double speed, so time cancels out →{" "}
+                  <strong>t₁/₂ stays constant</strong>.
+                </li>
+                <li>
+                  <strong className="text-slate-900">2nd Order (n = 2):</strong> Speed depends on{" "}
+                  <strong>[A]₀²</strong> (bimolecular collisions). Double reactant = 4× faster speed →{" "}
+                  <strong>t₁/₂ cuts in half</strong> (t₁/₂ ∝ 1/[A]₀).
+                </li>
+              </ul>
+            </div>
+
+            {/* Section 2: Short Book Reference — Reactions, Integrated Laws & Graphs */}
+            <div className="space-y-3 pb-4 border-b border-slate-200">
+              <h3 className="font-black text-slate-900 text-sm sm:text-base">
+                2. Reactions, Integrated Rate Laws &amp; Graphs
+              </h3>
+              <div className="space-y-3 divide-y divide-slate-200 text-slate-600">
+                <div className="pt-1 space-y-1">
+                  <div className="font-bold text-slate-900">
+                    Zero Order — 2 NH₃(g) —Pt→ N₂(g) + 3 H₂(g)
+                  </div>
+                  <p>
+                    At high pressure, Pt active sites are completely saturated so rate = k (constant).
+                  </p>
+                  <div className="font-mono text-xs text-slate-900">
+                    [A] = [A]₀ − kt &nbsp;|&nbsp; t₁/₂ = [A]₀ / (2k) &nbsp;|&nbsp; Linear Plot: [A] vs. t (slope = −k) &nbsp;|&nbsp; k unit: mol L⁻¹ s⁻¹
+                  </div>
+                </div>
+
+                <div className="pt-3 space-y-1">
+                  <div className="font-bold text-slate-900">
+                    First Order — 2 N₂O₅(g) ⟶ 4 NO₂(g) + O₂(g)
+                  </div>
+                  <p>
+                    Unimolecular N–O–N cleavage; rate is directly proportional to [N₂O₅]. Successive half-lives are always equal.
+                  </p>
+                  <div className="font-mono text-xs text-slate-900">
+                    k = (2.303/t) log([A]₀/[A]) &nbsp;|&nbsp; t₁/₂ = 0.693/k &nbsp;|&nbsp; Linear Plot: ln[A] vs. t (slope = −k) &nbsp;|&nbsp; t₇₅% = 2 t₁/₂, t₈₇.₅% = 3 t₁/₂
+                  </div>
+                </div>
+
+                <div className="pt-3 space-y-1">
+                  <div className="font-bold text-slate-900">
+                    Second Order — 2 NO₂(g) ⟶ 2 NO(g) + O₂(g)
+                  </div>
+                  <p>
+                    Bimolecular collision between two NO₂ molecules; rate = k[NO₂]².
+                  </p>
+                  <div className="font-mono text-xs text-slate-900">
+                    1/[A] − 1/[A]₀ = kt &nbsp;|&nbsp; t₁/₂ = 1 / (k[A]₀) &nbsp;|&nbsp; Linear Plot: 1/[A] vs. t (slope = +k) &nbsp;|&nbsp; k unit: L mol⁻¹ s⁻¹
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Section 3: How to Play & Win Every Stage */}
+            <div className="space-y-3">
+              <h3 className="font-black text-slate-900 text-sm sm:text-base">
+                3. How to Play &amp; Win Every Stage
+              </h3>
+              <p className="text-slate-600">
+                In each stage, read the <strong>[A]₀ ×2 ⇒ t₁/₂</strong> clue in the top bar, pick the matching <strong>Order</strong>, and click <strong>RUN</strong>:
+              </p>
+
+              <div className="space-y-3 divide-y divide-slate-200">
+                <div className="pt-1 space-y-1">
+                  <div className="font-bold text-slate-900">
+                    Stage 1: 2 NH₃(g) —Pt→ N₂(g) + 3 H₂(g)
+                  </div>
+                  <p className="text-slate-600">
+                    <strong>What you see:</strong> [A]₀ ×2 ⇒ t₁/₂: 10s → 20s (t₁/₂ <strong>doubles</strong> when [A]₀ doubles).
+                  </p>
+                  <p className="text-slate-800 font-medium">
+                    <strong>To Win:</strong> Select <strong>0th Order</strong> &nbsp;|&nbsp; Click <strong>RUN</strong> → Next Level!
+                  </p>
+                </div>
+
+                <div className="pt-3 space-y-1">
+                  <div className="font-bold text-slate-900">
+                    Stage 2: 2 N₂O₅(g) ⟶ 4 NO₂(g) + O₂(g)
+                  </div>
+                  <p className="text-slate-600">
+                    <strong>What you see:</strong> [A]₀ ×2 ⇒ t₁/₂: 10s → 10s (t₁/₂ is <strong>constant</strong>).
+                  </p>
+                  <p className="text-slate-800 font-medium">
+                    <strong>To Win:</strong> Select <strong>1st Order</strong> &nbsp;|&nbsp; Click <strong>RUN</strong> → Next Level!
+                  </p>
+                </div>
+
+                <div className="pt-3 space-y-1">
+                  <div className="font-bold text-slate-900">
+                    Stage 3: 2 NO₂(g) ⟶ 2 NO(g) + O₂(g)
+                  </div>
+                  <p className="text-slate-600">
+                    <strong>What you see:</strong> [A]₀ ×2 ⇒ t₁/₂: 10s → 5s (t₁/₂ <strong>halves</strong> when [A]₀ doubles).
+                  </p>
+                  <p className="text-slate-800 font-medium">
+                    <strong>To Win:</strong> Select <strong>2nd Order</strong> &nbsp;|&nbsp; Click <strong>RUN</strong> → Complete!
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════════════
+          MODAL 2: VICTORY MODAL (Compact, Replay + Next Level)
+          ══════════════════════════════════════════════════════════════════ */}
+      {screen === "lab" && !showExplanation && showResultModal && isWon && (
+        <div className="pointer-events-auto bg-slate-900/60 backdrop-blur-xs fixed inset-0 flex items-center justify-center p-4 z-[110] animate-in fade-in zoom-in-95 duration-200 rounded-3xl sm:rounded-[32px]">
+          <div className="bg-white rounded-2xl p-4 text-center max-w-xs w-full shadow-2xl border border-emerald-300">
+            <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-2 shadow-inner">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+
+            <span className="text-[10px] font-mono font-bold text-emerald-700 uppercase tracking-widest px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200">
+              STAGE {currentStage} COMPLETE
+            </span>
+
+            <h3 className="text-sm font-black text-slate-800 mt-1.5 mb-1">
+              Rate Law Verified!
+            </h3>
+
+            <p className="text-[11px] text-slate-600 mb-2.5 leading-snug font-medium">
+              <strong>{stage.reactionEquation}</strong> follows{" "}
+              <strong>{stage.rateLawText}</strong>!
+            </p>
+
+            <div className="w-full p-2 rounded-xl bg-slate-50 border border-slate-200 text-left font-mono text-[10px] mb-3 space-y-0.5">
+              <div className="flex justify-between">
+                <span className="text-slate-500">Order:</span>
+                <span className="font-bold text-emerald-600">
+                  {ORDER_OPTIONS.find((o) => o.id === stage.requiredOrder)?.label}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">t₁/₂ Clue:</span>
+                <span className="font-bold text-sky-700">
+                  {stage.halfLifeClue}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex gap-2 w-full">
+              <button
+                type="button"
+                onClick={resetSimulation}
+                className="flex-1 py-2 px-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-extrabold text-xs transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-95"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Replay</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={currentStage < 3 ? nextStage : restartAll}
+                className="flex-1 py-2 px-3 rounded-xl font-extrabold text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/20 transition-all cursor-pointer active:scale-95 flex items-center justify-center"
+              >
+                {currentStage < 3 ? "Next Level" : "Restart"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════════════
+          MODAL 3: FAILURE MODAL (Compact, Retry + Explanation)
+          ══════════════════════════════════════════════════════════════════ */}
+      {screen === "lab" && !showExplanation && showResultModal && isGameOver && (
+        <div className="pointer-events-auto bg-slate-900/60 backdrop-blur-xs fixed inset-0 flex items-center justify-center p-4 z-[110] animate-in fade-in zoom-in-95 duration-200 rounded-3xl sm:rounded-[32px]">
+          <div className="bg-white rounded-2xl p-4 text-center max-w-xs w-full shadow-2xl border border-rose-300">
+            <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-2 shadow-inner">
+              <XCircle className="w-5 h-5" />
+            </div>
+
+            <span className="text-[10px] font-mono font-bold text-rose-700 uppercase tracking-widest px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200">
+              STAGE {currentStage} • CHECK ORDER
+            </span>
+
+            <h3 className="text-sm font-black text-slate-800 mt-1.5 mb-1">
+              Not Quite Right!
+            </h3>
+
+            <p className="text-[11px] text-slate-600 mb-3 leading-snug font-medium">
+              {failureReason}
+            </p>
+
+            <div className="flex gap-2 w-full">
+              <button
+                type="button"
+                onClick={resetSimulation}
+                className="flex-1 py-2 px-3 rounded-xl font-extrabold text-xs uppercase tracking-wider bg-rose-600 hover:bg-rose-700 text-white shadow-md shadow-rose-600/20 transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-95"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Retry</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowExplanation(true)}
+                className="flex-1 py-2 px-3 rounded-xl border border-sky-300 text-sky-700 font-extrabold text-xs hover:bg-sky-50 transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-95"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>Explanation</span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
   );
 }
-
-export default RateLawHalfLifeGamePage;

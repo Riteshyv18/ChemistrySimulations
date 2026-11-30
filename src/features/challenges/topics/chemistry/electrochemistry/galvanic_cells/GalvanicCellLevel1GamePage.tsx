@@ -1,84 +1,40 @@
 'use client';
 
 import React, { useState, useRef, useMemo, useEffect } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import {
   ChevronLeft,
   ChevronRight,
   Play,
-  RotateCcw,
   BookOpen,
   X,
   CheckCircle2,
-  Sparkles,
-  Zap,
-  Activity,
-  Layers,
-  ArrowRight,
+  Plus,
+  Minus,
 } from 'lucide-react';
 import { exitSimulation } from '@/lib/mobileBridge';
 
-// ── LIGHTWEIGHT WEB AUDIO SYNTHESIZER ─────────────────────────────────────────
-function playAudioTone(type: 'click' | 'correct' | 'wrong' | 'unlock' | 'hum') {
-  if (typeof window === 'undefined') return;
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-
-    const now = ctx.currentTime;
-    if (type === 'click') {
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(800, now);
-      osc.frequency.exponentialRampToValueAtTime(300, now + 0.04);
-      gain.gain.setValueAtTime(0.08, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
-      osc.start(now);
-      osc.stop(now + 0.04);
-    } else if (type === 'correct') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(523.25, now);
-      osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.2);
-      gain.gain.setValueAtTime(0.12, now);
-      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
-      osc.start(now);
-      osc.stop(now + 0.25);
-    } else if (type === 'unlock') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(440, now);
-      osc.frequency.exponentialRampToValueAtTime(880, now + 0.18);
-      gain.gain.setValueAtTime(0.1, now);
-      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
-      osc.start(now);
-      osc.stop(now + 0.25);
-    } else if (type === 'wrong') {
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(220, now);
-      osc.frequency.setValueAtTime(160, now + 0.12);
-      gain.gain.setValueAtTime(0.12, now);
-      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
-      osc.start(now);
-      osc.stop(now + 0.2);
-    } else if (type === 'hum') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(120, now);
-      osc.frequency.setValueAtTime(240, now + 0.3);
-      gain.gain.setValueAtTime(0.06, now);
-      gain.gain.exponentialRampToValueAtTime(0.005, now + 0.35);
-      osc.start(now);
-      osc.stop(now + 0.35);
+// ── RESPONSIVE CAMERA FOR MOBILE LANDSCAPE & DESKTOP ─────────────────────────
+function DaniellCellCamera() {
+  const { camera, size } = useThree();
+  useEffect(() => {
+    const aspect = size.width / Math.max(1, size.height);
+    if (aspect < 1.2) {
+      // Portrait / square
+      camera.position.set(0, 4.2, 11.2);
+    } else if (size.height < 500) {
+      // Mobile landscape (short height)
+      camera.position.set(0, 3.6, 9.6);
+    } else {
+      // Desktop / tablet
+      camera.position.set(0, 3.8, 8.8);
     }
-  } catch {
-    // Web audio might be restricted before user gesture
-  }
+    camera.lookAt(0, 0.65, 0);
+    camera.updateProjectionMatrix();
+  }, [camera, size.width, size.height]);
+  return null;
 }
 
 // ── 3D GLASS BEAKER WITH AQUEOUS SOLUTION ────────────────────────────────────
@@ -86,43 +42,24 @@ function Beaker3D({
   position,
   liquidColor,
   liquidOpacity = 0.55,
-  label,
-  subLabel,
   solutionFormula,
-  isSelected = false,
-  onClick,
+  concentrationM,
 }: {
   position: [number, number, number];
   liquidColor: string;
   liquidOpacity?: number;
-  label: string;
-  subLabel: string;
   solutionFormula: string;
-  isSelected?: boolean;
-  onClick?: () => void;
+  concentrationM?: number;
 }) {
   return (
-    <group
-      position={position}
-      onClick={(e) => {
-        e.stopPropagation();
-        if (onClick) onClick();
-      }}
-    >
-      {/* Outer Selection Glow Ring */}
-      {isSelected && (
-        <mesh position={[0, -0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[1.25, 1.45, 36]} />
-          <meshBasicMaterial color="#38BDF8" transparent opacity={0.8} />
-        </mesh>
-      )}
+    <group position={position}>
       {/* Outer Glass Beaker Cylinder */}
       <mesh position={[0, 0.9, 0]} renderOrder={2}>
         <cylinderGeometry args={[1.2, 1.18, 1.8, 36, 1, true]} />
         <meshPhysicalMaterial
           color="#FFFFFF"
           transparent
-          opacity={0.22}
+          opacity={0.24}
           roughness={0.05}
           metalness={0.05}
           transmission={0.92}
@@ -134,7 +71,7 @@ function Beaker3D({
       {/* Beaker Glass Base */}
       <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[1.18, 36]} />
-        <meshStandardMaterial color="#CBD5E1" transparent opacity={0.5} roughness={0.1} />
+        <meshStandardMaterial color="#CBD5E1" transparent opacity={0.55} roughness={0.1} />
       </mesh>
 
       {/* Glass Rim Top Ring */}
@@ -148,69 +85,56 @@ function Beaker3D({
         <cylinderGeometry args={[1.16, 1.15, 1.45, 36]} />
         <meshStandardMaterial
           color={liquidColor}
-          roughness={0.2}
-          metalness={0.1}
+          roughness={0.18}
+          metalness={0.08}
           transparent
           opacity={liquidOpacity}
         />
       </mesh>
 
-      {/* Solution Meniscus / Top Surface */}
+      {/* Solution Meniscus */}
       <mesh position={[0, 1.47, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
         <circleGeometry args={[1.15, 36]} />
         <meshStandardMaterial
           color={liquidColor}
-          roughness={0.15}
-          metalness={0.15}
+          roughness={0.12}
+          metalness={0.12}
           transparent
-          opacity={Math.min(0.95, liquidOpacity + 0.1)}
+          opacity={Math.min(0.95, liquidOpacity + 0.12)}
         />
       </mesh>
 
-      {/* Beaker Measurement Ticks */}
+      {/* Beaker Graduation Ticks */}
       {[-0.3, 0.0, 0.3, 0.6].map((yOff, idx) => (
         <mesh key={idx} position={[1.18, 0.8 + yOff, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.01, 0.01, 0.2, 8]} />
+          <cylinderGeometry args={[0.01, 0.01, 0.18, 8]} />
           <meshBasicMaterial color="#94A3B8" />
         </mesh>
       ))}
 
-      {/* Liquid Name on Glass Center */}
-      <Html position={[0, 0.65, 1.25]} center distanceFactor={8.5} zIndexRange={[15, 0]}>
-        <div className={`bg-slate-950/80 backdrop-blur-xs px-2.5 py-0.5 rounded-full border ${isSelected ? 'border-sky-400 ring-2 ring-sky-400 text-sky-200 shadow-md' : 'border-white/20 text-white'} font-mono text-[10px] font-extrabold shadow-sm cursor-pointer whitespace-nowrap flex items-center gap-1.5 tracking-wider transition-all`}>
-          <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: liquidColor }} />
+      {/* Liquid Name & Concentration Pill on Glass Front */}
+      <Html position={[0, 0.55, 1.25]} center distanceFactor={6.5} zIndexRange={[10, 0]}>
+        <div className="px-2.5 py-0.5 rounded-full border border-slate-300/80 bg-white/95 text-slate-800 shadow-xs font-mono text-[9px] font-extrabold whitespace-nowrap flex items-center gap-1 tracking-wide pointer-events-none">
+          <span
+            className="w-1.5 h-1.5 rounded-full border border-slate-300"
+            style={{ backgroundColor: liquidColor }}
+          />
           <span>{solutionFormula}</span>
+          {concentrationM !== undefined && (
+            <span className="text-[8.5px] text-sky-700 font-bold">
+              ({concentrationM.toFixed(2)} M)
+            </span>
+          )}
         </div>
       </Html>
-
-
     </group>
   );
 }
 
 // ── 3D ZINC ANODE ELECTRODE STRIP ────────────────────────────────────────────
-function ZincElectrode3D({
-  isPlaced,
-  onClick,
-}: {
-  isPlaced: boolean;
-  onClick: () => void;
-}) {
-  // Target immersed position: left beaker at [-2.2, 1.0, 0], tilted
-  // Unplaced position: on the table beside the beaker at [-3.8, 0.2, 0.6]
-  const targetPos = isPlaced ? [-2.4, 0.95, 0] : [-3.8, 0.15, 0.5];
-  const targetRot = isPlaced ? [0.1, 0.05, 0.25] : [Math.PI / 2, 0, 0.4];
-
+function ZincElectrode3D() {
   return (
-    <group
-      position={targetPos as [number, number, number]}
-      rotation={targetRot as [number, number, number]}
-      onClick={(e) => {
-        e.stopPropagation();
-        onClick();
-      }}
-    >
-      {/* Zinc Metallic Bar */}
+    <group position={[-2.4, 0.95, 0]} rotation={[0.1, 0.05, 0.25]}>
       <mesh castShadow receiveShadow>
         <boxGeometry args={[0.32, 1.9, 0.08]} />
         <meshStandardMaterial
@@ -221,56 +145,30 @@ function ZincElectrode3D({
         />
       </mesh>
 
-      {/* Minimal Transparent Tag for Anode */}
-      <Html position={[-0.8, 1.35, 0]} center distanceFactor={9} zIndexRange={[15, 0]}>
-        <div className="bg-slate-900/80 backdrop-blur-xs px-2.5 py-0.5 rounded-full border border-slate-300/40 text-slate-100 font-mono text-[9px] font-bold shadow-sm pointer-events-none whitespace-nowrap flex items-center gap-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-slate-300" />
+      <Html position={[-0.65, 1.15, 0]} center distanceFactor={6.8} zIndexRange={[10, 0]}>
+        <div className="bg-white/95 backdrop-blur-xs px-2 py-0.5 rounded-full border border-slate-300 text-slate-800 font-mono text-[8.5px] font-bold shadow-xs pointer-events-none whitespace-nowrap flex items-center gap-1">
+          <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
           <span>Anode (Zn)</span>
         </div>
       </Html>
 
-
-
-      {/* Terminal Contact Clamp Top */}
       <mesh position={[0, 0.95, 0]}>
         <cylinderGeometry args={[0.08, 0.08, 0.18, 16]} />
         <meshStandardMaterial color="#475569" metalness={0.9} roughness={0.3} />
       </mesh>
 
-      {/* Alligator Clip Jaw */}
       <mesh position={[0, 1.02, 0]} rotation={[0, 0, Math.PI / 4]}>
         <boxGeometry args={[0.14, 0.14, 0.1]} />
         <meshStandardMaterial color="#0F172A" roughness={0.4} />
       </mesh>
-
-
     </group>
   );
 }
 
 // ── 3D COPPER CATHODE ELECTRODE STRIP ─────────────────────────────────────────
-function CopperElectrode3D({
-  isPlaced,
-  onClick,
-}: {
-  isPlaced: boolean;
-  onClick: () => void;
-}) {
-  // Target immersed position: right beaker at [2.2, 1.0, 0], tilted
-  // Unplaced position: on the table beside the beaker at [3.8, 0.15, 0.5]
-  const targetPos = isPlaced ? [2.4, 0.95, 0] : [3.8, 0.15, 0.5];
-  const targetRot = isPlaced ? [-0.1, -0.05, -0.25] : [Math.PI / 2, 0, -0.4];
-
+function CopperElectrode3D() {
   return (
-    <group
-      position={targetPos as [number, number, number]}
-      rotation={targetRot as [number, number, number]}
-      onClick={(e) => {
-        e.stopPropagation();
-        onClick();
-      }}
-    >
-      {/* Polished Reddish-Orange Copper Bar */}
+    <group position={[2.4, 0.95, 0]} rotation={[-0.1, -0.05, -0.25]}>
       <mesh castShadow receiveShadow>
         <boxGeometry args={[0.32, 1.9, 0.08]} />
         <meshStandardMaterial
@@ -281,102 +179,65 @@ function CopperElectrode3D({
         />
       </mesh>
 
-      {/* Minimal Transparent Tag for Cathode */}
-      <Html position={[0.8, 1.35, 0]} center distanceFactor={9} zIndexRange={[15, 0]}>
-        <div className="bg-slate-900/80 backdrop-blur-xs px-2.5 py-0.5 rounded-full border border-orange-400/40 text-orange-200 font-mono text-[9px] font-bold shadow-sm pointer-events-none whitespace-nowrap flex items-center gap-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-orange-400" />
+      <Html position={[0.65, 1.15, 0]} center distanceFactor={6.8} zIndexRange={[10, 0]}>
+        <div className="bg-white/95 backdrop-blur-xs px-2 py-0.5 rounded-full border border-orange-200 text-orange-800 font-mono text-[8.5px] font-bold shadow-xs pointer-events-none whitespace-nowrap flex items-center gap-1">
+          <span className="w-1.5 h-1.5 rounded-full bg-orange-500" />
           <span>Cathode (Cu)</span>
         </div>
       </Html>
 
-      {/* Terminal Contact Clamp Top */}
       <mesh position={[0, 0.95, 0]}>
         <cylinderGeometry args={[0.08, 0.08, 0.18, 16]} />
         <meshStandardMaterial color="#B45309" metalness={0.8} roughness={0.3} />
       </mesh>
 
-      {/* Red Alligator Clip Jaw */}
       <mesh position={[0, 1.02, 0]} rotation={[0, 0, -Math.PI / 4]}>
         <boxGeometry args={[0.14, 0.14, 0.1]} />
         <meshStandardMaterial color="#DC2626" roughness={0.3} />
       </mesh>
-
-
     </group>
   );
 }
 
 // ── 3D U-SHAPED GLASS SALT BRIDGE ────────────────────────────────────────────
-function SaltBridge3D({
-  isPlaced,
-  isActive,
-  onClick,
-}: {
-  isPlaced: boolean;
-  isActive: boolean;
-  onClick: () => void;
-}) {
-  const targetPos = isPlaced ? [0, 1.9, 0] : [0, 0.25, 2.2];
-  const targetRot = isPlaced ? [0, 0, 0] : [Math.PI / 2, 0, 0];
-
+function SaltBridge3D() {
   return (
-    <group
-      position={targetPos as [number, number, number]}
-      rotation={targetRot as [number, number, number]}
-      onClick={(e) => {
-        e.stopPropagation();
-        onClick();
-      }}
-    >
-      {/* Horizontal Bridge Tube Span */}
+    <group position={[0, 1.9, 0]}>
       <mesh position={[0, 0.45, 0]} rotation={[0, 0, Math.PI / 2]}>
         <cylinderGeometry args={[0.14, 0.14, 3.8, 24]} />
-        <meshPhysicalMaterial
-          color="#8B5CF6" transparent opacity={0.65} roughness={0.1}
-        />
+        <meshPhysicalMaterial color="#8B5CF6" transparent opacity={0.55} roughness={0.1} />
       </mesh>
 
-      {/* Internal Agar-Agar Electrolyte Core (KCl) */}
       <mesh position={[0, 0.45, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.1, 0.1, 3.75, 16]} />
-        <meshStandardMaterial color="#6D28D9" transparent opacity={0.98} roughness={0.15} metalness={0.2} />
+        <cylinderGeometry args={[0.09, 0.09, 3.75, 16]} />
+        <meshStandardMaterial color="#7C3AED" transparent opacity={0.9} roughness={0.15} metalness={0.15} />
       </mesh>
 
-      {/* Left Inverted Leg (Into ZnSO₄) */}
       <mesh position={[-1.9, -0.2, 0]}>
         <cylinderGeometry args={[0.14, 0.14, 1.3, 24]} />
-        <meshPhysicalMaterial
-          color="#8B5CF6" transparent opacity={0.88} roughness={0.1} depthWrite={false}
-        />
+        <meshPhysicalMaterial color="#8B5CF6" transparent opacity={0.78} roughness={0.1} depthWrite={false} />
       </mesh>
-      {/* Left Cotton Plug */}
       <mesh position={[-1.9, -0.85, 0]}>
         <sphereGeometry args={[0.13, 16, 16]} />
         <meshStandardMaterial color="#E2E8F0" roughness={0.8} />
       </mesh>
 
-      {/* Right Inverted Leg (Into CuSO₄) */}
       <mesh position={[1.9, -0.2, 0]}>
         <cylinderGeometry args={[0.14, 0.14, 1.3, 24]} />
-        <meshPhysicalMaterial
-          color="#8B5CF6" transparent opacity={0.88} roughness={0.1} depthWrite={false}
-        />
+        <meshPhysicalMaterial color="#8B5CF6" transparent opacity={0.78} roughness={0.1} depthWrite={false} />
       </mesh>
-      {/* Right Cotton Plug */}
       <mesh position={[1.9, -0.85, 0]}>
         <sphereGeometry args={[0.13, 16, 16]} />
         <meshStandardMaterial color="#E2E8F0" roughness={0.8} />
       </mesh>
 
-      {/* Minimal Transparent Tag */}
-      <Html position={[0, 0.75, 0]} center distanceFactor={9} zIndexRange={[15, 0]}>
-        <div className="bg-slate-900/65 backdrop-blur-xs px-2 py-0.5 rounded-full border border-purple-400/30 text-purple-200 font-mono text-[9px] font-bold shadow-xs pointer-events-none whitespace-nowrap flex items-center gap-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-purple-400" />
+      <Html position={[0, 0.25, 0.22]} center distanceFactor={6.8} zIndexRange={[10, 0]}>
+        <div className="bg-white/95 backdrop-blur-xs px-2 py-0.5 rounded-full border border-purple-200 text-purple-800 font-mono text-[8.5px] font-bold shadow-xs pointer-events-none whitespace-nowrap flex items-center gap-1">
+          <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
           <span>KCl Salt Bridge</span>
         </div>
       </Html>
 
-      {/* Elbow Joints Left & Right */}
       <mesh position={[-1.9, 0.45, 0]}>
         <sphereGeometry args={[0.14, 20, 20]} />
         <meshPhysicalMaterial color="#7C3AED" transparent opacity={0.75} />
@@ -385,116 +246,79 @@ function SaltBridge3D({
         <sphereGeometry args={[0.14, 20, 20]} />
         <meshPhysicalMaterial color="#7C3AED" transparent opacity={0.75} />
       </mesh>
-
-
-
-
     </group>
   );
 }
 
 // ── 3D DIGITAL MULTIMETER / VOLTMETER ────────────────────────────────────────
-function Voltmeter3D({
-  isPlaced,
-  isActive,
-  voltage,
-  onClick,
-}: {
-  isPlaced: boolean;
-  isActive: boolean;
-  voltage: number;
-  onClick: () => void;
-}) {
-  const targetPos = isPlaced ? [0, 0.65, 1.45] : [0, 0.2, 3.2];
-  const targetRot = isPlaced ? [-0.45, 0, 0] : [-Math.PI / 2, 0, 0];
-
+function Voltmeter3D({ voltage }: { voltage: number }) {
   return (
-    <group
-      position={targetPos as [number, number, number]}
-      rotation={targetRot as [number, number, number]}
-      onClick={(e) => {
-        e.stopPropagation();
-        onClick();
-      }}
-    >
-      {/* Rugged Yellow Multimeter Body */}
+    <group position={[0, 0.52, 1.45]} rotation={[-0.45, 0, 0]} scale={[0.82, 0.82, 0.82]}>
       <mesh castShadow receiveShadow>
         <boxGeometry args={[1.5, 2.0, 0.45]} />
         <meshStandardMaterial color="#EAB308" roughness={0.3} metalness={0.1} />
       </mesh>
 
-      {/* LCD Display Bezel Top */}
       <mesh position={[0, 0.55, 0.23]}>
         <boxGeometry args={[1.2, 0.65, 0.05]} />
         <meshStandardMaterial color="#0F172A" roughness={0.2} />
       </mesh>
 
-      {/* LCD Screen Glass */}
       <mesh position={[0, 0.55, 0.26]}>
         <planeGeometry args={[1.1, 0.55]} />
         <meshBasicMaterial color="#A3E635" />
       </mesh>
 
-      {/* LCD 7-Segment Value Display */}
-      <Html position={[0, 0.55, 0.27]} center distanceFactor={6} zIndexRange={[30, 0]}>
-        <div className="font-mono font-black text-slate-950 text-xl tracking-widest bg-lime-400 px-3 py-0.5 rounded border border-lime-600 shadow-inner flex items-center gap-1">
+      <Html position={[0, 0.55, 0.27]} center distanceFactor={7.5} zIndexRange={[30, 0]}>
+        <div className="font-mono font-black text-slate-950 text-xs sm:text-[13px] tracking-wider bg-lime-400 px-1.5 py-0.5 rounded border border-lime-600 shadow-inner flex items-center gap-0.5 pointer-events-none">
           <span>{voltage.toFixed(2)}</span>
-          <span className="text-xs font-bold text-slate-800">V</span>
+          <span className="text-[10px] font-bold text-slate-800">V</span>
         </div>
       </Html>
 
-      {/* Central Rotary Selector Knob */}
-      <mesh position={[0, -0.22, 0.25]} rotation={[0, 0, isActive ? -0.4 : 0]}>
+      <mesh position={[0, -0.22, 0.25]} rotation={[0, 0, -0.4]}>
         <cylinderGeometry args={[0.3, 0.32, 0.14, 28]} />
         <meshStandardMaterial color="#1E293B" roughness={0.35} metalness={0.2} />
       </mesh>
-      {/* Knob Dial Pointer Indicator */}
-      <mesh position={[0, -0.1, 0.33]} rotation={[0, 0, isActive ? -0.4 : 0]}>
+
+      <mesh position={[0, -0.1, 0.33]} rotation={[0, 0, -0.4]}>
         <boxGeometry args={[0.04, 0.16, 0.02]} />
         <meshBasicMaterial color="#EF4444" />
       </mesh>
 
-      {/* Black COM Port Jack (Anode input) */}
       <mesh position={[-0.32, -0.75, 0.25]}>
         <cylinderGeometry args={[0.07, 0.07, 0.1, 16]} />
         <meshStandardMaterial color="#0F172A" roughness={0.2} />
       </mesh>
 
-      {/* Red V/Ω Port Jack (Cathode input) */}
       <mesh position={[0.32, -0.75, 0.25]}>
         <cylinderGeometry args={[0.07, 0.07, 0.1, 16]} />
         <meshStandardMaterial color="#DC2626" roughness={0.2} />
       </mesh>
-
-
     </group>
   );
 }
 
 // ── 3D WIRES & MOVING ELECTRON PARTICLES ──────────────────────────────────────
-function ConnectingWires3D({
-  isPlaced,
-  isActive,
-}: {
-  isPlaced: boolean;
-  isActive: boolean;
-}) {
+function ConnectingWires3D({ voltage }: { voltage: number }) {
   const pointsLeft = useMemo(
     () => [
-      new THREE.Vector3(-2.4, 1.85, 0), // Zn electrode tip
+      new THREE.Vector3(-2.4, 1.85, 0),
       new THREE.Vector3(-2.0, 2.3, 0.5),
       new THREE.Vector3(-1.1, 1.6, 1.2),
-      new THREE.Vector3(-0.32, 0.35, 1.4), // Multimeter COM jack
+      new THREE.Vector3(-0.32, 0.35, 1.4),
     ],
     []
   );
 
+  // Right wire routes through the Light Bulb Load at [3.55, 0.35, 0.85]
   const pointsRight = useMemo(
     () => [
-      new THREE.Vector3(2.4, 1.85, 0), // Cu electrode tip
-      new THREE.Vector3(2.0, 2.3, 0.5),
-      new THREE.Vector3(1.1, 1.6, 1.2),
-      new THREE.Vector3(0.32, 0.35, 1.4), // Multimeter V/Ω jack
+      new THREE.Vector3(2.4, 1.85, 0),
+      new THREE.Vector3(2.9, 1.8, 0.4),
+      new THREE.Vector3(3.55, 0.25, 0.85), // Bulb terminal
+      new THREE.Vector3(2.0, 0.55, 1.2),
+      new THREE.Vector3(0.32, 0.35, 1.4),
     ],
     []
   );
@@ -503,62 +327,53 @@ function ConnectingWires3D({
   const curveRight = useMemo(() => new THREE.CatmullRomCurve3(pointsRight), [pointsRight]);
 
   const tubeGeoLeft = useMemo(() => new THREE.TubeGeometry(curveLeft, 32, 0.035, 12, false), [curveLeft]);
-  const tubeGeoRight = useMemo(() => new THREE.TubeGeometry(curveRight, 32, 0.035, 12, false), [curveRight]);
+  const tubeGeoRight = useMemo(() => new THREE.TubeGeometry(curveRight, 40, 0.035, 12, false), [curveRight]);
 
-  // Animated Electron Dots flowing through wire (Anode Zn -> Voltmeter -> Cathode Cu)
-  const electronCount = 14;
+  const electronCount = 16;
   const electronInstRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
-  useFrame((state, delta) => {
-    if (!electronInstRef.current || !isActive) return;
+  // Speed scales with voltage
+  const speed = Math.max(0.25, 0.35 + (voltage - 1.0) * 1.4);
+
+  useFrame((state) => {
+    if (!electronInstRef.current) return;
     const time = state.clock.getElapsedTime();
 
     for (let i = 0; i < electronCount; i++) {
-      const progress = ((time * 0.45 + i / electronCount) % 1);
+      const progress = (time * speed + i / electronCount) % 1;
       let pos: THREE.Vector3;
 
-      if (progress < 0.5) {
-        // Flowing from Zn electrode along curveLeft to meter
-        const t = progress * 2;
+      if (progress < 0.45) {
+        const t = progress / 0.45;
         pos = curveLeft.getPointAt(t);
       } else {
-        // Flowing from meter along curveRight toward Cu electrode
-        const t = 1 - (progress - 0.5) * 2;
-        pos = curveRight.getPointAt(t);
+        const t = 1 - (progress - 0.45) / 0.55;
+        pos = curveRight.getPointAt(Math.max(0, Math.min(1, t)));
       }
 
       dummy.position.copy(pos);
-      dummy.scale.setScalar(0.065 + Math.sin(time * 8 + i) * 0.015);
+      dummy.scale.setScalar(0.062 + Math.sin(time * 8 + i) * 0.014);
       dummy.updateMatrix();
       electronInstRef.current.setMatrixAt(i, dummy.matrix);
     }
     electronInstRef.current.instanceMatrix.needsUpdate = true;
   });
 
-  if (!isPlaced) return null;
-
   return (
     <group>
-      {/* Black Negative Wire (Anode to COM) */}
       <mesh geometry={tubeGeoLeft}>
         <meshStandardMaterial color="#0F172A" roughness={0.3} metalness={0.1} />
       </mesh>
 
-      {/* Red Positive Wire (Cathode to V/Ω) */}
       <mesh geometry={tubeGeoRight}>
         <meshStandardMaterial color="#DC2626" roughness={0.3} metalness={0.1} />
       </mesh>
 
-      {/* Electron Flow Particles */}
-      {isActive && (
-        <instancedMesh ref={electronInstRef} args={[undefined, undefined, electronCount]}>
-          <sphereGeometry args={[1, 12, 12]} />
-          <meshBasicMaterial color="#38BDF8" toneMapped={false} />
-        </instancedMesh>
-      )}
-
-
+      <instancedMesh ref={electronInstRef} args={[undefined, undefined, electronCount]}>
+        <sphereGeometry args={[1, 12, 12]} />
+        <meshBasicMaterial color="#38BDF8" toneMapped={false} />
+      </instancedMesh>
     </group>
   );
 }
@@ -566,215 +381,231 @@ function ConnectingWires3D({
 // ── 3D LIGHT BULB INDICATOR ──────────────────────────────────────────────────
 function LightBulb3D({
   position,
-  isActive,
+  voltage,
 }: {
   position: [number, number, number];
-  isActive: boolean;
+  voltage: number;
 }) {
+  // Scale glow intensity with voltage
+  const intensity = Math.max(0.6, Math.min(2.6, 0.8 + (voltage - 1.04) * 14));
+
   return (
     <group position={position}>
-      {/* Minimal Transparent Tag */}
-      <Html position={[0, 0.55, 0]} center distanceFactor={9} zIndexRange={[15, 0]}>
-        <div className="bg-slate-900/65 backdrop-blur-xs px-2 py-0.5 rounded-full border border-amber-400/30 text-amber-200 font-mono text-[9px] font-bold shadow-xs pointer-events-none whitespace-nowrap flex items-center gap-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-          <span>Bulb</span>
+      <Html position={[0.15, 0.62, 0]} center distanceFactor={6.8} zIndexRange={[10, 0]}>
+        <div className="bg-white/95 backdrop-blur-xs px-2 py-0.5 rounded-full border border-amber-200 text-amber-800 font-mono text-[8.5px] font-bold shadow-xs pointer-events-none whitespace-nowrap flex items-center gap-1">
+          <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+          <span>Bulb Load</span>
         </div>
       </Html>
 
-      {/* Ceramic Screw Base */}
-      <mesh position={[0, -0.3, 0]}>
-        <cylinderGeometry args={[0.2, 0.22, 0.4, 20]} />
-        <meshStandardMaterial color="#94A3B8" metalness={0.8} roughness={0.3} />
+      {/* Ceramic Socket Base */}
+      <mesh position={[0, -0.25, 0]}>
+        <cylinderGeometry args={[0.24, 0.28, 0.35, 20]} />
+        <meshStandardMaterial color="#475569" metalness={0.6} roughness={0.35} />
       </mesh>
 
       {/* Glass Bulb Dome */}
-      <mesh position={[0, 0.1, 0]}>
-        <sphereGeometry args={[0.35, 24, 24]} />
+      <mesh position={[0, 0.12, 0]}>
+        <sphereGeometry args={[0.34, 24, 24]} />
         <meshPhysicalMaterial
-          color={isActive ? '#FBBF24' : '#E2E8F0'}
-          emissive={isActive ? '#B45309' : '#000000'}
-          emissiveIntensity={isActive ? 1.6 : 0}
+          color="#FBBF24"
+          emissive="#D97706"
+          emissiveIntensity={intensity}
           transparent
-          opacity={0.8}
+          opacity={0.85}
           roughness={0.1}
-          transmission={0.85}
+          transmission={0.75}
         />
       </mesh>
 
-      {/* Glowing Filament Light Source */}
-      {isActive && (
-        <>
-          <pointLight color="#F59E0B" intensity={4.5} distance={6} />
-          <mesh position={[0, 0.1, 0]}>
-            <sphereGeometry args={[0.08, 12, 12]} />
-            <meshBasicMaterial color="#FDE047" />
-          </mesh>
-        </>
-      )}
-
-
+      <pointLight color="#F59E0B" intensity={intensity * 2.2} distance={5} />
+      <mesh position={[0, 0.12, 0]}>
+        <sphereGeometry args={[0.09, 12, 12]} />
+        <meshBasicMaterial color="#FEF08A" />
+      </mesh>
     </group>
   );
 }
 
-// ── MAIN LANDSCAPE GAME PAGE COMPONENT ───────────────────────────────────────
+// ── STAGES CONFIGURATION ──────────────────────────────────────────────────────
+interface StageConfig {
+  id: number;
+  question: string;
+  lockedSpecies: 'zn' | 'cu';
+  lockedConcentration: number;
+  targetVoltage: number;
+  correctConcentration: number;
+  adjustableSpecies: 'zn' | 'cu';
+  sliderLabel: string;
+  minVal: number;
+  maxVal: number;
+  stepVal: number;
+  initialVal: number;
+  unit: string;
+  tolerance: number;
+}
+
+const STAGES: StageConfig[] = [
+  {
+    id: 1,
+    question:
+      'If [Zn²⁺] is fixed at 1.00 M, what concentration of [Cu²⁺] gives a standard cell potential of 1.10 V?',
+    lockedSpecies: 'zn',
+    lockedConcentration: 1.00,
+    targetVoltage: 1.10,
+    correctConcentration: 1.00,
+    adjustableSpecies: 'cu',
+    sliderLabel: 'Copper Conc [Cu²⁺]',
+    minVal: 0.10,
+    maxVal: 2.00,
+    stepVal: 0.05,
+    initialVal: 0.20,
+    unit: 'M',
+    tolerance: 0.05,
+  },
+  {
+    id: 2,
+    question:
+      'If [Cu²⁺] is fixed at 1.00 M, adjust [Zn²⁺] to boost the cell potential to 1.13 V.',
+    lockedSpecies: 'cu',
+    lockedConcentration: 1.00,
+    targetVoltage: 1.13,
+    correctConcentration: 0.10,
+    adjustableSpecies: 'zn',
+    sliderLabel: 'Zinc Conc [Zn²⁺]',
+    minVal: 0.01,
+    maxVal: 2.00,
+    stepVal: 0.01,
+    initialVal: 1.00,
+    unit: 'M',
+    tolerance: 0.01,
+  },
+];
+
+// ── MAIN COMPONENT ────────────────────────────────────────────────────────────
 export default function GalvanicCellLevel1GamePage({
   onExit,
 }: {
   difficulty?: string;
   onExit?: () => void;
 }) {
-  // Screen flow: 'mission' -> 'instructions' -> 'game'
-  const [introStep, setIntroStep] = useState<'mission' | 'instructions'>('mission');
-  const [gameStarted, setGameStarted] = useState(false);
+  // Screens: 'mission' | 'instructions' | 'playing'
+  const [introStep, setIntroStep] = useState<'mission' | 'instructions' | 'playing'>('mission');
+  const [currentStageIdx, setCurrentStageIdx] = useState(0);
+  const currentStage = STAGES[currentStageIdx];
 
-  // Assembly State Steps
-  const [placedZn, setPlacedZn] = useState(false);
-  const [placedCu, setPlacedCu] = useState(false);
-  const [placedBridge, setPlacedBridge] = useState(false);
-  const [connectedWires, setConnectedWires] = useState(false);
-  const [cellActivated, setCellActivated] = useState(false);
+  const [sliderValue, setSliderValue] = useState(currentStage.initialVal);
 
-  // Solution Selection & Matching Interaction State
-  const [selectedSolution, setSelectedSolution] = useState<'znso4' | 'cuso4' | null>(null);
-  const [mismatchError, setMismatchError] = useState<string | null>(null);
-  const [feedbackSuccess, setFeedbackSuccess] = useState<string | null>(null);
+  const znConc =
+    currentStage.adjustableSpecies === 'zn' ? sliderValue : currentStage.lockedConcentration;
+  const cuConc =
+    currentStage.adjustableSpecies === 'cu' ? sliderValue : currentStage.lockedConcentration;
 
-  // Meter Reading Animated Transition
-  const [meterVoltage, setMeterVoltage] = useState(0.0);
+  // Nernst Equation: E_cell = 1.10 - (0.0591 / 2) * log10([Zn2+] / [Cu2+])
+  const calculatedVoltage = useMemo(() => {
+    if (znConc <= 0 || cuConc <= 0) return 1.10;
+    const ratio = znConc / cuConc;
+    const val = 1.10 - (0.0591 / 2) * Math.log10(ratio);
+    return Number(val.toFixed(2));
+  }, [znConc, cuConc]);
+
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [showExplanationModal, setShowExplanationModal] = useState(false);
+  const [submitResult, setSubmitResult] = useState<{
+    isCorrect: boolean;
+    voltage: number;
+    message: string;
+  } | null>(null);
 
-  // Handle selecting an electrolyte solution
-  const handleSelectSolution = (sol: 'znso4' | 'cuso4') => {
-    setSelectedSolution(sol);
-    setMismatchError(null);
-    setFeedbackSuccess(null);
-    playAudioTone('click');
-  };
-
-  // Handle picking an electrode rod for the currently selected solution
-  const handleChooseElectrode = (rod: 'zn' | 'cu') => {
-    if (!selectedSolution) {
-      setMismatchError("Please select a solution first!");
-      playAudioTone('wrong');
-      return;
-    }
-
-    if (selectedSolution === 'znso4') {
-      if (rod === 'zn') {
-        setPlacedZn(true);
-        setSelectedSolution(null);
-        setMismatchError(null);
-        setFeedbackSuccess("Correct! Zinc rod matches ZnSO₄ (Anode Oxidation Half-Cell)");
-        playAudioTone('correct');
-        setTimeout(() => setFeedbackSuccess(null), 3000);
-      } else {
-        setMismatchError("Incorrect Match! Copper rod cannot be placed in ZnSO₄. A metal must be placed in a solution containing its own ions!");
-        playAudioTone('wrong');
-      }
-    } else if (selectedSolution === 'cuso4') {
-      if (rod === 'cu') {
-        setPlacedCu(true);
-        setSelectedSolution(null);
-        setMismatchError(null);
-        setFeedbackSuccess("Correct! Copper rod matches CuSO₄ (Cathode Reduction Half-Cell)");
-        playAudioTone('correct');
-        setTimeout(() => setFeedbackSuccess(null), 3000);
-      } else {
-        setMismatchError("Incorrect Match! Zinc rod cannot be placed in CuSO₄. A metal must be placed in a solution containing its own ions!");
-        playAudioTone('wrong');
-      }
-    }
-  };
-
-  const handlePlaceBridge = () => {
-    if (!placedBridge) {
-      setPlacedBridge(true);
-      playAudioTone('unlock');
-    }
-  };
-
-  const handleConnectWires = () => {
-    if (!connectedWires) {
-      setConnectedWires(true);
-      playAudioTone('unlock');
-    }
-  };
-
-  const handleActivateCell = () => {
-    if (!placedZn || !placedCu || !placedBridge || !connectedWires) {
-      playAudioTone('wrong');
-      return;
-    }
-
-    setCellActivated(true);
-    playAudioTone('hum');
-
-    // Smoothly animate voltage reading to 1.10 V
-    let currentV = 0.0;
-    const interval = setInterval(() => {
-      currentV += 0.11;
-      if (currentV >= 1.10) {
-        setMeterVoltage(1.10);
-        clearInterval(interval);
-        playAudioTone('correct');
-        // Stay on page, do not pop up automatically; user clicks FINISH to open popup
-      } else {
-        setMeterVoltage(Number(currentV.toFixed(2)));
-      }
-    }, 40);
-  };
-
-  // Reset entire challenge
-  const handleResetChallenge = () => {
-    setPlacedZn(false);
-    setPlacedCu(false);
-    setPlacedBridge(false);
-    setConnectedWires(false);
-    setCellActivated(false);
-    setSelectedSolution(null);
-    setMismatchError(null);
-    setFeedbackSuccess(null);
-    setMeterVoltage(0.0);
+  const handleStageSelect = (idx: number) => {
+    setCurrentStageIdx(idx);
+    setSliderValue(STAGES[idx].initialVal);
     setShowSuccessModal(false);
-    playAudioTone('click');
+    setSubmitResult(null);
   };
 
-  const allComponentsReady = placedZn && placedCu && placedBridge && connectedWires;
+  const handleSubmit = () => {
+    const isVoltageTargetReached =
+      Math.abs(calculatedVoltage - currentStage.targetVoltage) < 0.005;
+    const isConcentrationCorrect =
+      Math.abs(sliderValue - currentStage.correctConcentration) <= currentStage.tolerance;
+    const isCorrect = isVoltageTargetReached && isConcentrationCorrect;
+
+    if (isCorrect) {
+      setSubmitResult({
+        isCorrect: true,
+        voltage: calculatedVoltage,
+        message: `Cell potential reached ${calculatedVoltage.toFixed(2)} V with correct concentration!`,
+      });
+      setShowSuccessModal(true);
+    } else {
+      let hint = '';
+      if (sliderValue < currentStage.correctConcentration) {
+        hint =
+          currentStage.adjustableSpecies === 'cu'
+            ? 'Increase [Cu²⁺] to reach the required potential!'
+            : 'Concentration [Zn²⁺] is too low. Adjust closer to 0.10 M!';
+      } else {
+        hint =
+          currentStage.adjustableSpecies === 'cu'
+            ? 'Concentration [Cu²⁺] is too high. The standard Daniell cell requires 1.00 M.'
+            : 'Decrease [Zn²⁺] to boost the potential to 1.13 V!';
+      }
+
+      setSubmitResult({
+        isCorrect: false,
+        voltage: calculatedVoltage,
+        message: `Current voltage is ${calculatedVoltage.toFixed(2)} V. ${hint}`,
+      });
+    }
+  };
+
+  const handleExit = () => {
+    if (onExit) {
+      onExit();
+    } else {
+      exitSimulation();
+    }
+  };
+
+  // Dynamic CuSO4 opacity proportional to [Cu2+]
+  const cuLiquidOpacity = 0.35 + Math.min(0.55, cuConc * 0.28);
 
   return (
-    <div className="w-full h-full h-screen h-[100dvh] bg-white text-[#1E293B] relative overflow-hidden select-none font-sans rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-2xl flex flex-col">
-      {/* ── SCREEN 1: MISSION SCREEN (Clean: Mission One-Liner + Next Button) ── */}
-      {!gameStarted && introStep === 'mission' && (
-        <div className="absolute inset-0 z-40 flex flex-col justify-between p-3 sm:p-5 bg-white/98 backdrop-blur-md overflow-y-auto">
-          {/* Top Bar: Exit Button Only */}
+    <div className="w-full h-full min-h-0 bg-[#F8FAFC] text-[#1E293B] relative overflow-hidden select-none font-sans flex flex-col">
+      {/* ══════════════════════════════════════════════════════════════════
+          SCREEN 1: MISSION SCREEN (Question Included on Mission Page)
+          ══════════════════════════════════════════════════════════════════ */}
+      {introStep === 'mission' && (
+        <div className="absolute inset-0 z-50 flex flex-col justify-between p-4 sm:p-5 bg-white/98 backdrop-blur-md overflow-y-auto">
+          {/* Top Exit */}
           <div className="w-full flex items-center justify-between z-10 shrink-0">
             <button
               type="button"
-              onClick={() => (onExit ? onExit() : exitSimulation())}
-              className="flex items-center gap-1.5 h-7 sm:h-8 px-3.5 rounded-full font-bold text-xs uppercase tracking-wider bg-slate-800 hover:bg-slate-700 text-white shadow-sm transition-all cursor-pointer active:scale-95"
+              onClick={handleExit}
+              className="flex items-center gap-1 px-4 py-1.5 rounded-full font-extrabold text-xs uppercase tracking-wider bg-slate-800 hover:bg-slate-900 text-white border border-slate-700 shadow-md transition-all cursor-pointer active:scale-95"
               title="Exit Simulation"
             >
-              <ChevronLeft className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <ChevronLeft className="w-4 h-4 text-slate-300 shrink-0" />
               <span>EXIT</span>
             </button>
           </div>
 
-          {/* Mission Center: Title & Next Button */}
-          <div className="max-w-3xl mx-auto my-auto text-center space-y-4 sm:space-y-6 z-10 px-4 py-2 animate-in fade-in duration-200">
-            <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-[#1E293B] tracking-tight leading-tight">
-              <span className="text-[#2563EB]">MISSION:</span> Power the 1.10 V Lab Bulb
+          {/* Center Mission & Question */}
+          <div className="max-w-2xl mx-auto my-auto text-center space-y-4 z-10 px-2 sm:px-4 py-2 animate-in fade-in duration-200">
+            <div className="text-[#2563EB] text-[10px] sm:text-xs font-mono font-bold tracking-[0.25em] uppercase">
+              MODULE 4 &bull; ELECTROCHEMISTRY &bull; STAGE {currentStage.id}/2
+            </div>
+
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-[#1E293B] tracking-tight leading-snug">
+              <span className="text-[#2563EB]">MISSION:</span> {currentStage.question}
             </h1>
 
-
-
-
-            <div>
+            <div className="pt-2">
               <button
                 type="button"
                 onClick={() => setIntroStep('instructions')}
-                className="px-8 sm:px-10 py-2.5 sm:py-3 rounded-full font-extrabold text-xs sm:text-sm uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-lg shadow-sky-600/30 inline-flex items-center gap-2 cursor-pointer transition-all transform hover:scale-105 active:scale-95"
+                className="px-8 py-2.5 rounded-full font-extrabold text-xs sm:text-sm uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-lg shadow-sky-600/30 flex items-center gap-2 mx-auto cursor-pointer transition-all transform hover:scale-105 active:scale-95"
               >
                 <span>NEXT</span>
                 <ChevronRight className="w-4 h-4 text-sky-200" />
@@ -782,139 +613,130 @@ export default function GalvanicCellLevel1GamePage({
             </div>
           </div>
 
-          <div className="h-8 shrink-0" />
+          <div className="text-center text-[11px] text-slate-400 font-medium shrink-0">
+            Click NEXT to view instructions
+          </div>
         </div>
       )}
 
-      {/* ── SCREEN 2: INSTRUCTIONS SCREEN (Matching 3-Card Landscape Layout) ── */}
-      {!gameStarted && introStep === 'instructions' && (
-        <div className="absolute inset-0 z-40 flex flex-col justify-between p-2.5 sm:p-4 bg-white/98 backdrop-blur-md overflow-y-auto">
-          {/* Top Bar: Exit Button */}
+      {/* ══════════════════════════════════════════════════════════════════
+          SCREEN 2: INSTRUCTIONS SCREEN (Module 11 3-Card Landscape Grid)
+          ══════════════════════════════════════════════════════════════════ */}
+      {introStep === 'instructions' && (
+        <div className="absolute inset-0 z-50 flex flex-col justify-between p-3 sm:p-4 bg-white/98 backdrop-blur-md overflow-y-auto">
+          {/* Top Exit */}
           <div className="w-full flex items-center justify-between z-10 shrink-0">
             <button
               type="button"
-              onClick={() => (onExit ? onExit() : exitSimulation())}
-              className="flex items-center gap-1.5 h-7 sm:h-8 px-3.5 rounded-full font-bold text-xs uppercase tracking-wider bg-slate-800 hover:bg-slate-700 text-white shadow-sm transition-all cursor-pointer active:scale-95"
+              onClick={handleExit}
+              className="flex items-center gap-1 px-4 py-1.5 rounded-full font-extrabold text-xs uppercase tracking-wider bg-slate-800 hover:bg-slate-900 text-white border border-slate-700 shadow-md transition-all cursor-pointer active:scale-95"
               title="Exit Simulation"
             >
-              <ChevronLeft className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <ChevronLeft className="w-4 h-4 text-slate-300 shrink-0" />
               <span>EXIT</span>
             </button>
           </div>
 
-          <div className="max-w-4xl mx-auto my-auto flex flex-col justify-between z-10 px-2 sm:px-3 py-0.5 w-full animate-in fade-in duration-200 flex-1">
-            <div className="text-center pt-0.5 pb-1 sm:pb-2">
-              <h2 className="text-[#1E293B] text-xs sm:text-sm md:text-base font-black tracking-wide uppercase">
+          <div className="max-w-4xl mx-auto my-auto flex flex-col justify-between z-10 px-2 sm:px-3 py-1 w-full animate-in fade-in duration-200 flex-1">
+            <div className="text-center pt-0.5 pb-2">
+              <h2 className="text-[#1E293B] text-sm sm:text-base md:text-lg font-black tracking-wide uppercase">
                 INSTRUCTIONS TO PLAY
               </h2>
+              <p className="text-slate-500 font-medium text-xs mt-0.5">
+                Follow these 3 simple steps to solve the challenge:
+              </p>
             </div>
 
-            {/* 3 Instructions Side-by-Side in Landscape Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 landscape:grid-cols-3 gap-2 sm:gap-3 w-full mx-auto my-auto items-stretch">
-              {/* Card 1: Prepare Electrodes */}
-              <div className="bg-white rounded-xl sm:rounded-2xl p-2 sm:p-2.5 shadow-md border border-slate-200 flex flex-col justify-between transition-all hover:shadow-lg">
+            {/* 3 Step Cards Side-by-Side in Landscape Grid (Module 11 Style) */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 landscape:grid-cols-3 gap-2.5 sm:gap-3.5 w-full mx-auto my-auto items-stretch">
+              {/* Card 1 */}
+              <div className="bg-white rounded-xl sm:rounded-2xl p-3 sm:p-3.5 shadow-md border border-slate-200 flex flex-col justify-between transition-all hover:shadow-lg">
                 <div>
                   <div className="flex items-center gap-2">
-                    <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0 shadow-sm">
+                    <div className="w-6 h-6 rounded-md bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0 shadow-sm">
                       1
                     </div>
                     <h3 className="font-extrabold text-xs sm:text-sm text-slate-800 leading-tight">
-                      Match Solution &amp; Rod
+                      Check Target
                     </h3>
                   </div>
-                  <div className="mt-1">
-                    <span className="inline-block px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold text-[9px] sm:text-[10px] tracking-wide">
-                      Select &amp; Test Rod
-                    </span>
-                  </div>
-                  <p className="text-slate-600 font-medium text-[10px] sm:text-[11px] leading-tight mt-0.5 sm:mt-1">
-                    First select a solution beaker, then choose the matching electrode. Wrong matches will be rejected!
+                  <p className="text-slate-600 font-medium text-xs leading-relaxed mt-2">
+                    Read the fixed ion concentration and target voltage in the top bar.
                   </p>
                 </div>
 
-                <div className="w-full h-18 sm:h-22 rounded-lg overflow-hidden bg-slate-950 border border-slate-800 shadow-inner flex flex-col items-center justify-center p-2 mt-1 sm:mt-1.5 font-mono text-[9px] space-y-1">
-                  <span className="text-slate-300 font-bold">Zn(s) → Zn²⁺ + 2e⁻</span>
-                  <span className="text-orange-400 font-bold">Cu²⁺ + 2e⁻ → Cu(s)</span>
+                <div className="w-full h-14 sm:h-16 rounded-xl bg-slate-50/90 border border-slate-200/80 flex items-center justify-center p-2 mt-2.5 font-mono text-[11px] font-bold text-sky-700">
+                  Target: {currentStage.targetVoltage.toFixed(2)} V
                 </div>
               </div>
 
-              {/* Card 2: Bridge & Circuit */}
-              <div className="bg-white rounded-xl sm:rounded-2xl p-2 sm:p-2.5 shadow-md border border-slate-200 flex flex-col justify-between transition-all hover:shadow-lg">
+              {/* Card 2 */}
+              <div className="bg-white rounded-xl sm:rounded-2xl p-3 sm:p-3.5 shadow-md border border-slate-200 flex flex-col justify-between transition-all hover:shadow-lg">
                 <div>
                   <div className="flex items-center gap-2">
-                    <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0 shadow-sm">
+                    <div className="w-6 h-6 rounded-md bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0 shadow-sm">
                       2
                     </div>
                     <h3 className="font-extrabold text-xs sm:text-sm text-slate-800 leading-tight">
-                      Bridge &amp; Circuit
+                      Adjust Slider
                     </h3>
                   </div>
-                  <div className="mt-1">
-                    <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[9px] sm:text-[10px] tracking-wide">
-                      Salt Bridge &amp; Wires
-                    </span>
-                  </div>
-                  <p className="text-slate-600 font-medium text-[10px] sm:text-[11px] leading-tight mt-0.5 sm:mt-1">
-                    Connect both beakers with the KCl salt bridge to balance ionic charges, then wire up the voltmeter.
+                  <p className="text-slate-600 font-medium text-xs leading-relaxed mt-2">
+                    Use the concentration slider (+ / &minus;) to tune the electrolyte molarity.
                   </p>
                 </div>
 
-                <div className="w-full h-18 sm:h-22 rounded-lg overflow-hidden bg-slate-950 border border-slate-800 shadow-inner flex flex-col items-center justify-center p-2 mt-1 sm:mt-1.5">
-                  <div className="flex items-center gap-1.5 text-emerald-400 font-mono text-[9.5px] font-bold">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                    <span>Internal Ion Circuit</span>
+                <div className="w-full h-14 sm:h-16 rounded-xl bg-sky-50/70 border border-sky-200/80 flex flex-col justify-center px-3 mt-2.5 gap-1.5">
+                  <div className="flex justify-between text-[10px] font-mono font-bold text-sky-800">
+                    <span>Conc (M)</span>
+                    <span>1.00 M</span>
                   </div>
-                  <span className="text-[8px] text-slate-400 font-mono mt-1">Cl⁻ to Zn²⁺ | K⁺ to SO₄²⁻</span>
+                  <div className="w-full h-2 bg-sky-200 rounded-full overflow-hidden">
+                    <div className="h-full bg-sky-600 w-1/2 rounded-full" />
+                  </div>
                 </div>
               </div>
 
-              {/* Card 3: Measure & Power */}
-              <div className="bg-white rounded-xl sm:rounded-2xl p-2 sm:p-2.5 shadow-md border border-slate-200 flex flex-col justify-between transition-all hover:shadow-lg">
+              {/* Card 3 */}
+              <div className="bg-white rounded-xl sm:rounded-2xl p-3 sm:p-3.5 shadow-md border border-slate-200 flex flex-col justify-between transition-all hover:shadow-lg">
                 <div>
                   <div className="flex items-center gap-2">
-                    <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0 shadow-sm">
+                    <div className="w-6 h-6 rounded-md bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0 shadow-sm">
                       3
                     </div>
                     <h3 className="font-extrabold text-xs sm:text-sm text-slate-800 leading-tight">
-                      Measure &amp; Power
+                      Click Submit
                     </h3>
                   </div>
-                  <div className="mt-1">
-                    <span className="inline-block px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 font-bold text-[9px] sm:text-[10px] tracking-wide">
-                      Target 1.10 V
-                    </span>
-                  </div>
-                  <p className="text-slate-600 font-medium text-[10px] sm:text-[11px] leading-tight mt-0.5 sm:mt-1">
-                    Activate the cell to witness spontaneous electron flow, light up the bulb, and record 1.10 V!
+                  <p className="text-slate-600 font-medium text-xs leading-relaxed mt-2">
+                    Watch the voltmeter update live, then click Submit to verify!
                   </p>
                 </div>
 
-                <div className="w-full h-18 sm:h-22 rounded-lg overflow-hidden bg-slate-950 border border-slate-800 shadow-inner flex flex-col items-center justify-center p-2 mt-1 sm:mt-1.5">
-                  <span className="text-lime-400 font-mono text-base font-black tracking-wider">
-                    1.10 V
-                  </span>
-                  <span className="text-[8px] text-slate-400 font-mono mt-0.5">E°cell = E°cath - E°anod</span>
+                <div className="w-full h-14 sm:h-16 rounded-xl bg-slate-50/90 border border-slate-200/80 flex items-center justify-center px-4 mt-2.5">
+                  <div className="w-full py-1.5 rounded-full bg-[#0284C7] text-white font-extrabold text-xs text-center shadow-xs uppercase tracking-wider">
+                    Submit
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* Action Buttons: Back and Play */}
-            <div className="pt-1.5 sm:pt-2 pb-0.5 flex items-center justify-center gap-3 shrink-0">
+            {/* Bottom Navigation Buttons */}
+            <div className="pt-2 pb-0.5 flex items-center justify-center gap-3 shrink-0">
               <button
                 type="button"
                 onClick={() => setIntroStep('mission')}
-                className="px-5 sm:px-6 py-1 rounded-full font-extrabold text-[11px] sm:text-xs uppercase tracking-wider bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 shadow-md flex items-center gap-1 cursor-pointer transition-all active:scale-95"
+                className="px-6 sm:px-8 py-2 rounded-full font-extrabold text-xs uppercase tracking-wider bg-slate-800 hover:bg-slate-900 text-white border border-slate-700 shadow-md flex items-center gap-1.5 cursor-pointer transition-all active:scale-95"
               >
-                <ChevronLeft className="w-3.5 h-3.5 text-slate-400" />
+                <ChevronLeft className="w-4 h-4 text-slate-300 shrink-0" />
                 <span>BACK</span>
               </button>
-
               <button
                 type="button"
-                onClick={() => setGameStarted(true)}
-                className="px-6 sm:px-8 py-1 rounded-full font-extrabold text-[11px] sm:text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-lg shadow-sky-600/30 flex items-center gap-1.5 cursor-pointer transition-all transform hover:scale-105 active:scale-95"
+                onClick={() => setIntroStep('playing')}
+                className="px-7 sm:px-9 py-2 rounded-full font-extrabold text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-lg shadow-sky-600/30 flex items-center gap-2 cursor-pointer transition-all transform hover:scale-105 active:scale-95"
               >
-                <Play className="w-3.5 h-3.5 fill-white" />
+                <Play className="w-3.5 h-3.5 fill-white text-white shrink-0" />
                 <span>PLAY</span>
               </button>
             </div>
@@ -922,285 +744,182 @@ export default function GalvanicCellLevel1GamePage({
         </div>
       )}
 
-      {/* ── SCREEN 3: ACTIVE 3D GAMEPLAY SCREEN (SINGLE CANVAS FULL SCREEN) ──── */}
-      {gameStarted && (
-        <div className="w-full h-full relative overflow-hidden">
-          {/* ── 3D CANVAS (FULL SCREEN, SINGLE CANVAS) ───────────────────── */}
-          <div className="absolute inset-0 z-0">
-            <Canvas
-              camera={{ position: [0, 4.0, 7.8], fov: 38 }}
-              className="w-full h-full touch-none"
-            >
-              <color attach="background" args={['#F8FAFC']} />
-              <ambientLight intensity={1.5} />
-              <directionalLight position={[6, 9, 6]} intensity={1.4} castShadow />
-              <directionalLight position={[-6, -4, -4]} intensity={0.5} />
+      {/* ══════════════════════════════════════════════════════════════════
+          SCREEN 3: INTERACTIVE 3D LAB GAMEPLAY (Module 11 Clean Studio)
+          ══════════════════════════════════════════════════════════════════ */}
+      <div className="w-full h-full relative z-10 overflow-hidden bg-gradient-to-b from-[#F8FAFC] via-[#F1F5F9] to-[#E2E8F0]">
+        {/* 3D Canvas */}
+        <div className="absolute inset-0 w-full h-full z-0">
+          <Canvas
+            shadows
+            camera={{ position: [0, 3.8, 8.8], fov: 38 }}
+            className="w-full h-full touch-none cursor-grab active:cursor-grabbing"
+          >
+            <color attach="background" args={['#F8FAFC']} />
+            <DaniellCellCamera />
+            <ambientLight intensity={1.4} />
+            <directionalLight position={[6, 9, 6]} intensity={1.4} castShadow />
+            <directionalLight position={[-6, -4, -4]} intensity={0.45} />
 
-              {/* 3D Lab Bench Surface */}
-              <mesh position={[0, -0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-                <planeGeometry args={[22, 12]} />
-                <meshStandardMaterial color="#FFFFFF" roughness={0.3} metalness={0.05} />
-              </mesh>
+            {/* Clean Studio Bench */}
+            <mesh position={[0, -0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+              <planeGeometry args={[24, 14]} />
+              <meshStandardMaterial color="#F8FAFC" roughness={0.4} metalness={0.05} />
+            </mesh>
+            <gridHelper args={[20, 40, '#E2E8F0', '#F1F5F9']} position={[0, -0.04, 0]} />
 
-              {/* Lab Bench Subtle Grid Lines */}
-              <gridHelper args={[20, 40, '#E2E8F0', '#F1F5F9']} position={[0, -0.04, 0]} />
+            {/* Left Beaker: Clear ZnSO4(aq) */}
+            <Beaker3D
+              position={[-2.2, 0, 0]}
+              liquidColor="#E0F2FE"
+              liquidOpacity={0.38}
+              solutionFormula="ZnSO₄(aq)"
+              concentrationM={znConc}
+            />
 
-              {/* Left Beaker: Zinc Sulphate ZnSO4(aq) */}
-              <Beaker3D
-                position={[-2.2, 0, 0]}
-                liquidColor="#475569"
-                liquidOpacity={0.82}
-                label="Zinc Compartment"
-                subLabel="Oxidation Half-Cell"
-                solutionFormula="ZnSO₄(aq)"
-                isSelected={selectedSolution === 'znso4'}
-                onClick={() => !placedZn && handleSelectSolution('znso4')}
-              />
+            {/* Right Beaker: Dynamic Azure CuSO4(aq) */}
+            <Beaker3D
+              position={[2.2, 0, 0]}
+              liquidColor="#0284C7"
+              liquidOpacity={cuLiquidOpacity}
+              solutionFormula="CuSO₄(aq)"
+              concentrationM={cuConc}
+            />
 
-              {/* Right Beaker: Copper Sulphate CuSO4(aq) */}
-              <Beaker3D
-                position={[2.2, 0, 0]}
-                liquidColor="#0284C7"
-                liquidOpacity={0.82}
-                label="Copper Compartment"
-                subLabel="Reduction Half-Cell"
-                solutionFormula="CuSO₄(aq)"
-                isSelected={selectedSolution === 'cuso4'}
-                onClick={() => !placedCu && handleSelectSolution('cuso4')}
-              />
+            <ZincElectrode3D />
+            <CopperElectrode3D />
+            <SaltBridge3D />
+            <Voltmeter3D voltage={calculatedVoltage} />
+            <ConnectingWires3D voltage={calculatedVoltage} />
+            <LightBulb3D position={[3.55, 0.35, 0.85]} voltage={calculatedVoltage} />
 
-              {/* Zinc Electrode - appears on Step 1 */}
-              {placedZn && <ZincElectrode3D isPlaced={placedZn} onClick={() => { }} />}
-
-              {/* Copper Electrode - appears on Step 2 */}
-              {placedCu && <CopperElectrode3D isPlaced={placedCu} onClick={() => { }} />}
-
-              {/* Salt Bridge - appears on Step 3 */}
-              {placedBridge && (
-                <SaltBridge3D
-                  isPlaced={placedBridge}
-                  isActive={cellActivated}
-                  onClick={handlePlaceBridge}
-                />
-              )}
-
-              {/* Voltmeter / Multimeter - appears on Step 4 */}
-              {connectedWires && (
-                <Voltmeter3D
-                  isPlaced={connectedWires}
-                  isActive={cellActivated}
-                  voltage={meterVoltage}
-                  onClick={handleConnectWires}
-                />
-              )}
-
-              {/* Connecting Wires & Animated Electrons - appears on Step 4 */}
-              {connectedWires && (
-                <ConnectingWires3D isPlaced={connectedWires} isActive={cellActivated} />
-              )}
-
-              {/* Light Bulb Circuit Load */}
-              <LightBulb3D position={[4.6, 0.45, 0.3]} isActive={cellActivated} />
-
-              {/* Orbit Controls (Limited tilt to keep landscape scene pristine) */}
-              <OrbitControls
-                enablePan={false}
-                minDistance={5}
-                maxDistance={9.5}
-                maxPolarAngle={Math.PI / 2.05}
-                minPolarAngle={Math.PI / 4.5}
-              />
-            </Canvas>
-          </div>
-
-          {/* ── TOP BAR OVERLAY: EXIT BUTTON (LEFT) & EXPLANATION (RIGHT) ─── */}
-          <div className="absolute top-2 left-2 right-2 flex items-center justify-between z-20 pointer-events-none">
-            {/* Left Exit Button */}
-            <button
-              type="button"
-              onClick={() => (onExit ? onExit() : exitSimulation())}
-              className="flex items-center gap-1.5 h-7 sm:h-8 px-3.5 rounded-full font-bold text-xs uppercase tracking-wider bg-slate-800/90 hover:bg-slate-700 text-white shadow-md transition-all cursor-pointer pointer-events-auto active:scale-95 backdrop-blur-md"
-              title="Exit Simulation"
-            >
-              <ChevronLeft className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span>EXIT</span>
-            </button>
-
-            {/* Right Explanation Button */}
-            <button
-              type="button"
-              onClick={() => setShowExplanationModal(true)}
-              className="flex items-center gap-1.5 h-7 sm:h-8 px-3.5 rounded-full font-bold text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer pointer-events-auto active:scale-95"
-              title="Learn Theory & Formulas"
-            >
-              <BookOpen className="w-3.5 h-3.5 text-sky-200 shrink-0" />
-              <span>EXPLANATION</span>
-            </button>
-          </div>
-
-          {/* ── BOTTOM DOCK: INTERACTIVE STEP-BY-STEP ASSEMBLY BAR ───────── */}
-          <div className="absolute bottom-2.5 sm:bottom-3 inset-x-2 sm:inset-x-6 z-20 flex flex-col items-center pointer-events-none gap-2">
-
-            {/* Feedback Message (Error or Success) */}
-            {mismatchError && (
-              <div className="bg-red-600/95 text-white font-bold text-xs px-4 py-1.5 rounded-full shadow-lg border border-red-400 flex items-center gap-2 pointer-events-auto animate-bounce">
-                <span>⚠️</span>
-                <span>{mismatchError}</span>
-              </div>
-            )}
-            {feedbackSuccess && (
-              <div className="bg-emerald-600/95 text-white font-bold text-xs px-4 py-1.5 rounded-full shadow-lg border border-emerald-400 flex items-center gap-2 pointer-events-auto animate-in fade-in duration-200">
-                <span>✅</span>
-                <span>{feedbackSuccess}</span>
-              </div>
-            )}
-
-            <div className="bg-white/95 backdrop-blur-md rounded-2xl sm:rounded-full px-2.5 sm:px-4 py-1.5 shadow-xl border border-slate-200/90 flex items-center gap-1.5 sm:gap-2.5 overflow-x-auto max-w-full pointer-events-auto">
-
-              {/* Step 1: Solution Selection & Electrode Matching */}
-              {(!placedZn || !placedCu) ? (
-                <>
-                  <span className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider px-1">
-                    Step 1:
-                  </span>
-
-                  {/* Solution 1 Button */}
-                  <button
-                    type="button"
-                    onClick={() => !placedZn && handleSelectSolution('znso4')}
-                    disabled={placedZn}
-                    className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${placedZn
-                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                        : selectedSolution === 'znso4'
-                          ? 'bg-sky-600 text-white ring-2 ring-sky-400 shadow-md scale-105'
-                          : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300'
-                      }`}
-                  >
-                    <span className={`w-2 h-2 rounded-full ${placedZn ? 'bg-emerald-600' : 'bg-slate-400'}`} />
-                    <span>ZnSO₄ Sol.</span>
-                  </button>
-
-                  {/* Solution 2 Button */}
-                  <button
-                    type="button"
-                    onClick={() => !placedCu && handleSelectSolution('cuso4')}
-                    disabled={placedCu}
-                    className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${placedCu
-                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                        : selectedSolution === 'cuso4'
-                          ? 'bg-sky-600 text-white ring-2 ring-sky-400 shadow-md scale-105'
-                          : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300'
-                      }`}
-                  >
-                    <span className={`w-2 h-2 rounded-full ${placedCu ? 'bg-emerald-600' : 'bg-sky-500'}`} />
-                    <span>CuSO₄ Sol.</span>
-                  </button>
-
-                  {/* Electrode Choices when a solution is selected */}
-                  {selectedSolution && (
-                    <div className="flex items-center gap-1.5 pl-1.5 border-l border-slate-300 animate-in fade-in">
-                      <span className="text-[10px] font-bold text-sky-700 uppercase">Dip Rod:</span>
-
-                      <button
-                        type="button"
-                        onClick={() => handleChooseElectrode('zn')}
-                        className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white shadow-xs cursor-pointer active:scale-95"
-                      >
-                        Zinc Rod (Zn)
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleChooseElectrode('cu')}
-                        className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white shadow-xs cursor-pointer active:scale-95"
-                      >
-                        Copper Rod (Cu)
-                      </button>
-                    </div>
-                  )}
-                </>
-              ) : (
-                /* Once both electrodes are matched */
-                <>
-                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap">
-                    <span className="w-2 h-2 rounded-full bg-emerald-600" />
-                    <span>Electrodes Ready</span>
-                  </div>
-                </>
-              )}
-
-              {/* Step 2: Salt Bridge */}
-              <button
-                type="button"
-                onClick={handlePlaceBridge}
-                disabled={!placedZn || !placedCu}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${placedBridge
-                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                    : (!placedZn || !placedCu)
-                      ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed opacity-60'
-                      : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300'
-                  }`}
-              >
-                <span className={`w-2 h-2 rounded-full ${placedBridge ? 'bg-emerald-600' : 'bg-slate-400'}`} />
-                <span>Salt Bridge</span>
-              </button>
-
-              {/* Step 3: Connecting Wires & Voltmeter */}
-              <button
-                type="button"
-                onClick={handleConnectWires}
-                disabled={!placedBridge}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${connectedWires
-                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                    : !placedBridge
-                      ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed opacity-60'
-                      : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300'
-                  }`}
-              >
-                <span className={`w-2 h-2 rounded-full ${connectedWires ? 'bg-emerald-600' : 'bg-slate-400'}`} />
-                <span>Wires &amp; Meter</span>
-              </button>
-
-              {/* Step 4: Power Activate / FINISH Button */}
-              {!cellActivated ? (
-                <button
-                  type="button"
-                  onClick={handleActivateCell}
-                  disabled={!allComponentsReady}
-                  className={`flex items-center gap-1.5 px-4 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide transition-all cursor-pointer whitespace-nowrap shadow-md ${allComponentsReady
-                      ? 'bg-[#0284C7] hover:bg-[#0369A1] text-white animate-pulse'
-                      : 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                    }`}
-                >
-                  <Zap className="w-3.5 h-3.5 fill-current" />
-                  <span>ACTIVATE</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setShowSuccessModal(true)}
-                  className="flex items-center gap-1.5 px-5 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/40 animate-bounce cursor-pointer whitespace-nowrap transition-all transform hover:scale-105 active:scale-95"
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>FINISH</span>
-                </button>
-              )}
-
-              {/* Reset Button */}
-              <button
-                type="button"
-                onClick={handleResetChallenge}
-                className="p-1 rounded-full hover:bg-slate-200 text-slate-500 transition-colors cursor-pointer ml-1"
-                title="Reset Simulation"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-
-
+            <OrbitControls
+              makeDefault
+              target={[0, 0.65, 0]}
+              enableZoom={false}
+              enablePan={false}
+              minDistance={5}
+              maxDistance={12}
+              maxPolarAngle={Math.PI / 2.05}
+              minPolarAngle={Math.PI / 4.5}
+            />
+          </Canvas>
         </div>
-      )}
+
+        {/* Floating Top Header Bar (Module 11 Style) */}
+        <header className="absolute top-0 left-0 right-0 p-3 sm:p-4 z-20 flex items-center justify-between pointer-events-none gap-2">
+          <button
+            type="button"
+            onClick={handleExit}
+            className="pointer-events-auto flex items-center gap-1 px-4 py-1.5 rounded-full font-extrabold text-xs uppercase tracking-wider bg-slate-800 hover:bg-slate-900 text-white border border-slate-700 shadow-md transition-all cursor-pointer active:scale-95"
+            title="Exit Simulation"
+          >
+            <ChevronLeft className="w-4 h-4 text-slate-300 shrink-0" />
+            <span>EXIT</span>
+          </button>
+
+          {/* Minimal Single-Line Central Target HUD */}
+          <div className="px-3.5 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-sm font-mono text-[11px] select-none pointer-events-auto flex items-center gap-2 whitespace-nowrap">
+            <span className="font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full border border-sky-200/80">
+              STAGE {currentStage.id}/2
+            </span>
+            <span className="text-slate-600 font-bold">
+              Fixed: [{currentStage.lockedSpecies === 'zn' ? 'Zn²⁺' : 'Cu²⁺'}] ={' '}
+              {currentStage.lockedConcentration.toFixed(2)} M
+            </span>
+            <span className="text-slate-300">&bull;</span>
+            <span className="text-slate-600">
+              Target:{' '}
+              <span className="font-bold text-emerald-700">
+                {currentStage.targetVoltage.toFixed(2)} V
+              </span>
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowExplanationModal(true)}
+            className="pointer-events-auto flex items-center gap-1.5 px-4 py-1.5 rounded-full font-extrabold text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer active:scale-95"
+            title="Explanation"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-white shrink-0" />
+            <span>EXPLANATION</span>
+          </button>
+        </header>
+
+        {/* Bottom Minimalist Floating Dock - Slim Low-Profile Pill */}
+        <footer className="absolute bottom-2 sm:bottom-3 left-1/2 -translate-x-1/2 z-20 pointer-events-auto w-[92%] max-w-lg flex flex-col gap-1.5">
+          {submitResult && !submitResult.isCorrect && (
+            <div className="bg-rose-600 text-white font-bold text-[11px] px-3.5 py-1 rounded-full shadow-lg border border-rose-400 flex items-center justify-center gap-1.5 animate-bounce mx-auto">
+              <span>⚠️</span>
+              <span>{submitResult.message}</span>
+            </div>
+          )}
+
+          <div className="bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-lg rounded-full px-3 sm:px-4 py-1.5 flex flex-row items-center justify-between gap-2.5 sm:gap-3.5">
+            {/* Label and Value inline */}
+            <span className="font-mono text-[10px] font-bold text-sky-800 uppercase tracking-wide shrink-0">
+              {currentStage.adjustableSpecies === 'cu' ? '[Cu²⁺]' : '[Zn²⁺]'}
+            </span>
+
+            {/* Minus Button */}
+            <button
+              type="button"
+              onClick={() =>
+                setSliderValue((v) =>
+                  Math.max(currentStage.minVal, Number((v - currentStage.stepVal).toFixed(2)))
+                )
+              }
+              className="w-6 h-6 rounded-full bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 flex items-center justify-center active:scale-95 transition-all cursor-pointer shrink-0"
+              aria-label="Decrease concentration"
+            >
+              <Minus className="w-3 h-3" />
+            </button>
+
+            {/* Range Slider */}
+            <input
+              type="range"
+              min={currentStage.minVal}
+              max={currentStage.maxVal}
+              step={currentStage.stepVal}
+              value={sliderValue}
+              onChange={(e) => {
+                setSliderValue(parseFloat(e.target.value));
+                setSubmitResult(null);
+              }}
+              className="flex-1 h-1.5 bg-sky-100 accent-sky-600 rounded-lg appearance-none cursor-pointer"
+            />
+
+            {/* Plus Button */}
+            <button
+              type="button"
+              onClick={() =>
+                setSliderValue((v) =>
+                  Math.min(currentStage.maxVal, Number((v + currentStage.stepVal).toFixed(2)))
+                )
+              }
+              className="w-6 h-6 rounded-full bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 flex items-center justify-center active:scale-95 transition-all cursor-pointer shrink-0"
+              aria-label="Increase concentration"
+            >
+              <Plus className="w-3 h-3" />
+            </button>
+
+            {/* Live Value Pill */}
+            <span className="text-[11px] font-mono font-bold text-sky-900 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-full shrink-0 w-14 text-center">
+              {sliderValue.toFixed(2)} M
+            </span>
+
+            {/* Submit Button */}
+            <button
+              type="button"
+              onClick={handleSubmit}
+              className="px-4 py-1.5 rounded-full bg-[#0284C7] hover:bg-[#0369A1] active:scale-95 text-white font-extrabold text-[11px] uppercase tracking-wider shadow-sm transition-all cursor-pointer shrink-0"
+            >
+              Submit
+            </button>
+          </div>
+        </footer>
+      </div>
 
       {/* ── SUCCESS MODAL POPUP ────────────────────────────────────────────── */}
       {showSuccessModal && (
@@ -1212,42 +931,56 @@ export default function GalvanicCellLevel1GamePage({
 
             <div>
               <h3 className="text-lg font-extrabold text-slate-900">
-                Cell Voltage: 1.10 V Achieved!
+                Target Voltage {currentStage.targetVoltage.toFixed(2)} V Achieved!
               </h3>
               <p className="text-slate-600 text-xs sm:text-sm mt-1 leading-relaxed">
-                Excellent! You successfully built a galvanic cell and generated electrical energy.
+                {submitResult?.message}
               </p>
             </div>
 
             <div className="bg-slate-50 rounded-2xl p-3 border border-slate-200 text-left font-mono text-xs space-y-1">
-              <div className="text-slate-500 font-bold uppercase text-[10px]">Net Electrochemical Reaction</div>
-              <div className="font-extrabold text-slate-900">Zn(s) + Cu²⁺(aq) → Zn²⁺(aq) + Cu(s)</div>
-              <div className="text-emerald-700 font-bold pt-1">E°cell = E°(Cu²⁺/Cu) - E°(Zn²⁺/Zn) = +1.10 V</div>
+              <div className="text-slate-500 font-bold uppercase text-[10px]">Net Cell Reaction</div>
+              <div className="font-extrabold text-slate-900">
+                Zn(s) + Cu²⁺(aq) &rarr; Zn²⁺(aq) + Cu(s)
+              </div>
+              <div className="text-emerald-700 font-bold pt-1">
+                E_cell = 1.10 - (0.0591/2) &times; log10([{znConc.toFixed(2)}] / [
+                {cuConc.toFixed(2)}]) = {calculatedVoltage.toFixed(2)} V
+              </div>
             </div>
 
             <div className="flex items-center justify-center gap-3 pt-2">
-              {/* Replay Button */}
-              <button
-                type="button"
-                onClick={() => {
-                  handleResetChallenge();
-                }}
-                className="flex items-center gap-1.5 px-5 py-2 rounded-full font-extrabold text-xs uppercase tracking-wider bg-slate-800 hover:bg-slate-700 text-white shadow-md transition-all cursor-pointer active:scale-95"
-              >
-                <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
-                <span>Replay</span>
-              </button>
+              {currentStageIdx < STAGES.length - 1 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleStageSelect(currentStageIdx + 1);
+                  }}
+                  className="flex items-center gap-1.5 px-6 py-2.5 rounded-full font-extrabold text-xs uppercase tracking-wider bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white shadow-md shadow-emerald-500/20 transition-all cursor-pointer active:scale-95"
+                >
+                  <span>Next Stage &gt;</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleStageSelect(0);
+                  }}
+                  className="flex items-center gap-1.5 px-6 py-2.5 rounded-full font-extrabold text-xs uppercase tracking-wider bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white shadow-md shadow-emerald-500/20 transition-all cursor-pointer active:scale-95"
+                >
+                  <span>Replay Lab ↺</span>
+                </button>
+              )}
 
-              {/* Explanation Button */}
               <button
                 type="button"
                 onClick={() => {
                   setShowSuccessModal(false);
                   setShowExplanationModal(true);
                 }}
-                className="flex items-center gap-1.5 px-6 py-2 rounded-full font-extrabold text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer transform hover:scale-105 active:scale-95"
+                className="flex items-center gap-1.5 px-5 py-2.5 rounded-full font-extrabold text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer active:scale-95"
               >
-                <BookOpen className="w-3.5 h-3.5 text-sky-200" />
+                <BookOpen className="w-3.5 h-3.5 text-white" />
                 <span>Explanation</span>
               </button>
             </div>
@@ -1255,158 +988,250 @@ export default function GalvanicCellLevel1GamePage({
         </div>
       )}
 
-      {/* ── EXPLANATION MODAL (Rich Pedagogical Theory & Formulas) ─────────── */}
+      {/* ── FULL-SCREEN EXPLANATION MODAL (Clean Step-by-Step Light Theme) ───────── */}
       {showExplanationModal && (
-        <div className="absolute inset-0 z-50 flex flex-col bg-white overflow-hidden animate-in fade-in">
-          {/* Header */}
-          <div className="p-3 sm:p-4 border-b border-slate-200 flex items-center justify-between shrink-0 bg-slate-50">
+        <div className="absolute inset-0 z-50 flex flex-col justify-between bg-white overflow-hidden animate-in fade-in duration-200">
+          <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-200 bg-white/95 backdrop-blur-md shrink-0">
             <div>
-              <h2 className="text-sm sm:text-base font-extrabold text-slate-900">
-                Galvanic Cells &amp; Daniell Cell Guide
+              <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
+                Galvanic Cells &amp; Daniell Cell (Zn-Cu)
               </h2>
-              <p className="text-[11px] text-slate-500 font-medium">
-                Topic 01: Electrochemistry &bull; Standard Daniell Cell (Zn-Cu)
-              </p>
             </div>
             <button
               type="button"
               onClick={() => setShowExplanationModal(false)}
-              className="flex items-center gap-1 px-3 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs transition-all cursor-pointer active:scale-95 border border-slate-300"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-4 h-4 text-slate-600" />
               <span>Close</span>
             </button>
           </div>
 
-          {/* Scrollable Content */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 text-xs sm:text-sm text-slate-700 leading-relaxed font-sans">
-
-            {/* BOX 1: Core Scientific Concept (Highlight Card) */}
-            <div className="bg-sky-50/80 rounded-2xl p-4 border border-sky-200/90 shadow-xs space-y-2.5">
-              <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-lg bg-[#0284C7] text-white flex items-center justify-center text-xs font-black shadow-xs">
+          <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-5 text-slate-700 text-xs sm:text-sm leading-relaxed max-w-4xl mx-auto w-full text-left">
+            {/* 1. How Does the Daniell Cell Work? */}
+            <div className="bg-slate-50 border border-slate-200/90 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs">
+              <h3 className="font-black text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                <span className="w-6 h-6 rounded-lg bg-sky-600 text-white flex items-center justify-center text-xs font-black shrink-0 shadow-xs">
                   1
                 </span>
-                <h3 className="text-sm sm:text-base font-extrabold text-sky-950">
-                  The Core Scientific Concept
-                </h3>
+                <span>How Does the Daniell Cell Generate Electricity?</span>
+              </h3>
+              <p className="text-slate-600">
+                A <strong>Galvanic Cell</strong> (or Voltaic Cell) transforms chemical energy from a spontaneous redox reaction into electrical energy. In the classic <strong>Daniell Cell</strong>, two half-cells are connected:
+              </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                {/* Anode Half-Cell */}
+                <div className="bg-white rounded-xl p-3 border border-slate-200 shadow-2xs space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-black text-slate-900 text-xs uppercase tracking-wide flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-slate-700 inline-block"></span>
+                      Left Beaker: Anode (&minus;)
+                    </span>
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                      Oxidation
+                    </span>
+                  </div>
+                  <div className="font-mono text-xs font-bold text-slate-900 bg-slate-50 p-2 rounded border border-slate-200">
+                    Zn(s) &rarr; Zn²⁺(aq) + 2e⁻
+                  </div>
+                  <p className="text-[11.5px] text-slate-600 leading-normal">
+                    Zinc metal dissolves into the solution as Zn²⁺ ions, releasing electrons onto the zinc rod.
+                  </p>
+                </div>
+
+                {/* Cathode Half-Cell */}
+                <div className="bg-white rounded-xl p-3 border border-slate-200 shadow-2xs space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-black text-amber-900 text-xs uppercase tracking-wide flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-amber-600 inline-block"></span>
+                      Right Beaker: Cathode (+)
+                    </span>
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                      Reduction
+                    </span>
+                  </div>
+                  <div className="font-mono text-xs font-bold text-amber-900 bg-amber-50/50 p-2 rounded border border-amber-200">
+                    Cu²⁺(aq) + 2e⁻ &rarr; Cu(s)
+                  </div>
+                  <p className="text-[11.5px] text-slate-600 leading-normal">
+                    Copper ions in the blue solution accept incoming electrons and deposit as solid copper on the rod.
+                  </p>
+                </div>
               </div>
-              <p className="text-slate-700">
-                In a normal spontaneous redox reaction, if you drop a piece of zinc metal directly into copper sulfate solution, electrons transfer directly from zinc to copper atoms at the contact surface and the chemical energy is lost entirely as <strong>heat</strong>.
-              </p>
-              <p className="text-sky-950 font-semibold bg-white/90 p-3 rounded-xl border border-sky-100">
-                💡 <strong>What this game teaches:</strong> By physically separating the zinc and copper into two isolated beakers and connecting them with a wire and a salt bridge, we force electrons to travel through the external wire to reach the copper. That flow of moving electrons is <strong>electricity</strong> that powers a light bulb or a circuit.
-              </p>
+
+              {/* Net Reaction & Flow */}
+              <div className="p-3 bg-sky-50/70 border border-sky-200 rounded-xl space-y-1.5 text-xs text-sky-950">
+                <div className="font-extrabold flex items-center justify-between">
+                  <span>Net Overall Reaction:</span>
+                  <span className="font-mono font-bold bg-white px-2 py-0.5 rounded border border-sky-300">
+                    Zn(s) + Cu²⁺(aq) &rarr; Zn²⁺(aq) + Cu(s)
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-[11.5px]">
+                  <div>
+                    <strong>• Electron Flow:</strong> In the wire, electrons travel from <strong>Zinc (Anode) &rarr; Copper (Cathode)</strong>.
+                  </div>
+                  <div>
+                    <strong>• Conventional Current:</strong> By definition, positive current flows the opposite way: <strong>Cathode &rarr; Anode</strong>.
+                  </div>
+                </div>
+              </div>
             </div>
 
-            {/* NORMAL TEXT SECTION: Step-by-Step Learning */}
-            <div className="space-y-4 pt-1">
-              <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-                <span className="w-6 h-6 rounded-lg bg-slate-800 text-white flex items-center justify-center text-xs font-black shadow-xs">
+            {/* 2. Why is the Salt Bridge Critical? */}
+            <div className="bg-slate-50 border border-slate-200/90 rounded-2xl p-4 sm:p-5 space-y-2.5 shadow-xs">
+              <h3 className="font-black text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                <span className="w-6 h-6 rounded-lg bg-purple-600 text-white flex items-center justify-center text-xs font-black shrink-0 shadow-xs">
                   2
                 </span>
-                <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
-                  What Students Learn Step-by-Step
-                </h3>
-              </div>
-
-              {/* Step 1 */}
-              <div className="space-y-1 pl-1">
-                <div className="font-extrabold text-slate-900 text-xs sm:text-sm">
-                  1. Insert Zinc in ZnSO₄ <span className="font-semibold text-slate-500">— Anode (Oxidation Half-Cell)</span>
+                <span>Why Do We Need the Salt Bridge (KCl)?</span>
+              </h3>
+              <p className="text-slate-600 text-xs sm:text-sm">
+                Without the salt bridge, positive Zn²⁺ ions would quickly accumulate around the anode and negative SO₄²⁻ ions would accumulate around the cathode, halting electron flow within milliseconds.
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-1">
+                  <div className="font-bold text-slate-900">1. Completes Circuit</div>
+                  <div className="text-slate-600 text-[11.5px]">
+                    Allows internal ionic conduction between the two half-cells without mixing the bulk solutions.
+                  </div>
                 </div>
-                <div className="font-mono font-bold text-slate-800 text-[11.5px] sm:text-xs pl-2 border-l-2 border-slate-400">
-                  Zn(s) → Zn²⁺(aq) + 2e⁻
+                <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-1">
+                  <div className="font-bold text-purple-900">2. Electrical Neutrality</div>
+                  <div className="text-slate-600 text-[11.5px]">
+                    <strong>Cl⁻ ions</strong> migrate to the Zn beaker, while <strong>K⁺ ions</strong> migrate to the Cu beaker to neutralize charges.
+                  </div>
                 </div>
-                <p className="text-slate-600 text-[11.5px] sm:text-xs">
-                  Zinc atoms lose electrons into the metal strip and dissolve into the solution as Zn²⁺ cations. The electrode acts as the negative terminal (electron source).
-                </p>
-              </div>
-
-              {/* Step 2 */}
-              <div className="space-y-1 pl-1">
-                <div className="font-extrabold text-slate-900 text-xs sm:text-sm">
-                  2. Insert Copper in CuSO₄ <span className="font-semibold text-slate-500">— Cathode (Reduction Half-Cell)</span>
+                <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-1">
+                  <div className="font-bold text-slate-900">3. Eliminates Junction Potential</div>
+                  <div className="text-slate-600 text-[11.5px]">
+                    K⁺ and Cl⁻ have nearly identical ionic mobilities, minimizing liquid junction voltage.
+                  </div>
                 </div>
-                <div className="font-mono font-bold text-amber-900 text-[11.5px] sm:text-xs pl-2 border-l-2 border-amber-500">
-                  Cu²⁺(aq) + 2e⁻ → Cu(s)
-                </div>
-                <p className="text-slate-600 text-[11.5px] sm:text-xs">
-                  Dissolved Cu²⁺ ions in solution pull electrons arriving through the strip and deposit onto it as solid metallic copper. The cathode gains mass over time.
-                </p>
-              </div>
-
-              {/* Step 3 */}
-              <div className="space-y-1 pl-1">
-                <div className="font-extrabold text-slate-900 text-xs sm:text-sm">
-                  3. Insert Salt Bridge <span className="font-semibold text-slate-500">— Internal Circuit & Electrical Neutrality</span>
-                </div>
-                <p className="text-slate-600 text-[11.5px] sm:text-xs">
-                  As Zn²⁺ ions build up in the left beaker (positive charge surplus) and SO₄²⁻ ions build up in the right beaker (negative charge surplus), current would immediately stop due to charge accumulation. The salt bridge allows <strong>Cl⁻ to migrate to the zinc beaker</strong> and <strong>K⁺ to migrate to the copper beaker</strong>, maintaining charge neutrality and closing the circuit.
-                </p>
-              </div>
-
-              {/* Step 4 */}
-              <div className="space-y-1 pl-1">
-                <div className="font-extrabold text-slate-900 text-xs sm:text-sm">
-                  4. Connect Wires & Voltmeter <span className="font-semibold text-slate-500">— External Circuit & Electron Flow</span>
-                </div>
-                <p className="text-slate-600 text-[11.5px] sm:text-xs">
-                  Electrons (<strong>e⁻</strong>) travel from the electron-rich Anode (Zn) through the external wire to the electron-deficient Cathode (Cu).
-                </p>
-              </div>
-
-              {/* Step 5 */}
-              <div className="space-y-1 pl-1">
-                <div className="font-extrabold text-slate-900 text-xs sm:text-sm">
-                  5. Activate Cell <span className="font-semibold text-slate-500">— Cell Potential (EMF) & Useful Work</span>
-                </div>
-                <div className="font-mono font-bold text-emerald-800 text-[11.5px] sm:text-xs pl-2 border-l-2 border-emerald-500">
-                  E°cell = E°cathode - E°anode = (+0.34 V) - (-0.76 V) = +1.10 V
-                </div>
-                <p className="text-slate-600 text-[11.5px] sm:text-xs">
-                  Under standard conditions (298 K, 1 M solutions), the chemical driving force produces exactly 1.10 V, which powers and lights the bulb!
-                </p>
               </div>
             </div>
 
-            {/* BOX 2: Key Takeaways for Students (Summary Card) */}
-            <div className="bg-emerald-50/80 rounded-2xl p-4 border border-emerald-200/90 shadow-xs space-y-3">
-              <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-xs font-black shadow-xs">
+            {/* 3. Calculating Standard Cell Potential (E°cell = 1.10 V) */}
+            <div className="bg-slate-50 border border-slate-200/90 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs">
+              <h3 className="font-black text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                <span className="w-6 h-6 rounded-lg bg-sky-600 text-white flex items-center justify-center text-xs font-black shrink-0 shadow-xs">
                   3
                 </span>
-                <h3 className="text-sm sm:text-base font-extrabold text-emerald-950">
-                  Key Takeaways for Students
-                </h3>
-              </div>
+                <span>Calculating Standard Cell EMF (E°cell)</span>
+              </h3>
+              <p className="text-slate-600 text-xs sm:text-sm">
+                Standard reduction potentials ($E^\circ$) are measured at 298 K (25 °C), 1 bar pressure, and 1.00 M ion concentrations relative to the Standard Hydrogen Electrode (SHE = 0.00 V).
+              </p>
 
-              <div className="space-y-2 text-xs text-slate-700">
-                <p>
-                  <strong>• AN OX & RED CAT Rule:</strong> Anode is always Oxidation (Zn). Reduction is always Cathode (Cu).
-                </p>
-                <p>
-                  <strong>• Direction of Flow:</strong> Electrons flow <strong>Anode → Cathode</strong> in the wire. Conventional current flows <strong>Cathode → Anode</strong>.
-                </p>
-                <p>
-                  <strong>• Role of Salt Bridge:</strong> Prevents liquid junction potential and keeps solutions neutral so the current doesn't choke.
-                </p>
-                <p>
-                  <strong>• IUPAC Cell Notation:</strong> <code className="font-mono font-bold text-emerald-950 bg-white px-2 py-0.5 rounded border border-emerald-200">Zn(s) | ZnSO₄(aq) || CuSO₄(aq) | Cu(s)</code> (Anode on the Left, Cathode on the Right, Double vertical bar || represents the Salt Bridge).
-                </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-1.5">
+                  <span className="font-mono text-[10px] font-bold text-slate-500 uppercase">
+                    Standard Reduction Values
+                  </span>
+                  <div className="font-mono text-xs space-y-1">
+                    <div className="text-amber-800 font-bold">E°(Cu²⁺/Cu) = +0.34 V (Cathode)</div>
+                    <div className="text-slate-700 font-bold">E°(Zn²⁺/Zn) = &minus;0.76 V (Anode)</div>
+                  </div>
+                </div>
+
+                <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-1.5">
+                  <span className="font-mono text-[10px] font-bold text-slate-500 uppercase">
+                    EMF Formula &amp; Result
+                  </span>
+                  <div className="font-mono text-xs font-black text-slate-900">
+                    E°cell = E°(cathode) &minus; E°(anode)
+                  </div>
+                  <div className="font-mono text-xs font-extrabold text-emerald-700">
+                    E°cell = (+0.34 V) &minus; (&minus;0.76 V) = +1.10 V
+                  </div>
+                </div>
               </div>
             </div>
 
-          </div>
-          {/* Sticky Blue Resume Button */}
-          <div className="p-2 border-t border-slate-200 bg-white shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowExplanationModal(false)}
-              className="w-full py-2 rounded-full font-extrabold text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer text-center block"
-            >
-              RESUME CHALLENGE
-            </button>
+            {/* 4. The Nernst Equation & Stage Calculations */}
+            <div className="bg-slate-50 border border-slate-200/90 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs">
+              <h3 className="font-black text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                <span className="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-xs font-black shrink-0 shadow-xs">
+                  4
+                </span>
+                <span>The Nernst Equation &amp; Concentration Effects</span>
+              </h3>
+              <p className="text-slate-600 text-xs sm:text-sm">
+                When ion concentrations deviate from 1.00 M, cell potential is governed by the <strong>Nernst Equation</strong> ($n = 2$ electrons exchanged):
+              </p>
+
+              <div className="bg-white p-3 rounded-xl border border-slate-200 text-center space-y-1 font-mono text-xs sm:text-sm font-black text-slate-900">
+                <div>E_cell = E°cell &minus; (0.0591 / n) &times; log₁₀(Q)</div>
+                <div className="text-xs text-slate-600 font-normal">
+                  where Q = [Zn²⁺] / [Cu²⁺] (Reaction Quotient, pure solids omitted)
+                </div>
+                <div className="text-xs text-sky-800 font-extrabold pt-0.5">
+                  E_cell = 1.10 &minus; 0.02955 &times; log₁₀([Zn²⁺] / [Cu²⁺])
+                </div>
+              </div>
+
+              {/* Stage Specific Walkthrough */}
+              <div className="space-y-2 pt-1">
+                <div className="text-xs font-bold text-slate-900 uppercase tracking-wide">
+                  Detailed Solution for Stage {currentStage.id}:
+                </div>
+
+                {currentStage.id === 1 ? (
+                  <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 space-y-2 text-xs text-emerald-950 font-mono">
+                    <div className="font-bold text-slate-900 font-sans">
+                      Question: [Zn²⁺] = 1.00 M. Find [Cu²⁺] that yields E_cell = 1.10 V.
+                    </div>
+                    <div className="space-y-1 pl-1">
+                      <div>1. Substitute target: 1.10 = 1.10 &minus; 0.02955 &times; log₁₀(1.00 / [Cu²⁺])</div>
+                      <div>2. 0 = &minus;0.02955 &times; log₁₀(1.00 / [Cu²⁺])</div>
+                      <div>3. log₁₀(1.00 / [Cu²⁺]) = 0  &rArr;  1.00 / [Cu²⁺] = 10⁰ = 1</div>
+                      <div className="font-extrabold text-emerald-800 text-sm pt-1 font-sans">
+                        &rArr; [Cu²⁺] = 1.00 M (Standard State Concentration)
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 space-y-2 text-xs text-emerald-950 font-mono">
+                    <div className="font-bold text-slate-900 font-sans">
+                      Question: [Cu²⁺] = 1.00 M. Find [Zn²⁺] that boosts E_cell to 1.13 V.
+                    </div>
+                    <div className="space-y-1 pl-1">
+                      <div>1. Substitute target: 1.13 = 1.10 &minus; 0.02955 &times; log₁₀([Zn²⁺] / 1.00)</div>
+                      <div>2. 1.13 &minus; 1.10 = &minus;0.02955 &times; log₁₀([Zn²⁺])</div>
+                      <div>3. +0.030 = &minus;0.02955 &times; log₁₀([Zn²⁺])</div>
+                      <div>4. log₁₀([Zn²⁺]) &approx; &minus;0.030 / 0.02955 &approx; &minus;1.00</div>
+                      <div>5. [Zn²⁺] = 10⁻¹ = 0.10 M</div>
+                      <div className="font-extrabold text-emerald-800 text-sm pt-1 font-sans">
+                        &rArr; [Zn²⁺] = 0.10 M (Diluting product ions boosts voltage!)
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* 5. Memory Hook & Summary for Exams */}
+            <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 sm:p-5 space-y-2 text-xs text-amber-950 shadow-xs">
+              <h4 className="font-black text-amber-900 text-sm uppercase tracking-wide flex items-center gap-1.5">
+                <span>💡</span>
+                <span>Key Exam Mnemonics &amp; Rules</span>
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11.5px] leading-relaxed pt-1">
+                <div>
+                  <strong>• AN OX:</strong> <strong>An</strong>ode is always <strong>Ox</strong>idation.
+                </div>
+                <div>
+                  <strong>• RED CAT:</strong> <strong>Red</strong>uction is always <strong>Cat</strong>hode.
+                </div>
+                <div>
+                  <strong>• LOAN:</strong> <strong>L</strong>eft, <strong>O</strong>xidation, <strong>A</strong>node, <strong>N</strong>egative.
+                </div>
+                <div>
+                  <strong>• IUPAC Cell Notation:</strong> Anode | Anode Soln || Cathode Soln | Cathode &rarr; <code className="font-bold bg-white px-1.5 py-0.5 rounded border border-amber-200">Zn(s) | Zn²⁺(aq) || Cu²⁺(aq) | Cu(s)</code>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}

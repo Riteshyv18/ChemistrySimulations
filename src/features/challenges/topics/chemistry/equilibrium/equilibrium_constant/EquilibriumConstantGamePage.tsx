@@ -94,9 +94,6 @@ export function EquilibriumConstantGamePage({
               <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               <span>EXIT</span>
             </button>
-            <div className="px-3 py-1 rounded-full bg-sky-50 border border-sky-200 text-[11px] font-mono font-bold text-sky-700 uppercase tracking-wider">
-              Chemical Equilibrium • JEE Lab
-            </div>
           </div>
 
           <div className="max-w-2xl mx-auto my-auto text-center space-y-3 sm:space-y-4 z-10 px-2 sm:px-4 py-2 animate-in fade-in duration-200">

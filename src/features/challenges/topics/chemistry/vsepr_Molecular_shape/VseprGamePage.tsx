@@ -17,6 +17,7 @@ import { getTetrahedralVertices, getTrigonalPlanarVertices } from './helpers';
 import { vseprLevel1, vseprLevel2, vseprLevel3, type Level1Question, type Level2Question, type Level3Question } from './vsepr-questions';
 import { exitSimulation } from '@/lib/mobileBridge';
 import VseprLevel3SingleCanvas from './VseprLevel3SingleCanvas';
+import VseprLevel1GamePage from './VseprLevel1GamePage';
 
 const Atom3D = ({
   position,
@@ -2220,6 +2221,32 @@ function Level3UI({
 }
 
 export default function VseprGamePage({
+  difficulty = "level1",
+  onExit
+}: {
+  difficulty?: string;
+  onExit?: () => void;
+}) {
+  const d = (difficulty || "").toLowerCase();
+  const isLevel2Or3 =
+    d === "medium" ||
+    d === "level2" ||
+    d === "level-2" ||
+    d === "2" ||
+    d === "advanced" ||
+    d === "hard" ||
+    d === "level3" ||
+    d === "level-3" ||
+    d === "3";
+
+  if (!isLevel2Or3) {
+    return <VseprLevel1GamePage onExit={onExit} />;
+  }
+
+  return <VseprLegacyGamePage difficulty={difficulty} onExit={onExit} />;
+}
+
+function VseprLegacyGamePage({
   difficulty = "level1",
   onExit
 }: {

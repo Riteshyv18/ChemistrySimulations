@@ -16,6 +16,7 @@ import {
   Play,
   Check,
   X,
+  XCircle,
   Layers,
   ArrowUp,
   ArrowDown,
@@ -386,6 +387,12 @@ export default function QuantumNumbersLevel2GamePage({
   // Modals
   const [showExplanationModal, setShowExplanationModal] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
+  const [failureModalMessage, setFailureModalMessage] = useState<string | null>(null);
+  const [stageWinModal, setStageWinModal] = useState<{
+    stage: 1 | 2;
+    title: string;
+    message: string;
+  } | null>(null);
   const [score] = useState(150);
 
   // ── Mission 1 State: Principal Energy Level n ──
@@ -436,17 +443,19 @@ export default function QuantumNumbersLevel2GamePage({
     if (nVal === targetN) {
       playSound('correct');
       setM1Correct(true);
-      setFeedback({
-        type: 'success',
-        message: 'Correct! n = 3 defines the 3rd energy level (M shell) with 3 subshells (s, p, d).',
-      });
+      setTimeout(() => {
+        setStageWinModal({
+          stage: 1,
+          title: 'Principal Level Matched!',
+          message: 'n = 3 defines the 3rd energy level (M shell) with 3 subshells (s, p, d).',
+        });
+      }, 1000);
     } else {
       playSound('wrong');
       setM1Correct(false);
-      setFeedback({
-        type: 'error',
-        message: `Incorrect! That is n = ${nVal}. Tap the shell where n = ${targetN}.`,
-      });
+      setFailureModalMessage(
+        `That is n = ${nVal}. Tap the shell where n = ${targetN} (M Shell).`
+      );
     }
   };
 
@@ -456,18 +465,20 @@ export default function QuantumNumbersLevel2GamePage({
     if (lVal === 2) {
       playSound('correct');
       setM2Correct(true);
-      setFeedback({
-        type: 'success',
-        message: 'Correct! The 4-leaf clover geometry is a d-orbital with angular momentum l = 2.',
-      });
+      setTimeout(() => {
+        setStageWinModal({
+          stage: 2,
+          title: 'Subshell Geometry Matched!',
+          message: 'The 4-leaf clover geometry is a d-orbital with angular momentum l = 2.',
+        });
+      }, 1000);
     } else {
       playSound('wrong');
       setM2Correct(false);
       const names = ['spherical s orbital', 'two-lobed dumbbell p orbital'];
-      setFeedback({
-        type: 'error',
-        message: `Now viewing ${names[lVal]} (l = ${lVal}) above. For the n = 3 challenge, find the d orbital with l = 2.`,
-      });
+      setFailureModalMessage(
+        `That is the ${names[lVal]} (l = ${lVal}). For the n = 3 challenge, find the d orbital with l = 2.`
+      );
     }
   };
 
@@ -488,34 +499,21 @@ export default function QuantumNumbersLevel2GamePage({
       if (isBothCorrectOnly) {
         playSound('correct');
         setM3Confirmed(true);
-        setFeedback({
-          type: 'success',
-          message: 'Excellent! Both +1/2 and -1/2 selected. Opposite spins (↑↓) satisfy Pauli exclusion!',
-        });
+        setTimeout(() => {
+          setIsCompleted(true);
+          playSound('complete');
+        }, 1000);
       } else if (hasPlusFourth || hasMinusFourth) {
         playSound('wrong');
         setM3Confirmed(false);
-        setFeedback({
-          type: 'error',
-          message: 'Spin (m_s) cannot be ±1/4. Only ±1/2 are valid. Deselect invalid values.',
-        });
-      } else if (hasPlusHalf && !hasMinusHalf) {
+        setFailureModalMessage(
+          'Spin (m_s) cannot be ±1/4. Only +1/2 and -1/2 are valid electron spins.'
+        );
+      } else if (hasPlusHalf || hasMinusHalf) {
         playSound('click');
         setM3Confirmed(false);
-        setFeedback({
-          type: 'info',
-          message: 'Selected +1/2 (Spin-Up). Now also select -1/2 (Spin-Down) to pair the electrons.',
-        });
-      } else if (!hasPlusHalf && hasMinusHalf) {
-        playSound('click');
-        setM3Confirmed(false);
-        setFeedback({
-          type: 'info',
-          message: 'Selected -1/2 (Spin-Down). Now also select +1/2 (Spin-Up) to pair the electrons.',
-        });
       } else {
         setM3Confirmed(false);
-        setFeedback(null);
       }
 
       return next;
@@ -556,10 +554,10 @@ export default function QuantumNumbersLevel2GamePage({
             <button
               type="button"
               onClick={() => (onExit ? onExit() : exitSimulation())}
-              className="flex items-center gap-1.5 h-7 px-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs shadow-xs transition-all cursor-pointer active:scale-95"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-mono font-bold text-xs uppercase tracking-wider hover:bg-slate-800 transition active:scale-95 shadow-md cursor-pointer shrink-0"
               title="Exit Simulation"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               <span>EXIT</span>
             </button>
           </div>
@@ -567,10 +565,6 @@ export default function QuantumNumbersLevel2GamePage({
           {/* SCREEN 1: MISSION TARGET OVERVIEW */}
           {introStep === 'mission' && (
             <div className="max-w-xl mx-auto my-auto text-center space-y-3 sm:space-y-4 z-10 px-2 sm:px-4 py-2 animate-in fade-in duration-200">
-              <div className="text-[#2563EB] text-[10px] sm:text-xs font-mono font-bold tracking-[0.25em] uppercase">
-                QUANTUM NUMBERS &amp; ATOMIC ORBITALS
-              </div>
-
               <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-[#1E293B] tracking-tight leading-snug">
                 <span className="text-[#2563EB]">MISSION:</span> Choose the correct quantum numbers and electron spin to build the 3D orbital and complete the quantum challenge.
               </h1>
@@ -818,13 +812,6 @@ export default function QuantumNumbersLevel2GamePage({
               </div>
             </div>
           )}
-
-          {/* Footer note on mission step */}
-          {introStep === 'mission' && (
-            <div className="w-full text-center text-[9.5px] sm:text-xs text-[#64748B] font-mono z-10 shrink-0 pb-1">
-              Click NEXT to view challenge instructions
-            </div>
-          )}
         </div>
       )}
 
@@ -837,10 +824,10 @@ export default function QuantumNumbersLevel2GamePage({
             <button
               type="button"
               onClick={() => (onExit ? onExit() : exitSimulation())}
-              className="flex items-center gap-1.5 h-8 px-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs shadow-sm transition-all cursor-pointer active:scale-95 shrink-0"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-mono font-bold text-xs uppercase tracking-wider hover:bg-slate-800 transition active:scale-95 shadow-md cursor-pointer shrink-0"
               title="Exit Simulation"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               <span>EXIT</span>
             </button>
 
@@ -848,11 +835,11 @@ export default function QuantumNumbersLevel2GamePage({
             <button
               type="button"
               onClick={() => setShowExplanationModal(true)}
-              className="h-8 px-2.5 sm:px-3 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-95 shrink-0"
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-sky-600 hover:bg-sky-500 text-white font-mono font-bold text-xs uppercase tracking-wider transition active:scale-95 shadow-md shadow-sky-600/25 cursor-pointer shrink-0"
               title="View quantum theory explanation"
             >
-              <BookOpen className="w-3.5 h-3.5 text-purple-600" />
-              <span>Explanation</span>
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              <span>EXPLANATION</span>
             </button>
           </header>
 
@@ -871,7 +858,7 @@ export default function QuantumNumbersLevel2GamePage({
             {activeStage >= 2 && activeStage <= 3 && (
               <div className="w-full h-full relative bg-white">
                 <Canvas
-                  camera={{ position: [0, 0, 5.2], fov: 45 }}
+                  camera={{ position: [0, 0, 6.5], fov: 45 }}
                   className="w-full h-full touch-none cursor-grab active:cursor-grabbing"
                 >
                   <color attach="background" args={['#FFFFFF']} />
@@ -886,7 +873,7 @@ export default function QuantumNumbersLevel2GamePage({
                       <OrbitalRenderer
                         orbitalId={currentMission2Orbital}
                         autoRotate={true}
-                        hideLabels={isCompleted || showExplanationModal}
+                        hideLabels={isCompleted || showExplanationModal || Boolean(failureModalMessage) || Boolean(stageWinModal)}
                       />
                     </group>
                   )}
@@ -897,11 +884,11 @@ export default function QuantumNumbersLevel2GamePage({
                       <OrbitalRenderer
                         orbitalId="dxy"
                         autoRotate={false}
-                        hideLabels={isCompleted || showExplanationModal}
+                        hideLabels={isCompleted || showExplanationModal || Boolean(failureModalMessage) || Boolean(stageWinModal)}
                       />
                       <ElectronSpin3D
                         selectedSpins={selectedSpins}
-                        hideBadge={isCompleted || showExplanationModal}
+                        hideBadge={isCompleted || showExplanationModal || Boolean(failureModalMessage) || Boolean(stageWinModal)}
                       />
                     </group>
                   )}
@@ -971,12 +958,6 @@ export default function QuantumNumbersLevel2GamePage({
                       </button>
                     );
                   })}
-                </div>
-
-                {/* Pedagogical Note */}
-                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-[10px] leading-tight">
-                  <Lightbulb className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                  <span>The principal quantum number (n) describes the electron shell size and energy level.</span>
                 </div>
               </div>
             )}
@@ -1098,12 +1079,6 @@ export default function QuantumNumbersLevel2GamePage({
                     );
                   })}
                 </div>
-
-                {/* Pedagogical Note */}
-                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-purple-50 border border-purple-200 text-purple-800 text-[10px] leading-tight">
-                  <Layers className="w-3.5 h-3.5 text-purple-600 shrink-0" />
-                  <span>The orbital angular momentum quantum number (l) dictates the 3D angular shape of the orbital cloud.</span>
-                </div>
               </div>
             )}
 
@@ -1221,116 +1196,174 @@ export default function QuantumNumbersLevel2GamePage({
                     );
                   })}
                 </div>
-
-                {/* Pedagogical Note */}
-                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] leading-tight">
-                  <Atom className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>By Pauli Exclusion Principle, two electrons in the same orbital must have opposite spins (↑↓).</span>
-                </div>
               </div>
             )}
+          </div>
+        </div>
+      )}
 
-            {/* Action Footer: Feedback Banner & Primary Next Button */}
-            <div className="pt-2 flex items-center justify-between gap-2">
-              {/* N Avatar Badge (Matching Image 3) */}
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-900 text-white flex items-center justify-center font-black text-xs sm:text-sm shrink-0 shadow-sm">
-                N
-              </div>
+      {/* ── STAGE VICTORY MODAL (Stages 1 & 2: Replay + Next Stage) ──────── */}
+      {gameStarted && !showExplanationModal && stageWinModal && (
+        <div className="pointer-events-auto bg-slate-900/60 backdrop-blur-xs fixed inset-0 flex items-center justify-center p-4 z-[110] animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-2xl p-4 text-center max-w-xs w-full shadow-2xl border border-emerald-300">
+            <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-2 shadow-inner">
+              <Sparkles className="w-5 h-5" />
+            </div>
 
-              <div className="flex-1 min-w-0">
-                {feedback && (
-                  <div
-                    className={`text-[11px] leading-tight font-medium px-2.5 py-1 rounded-xl border truncate ${feedback.type === 'success'
-                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                      : feedback.type === 'error'
-                        ? 'bg-rose-50 text-rose-800 border-rose-200'
-                        : 'bg-blue-50 text-blue-800 border-blue-200'
-                      }`}
-                    title={feedback.message}
-                  >
-                    {feedback.message}
-                  </div>
-                )}
-              </div>
+            <span className="text-[10px] font-mono font-bold text-emerald-700 uppercase tracking-widest px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200">
+              STAGE {stageWinModal.stage} COMPLETE
+            </span>
 
-              {/* Next / Finish Stage Button: in Stage 3, button appears only when both +1/2 and -1/2 are selected */}
-              {activeStage === 3 ? (
-                m3Confirmed ? (
-                  <button
-                    type="button"
-                    onClick={handleNextStage}
-                    className="px-6 py-2 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white font-extrabold text-xs uppercase tracking-wider rounded-full shadow-lg border border-emerald-400/50 flex items-center gap-1.5 cursor-pointer transition-all transform hover:scale-105 active:scale-95 animate-in fade-in zoom-in-95 shrink-0"
-                  >
-                    <span>Finish Challenge →</span>
-                  </button>
-                ) : (
-                  <div className="text-[10px] sm:text-[11px] font-mono text-slate-400 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 shrink-0">
-                    Select both ±½ to finish
-                  </div>
-                )
-              ) : (
-                <button
-                  type="button"
-                  disabled={
-                    (activeStage === 1 && !m1Correct) ||
-                    (activeStage === 2 && !m2Correct)
+            <h3 className="text-sm font-black text-slate-800 mt-1.5 mb-1">
+              {stageWinModal.title}
+            </h3>
+
+            <p className="text-[11px] text-slate-600 mb-3 leading-snug font-medium">
+              {stageWinModal.message}
+            </p>
+
+            <div className="flex gap-2 w-full">
+              <button
+                type="button"
+                onClick={() => {
+                  const s = stageWinModal.stage;
+                  setStageWinModal(null);
+                  if (s === 1) {
+                    setSelectedN(null);
+                    setM1Correct(false);
+                  } else {
+                    setSelectedL(null);
+                    setM2Correct(false);
                   }
-                  onClick={handleNextStage}
-                  className="px-6 py-2 bg-gradient-to-r from-teal-800 to-cyan-900 hover:from-teal-700 hover:to-cyan-800 disabled:opacity-40 disabled:cursor-not-allowed text-teal-200 hover:text-white font-extrabold text-xs uppercase tracking-wider rounded-full shadow-md border border-teal-400/50 flex items-center gap-1.5 cursor-pointer transition-all transform hover:scale-102 active:scale-95 shrink-0"
-                >
-                  <span>NEXT →</span>
-                </button>
-              )}
+                }}
+                className="flex-1 py-2 px-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-extrabold text-xs transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-95"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Replay</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const next = (stageWinModal.stage + 1) as 2 | 3;
+                  setStageWinModal(null);
+                  setActiveStage(next);
+                }}
+                className="flex-1 py-2 px-3 rounded-xl font-extrabold text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/20 transition-all cursor-pointer active:scale-95 flex items-center justify-center"
+              >
+                Next Stage
+              </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* ── COMPLETION MODAL / CELEBRATION (Image 5 Mission Complete) ──────────── */}
-      {isCompleted && (
-        <div className="absolute inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in">
-          <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl border border-slate-200 text-center space-y-3.5 animate-in zoom-in-95">
-            <div className="w-14 h-14 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shadow-inner">
-              <Trophy className="w-8 h-8" />
+      {/* ── FAILURE MODAL (Retry + Explanation) ───────────────────────────── */}
+      {gameStarted && !showExplanationModal && failureModalMessage && (
+        <div className="pointer-events-auto bg-slate-900/60 backdrop-blur-xs fixed inset-0 flex items-center justify-center p-4 z-[110] animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-2xl p-4 text-center max-w-xs w-full shadow-2xl border border-rose-300">
+            <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-2 shadow-inner">
+              <XCircle className="w-5 h-5" />
             </div>
 
-            <h3 className="text-xl font-extrabold text-[#1E293B]">
-              Mission Complete!
+            <span className="text-[10px] font-mono font-bold text-rose-700 uppercase tracking-widest px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200">
+              STAGE {activeStage} • TRY AGAIN
+            </span>
+
+            <h3 className="text-sm font-black text-slate-800 mt-1.5 mb-1">
+              Incorrect Selection!
             </h3>
 
-            <p className="text-slate-600 text-xs leading-relaxed">
-              You've successfully mastered quantum numbers (n, l, m_s) and electron spin!
+            <p className="text-[11px] text-slate-600 mb-3 leading-snug font-medium">
+              {failureModalMessage}
             </p>
 
-            <div className="p-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 font-bold text-xs flex items-center justify-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-600" />
-              <span>+{score} Mastery Points</span>
+            <div className="flex gap-2 w-full">
+              <button
+                type="button"
+                onClick={() => {
+                  setFailureModalMessage(null);
+                  if (activeStage === 1) {
+                    setSelectedN(null);
+                  } else if (activeStage === 2) {
+                    setSelectedL(null);
+                  } else if (activeStage === 3) {
+                    setSelectedSpins((prev) =>
+                      prev.filter((s) => s !== '+1/4' && s !== '-1/4')
+                    );
+                  }
+                }}
+                className="flex-1 py-2 px-3 rounded-xl font-extrabold text-xs uppercase tracking-wider bg-rose-600 hover:bg-rose-700 text-white shadow-md shadow-rose-600/20 transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-95"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Retry</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setFailureModalMessage(null);
+                  setShowExplanationModal(true);
+                }}
+                className="flex-1 py-2 px-3 rounded-xl border border-sky-300 text-sky-700 font-extrabold text-xs hover:bg-sky-50 transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-95"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>Explanation</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── COMPLETION MODAL (Last Stage: Replay + Explanation) ────────────── */}
+      {isCompleted && !showExplanationModal && (
+        <div className="pointer-events-auto bg-slate-900/60 backdrop-blur-xs fixed inset-0 flex items-center justify-center p-4 z-[110] animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-2xl p-4 text-center max-w-xs w-full shadow-2xl border border-emerald-300">
+            <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-2 shadow-inner">
+              <Trophy className="w-5 h-5" />
             </div>
 
-            <div className="pt-2 flex flex-col gap-2">
+            <span className="text-[10px] font-mono font-bold text-emerald-700 uppercase tracking-widest px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200">
+              CHALLENGE COMPLETE
+            </span>
+
+            <h3 className="text-sm font-black text-slate-800 mt-1.5 mb-1">
+              Quantum Numbers Mastered!
+            </h3>
+
+            <p className="text-[11px] text-slate-600 mb-3 leading-snug font-medium">
+              You identified principal level <strong>n = 3</strong>, subshell <strong>l = 2 (d)</strong>, and paired spins <strong>m_s = ±1/2</strong>!
+            </p>
+
+            <div className="flex gap-2 w-full">
               <button
                 type="button"
                 onClick={handlePlayAgain}
-                className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md transition-all cursor-pointer active:scale-95 flex items-center justify-center gap-1.5"
+                className="flex-1 py-2 px-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-extrabold text-xs transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-95"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Play Again</span>
+                <span>Replay</span>
               </button>
+
               <button
                 type="button"
-                onClick={() => (onExit ? onExit() : exitSimulation())}
-                className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs uppercase tracking-wider rounded-xl transition-all cursor-pointer active:scale-95"
+                onClick={() => {
+                  setIsCompleted(false);
+                  setShowExplanationModal(true);
+                }}
+                className="flex-1 py-2 px-3 rounded-xl font-extrabold text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/20 transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-95"
               >
-                Exit to Curriculum
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>Explanation</span>
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* ── TEXTBOOK EXPLANATION MODAL (Matching MotEasyGamePage typography) ─── */}
+      {/* ── TEXTBOOK EXPLANATION MODAL ────────────────────────────────────── */}
       {showExplanationModal && (
-        <div className="fixed inset-0 z-[99999] bg-white text-black flex flex-col overflow-hidden select-text animate-in fade-in duration-200 font-sans">
+        <div className="absolute inset-0 z-[120] bg-white rounded-3xl text-black flex flex-col overflow-hidden select-text animate-in fade-in duration-200 font-sans">
           {/* Header Bar */}
           <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-neutral-300 bg-white shrink-0">
             <div className="flex items-center gap-2">

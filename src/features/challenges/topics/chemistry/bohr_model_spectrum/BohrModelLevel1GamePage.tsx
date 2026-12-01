@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   AlertCircle,
   X,
+  XCircle,
   Sparkles,
   BookOpen,
   Play,
@@ -188,7 +189,7 @@ const OrbitingElectron3D = ({
       </Sphere>
 
       {!hideLabel && (
-        <Html position={[0, 0.32, 0]} center zIndexRange={[120, 0]}>
+        <Html position={[0, 0.32, 0]} center zIndexRange={[40, 0]}>
           <div className="text-[10px] font-black font-mono px-1.5 py-0.5 rounded-full bg-blue-600 text-white border border-blue-300 shadow-sm pointer-events-none select-none">
             e⁻
           </div>
@@ -295,6 +296,11 @@ export default function BohrModelLevel1GamePage({
   // Modals
   const [showConceptsModal, setShowConceptsModal] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
+  const [stageResultModal, setStageResultModal] = useState<{
+    type: 'win' | 'fail';
+    energy: number;
+    message: string;
+  } | null>(null);
 
   // History for Revert button
   const [history, setHistory] = useState<
@@ -311,10 +317,8 @@ export default function BohrModelLevel1GamePage({
     setTargetN(stage.targetN);
     setIsExcited(false);
     setIsTransitioning(false);
-    setFeedback({
-      type: 'info',
-      message: `Find the exact resonant photon to excite the electron from n = ${stage.initialN} to n = ${stage.targetN}.`,
-    });
+    setFeedback(null);
+    setStageResultModal(null);
     setEmittedPhotonDetails(null);
   }, [currentStageIdx]);
 
@@ -361,24 +365,26 @@ export default function BohrModelLevel1GamePage({
       setTimeout(() => {
         setIsTransitioning(true);
         setCurrentN(stage.targetN);
-        setIsExcited(true);
         setPhotonFlight({ active: false, mode: 'absorb', color: photon.color });
 
-        setFeedback({
-          type: 'success',
-          message: `Resonance Achieved! Electron absorbed ${photon.energy} eV and quantum-jumped to n = ${stage.targetN}! Now trigger relaxation to emit light.`,
-        });
-
-        setTimeout(() => setIsTransitioning(false), 600);
+        setTimeout(() => {
+          setIsTransitioning(false);
+          setStageResultModal({
+            type: 'win',
+            energy: photon.energy,
+            message: `Electron absorbed ${photon.energy} eV and quantum-jumped from n = ${stage.initialN} to n = ${stage.targetN}!`,
+          });
+        }, 1300);
       }, 700);
     } else {
       setTimeout(() => {
         setPhotonFlight({ active: false, mode: 'absorb', color: photon.color });
-        setFeedback({
-          type: 'error',
-          message: `Quantization Mismatch! ${photon.energy} eV does not match ΔE (${requiredDeltaE} eV). The electron cannot absorb non-resonant energy!`,
+        setStageResultModal({
+          type: 'fail',
+          energy: photon.energy,
+          message: `${photon.energy} eV does not match ΔE (${requiredDeltaE} eV). The electron cannot absorb non-resonant energy!`,
         });
-      }, 700);
+      }, 1000);
     }
   };
 
@@ -468,21 +474,17 @@ export default function BohrModelLevel1GamePage({
             <button
               type="button"
               onClick={() => (onExit ? onExit() : exitSimulation())}
-              className="flex items-center gap-1.5 h-8 px-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs shadow-sm transition-all cursor-pointer active:scale-95"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-mono font-bold text-xs uppercase tracking-wider hover:bg-slate-800 transition active:scale-95 shadow-md cursor-pointer shrink-0"
               title="Exit Simulation"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               <span>EXIT</span>
             </button>
           </div>
 
-          {/* STEP 1: MISSION SCREEN (EXACTLY MATCHING IMAGE 1) */}
+          {/* STEP 1: MISSION SCREEN */}
           {introStep === 'mission' && (
             <div className="max-w-xl mx-auto my-auto text-center space-y-3 sm:space-y-4 z-10 px-2 sm:px-4 py-2 animate-in fade-in duration-200">
-              <div className="text-[#2563EB] text-[10px] sm:text-xs font-mono font-bold tracking-[0.25em] uppercase">
-                BOHR'S ATOMIC MODEL
-              </div>
-
               <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-[#1E293B] tracking-tight leading-snug">
                 <span className="text-[#2563EB]">MISSION:</span> Atomic Energy Lab — Absorb & Release Photons to Excite & De-Excite Electron
               </h1>
@@ -521,12 +523,7 @@ export default function BohrModelLevel1GamePage({
                         Tap on Correct Photon Energy
                       </h3>
                     </div>
-                    <div className="mt-1.5">
-                      <span className="inline-block px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-800 font-bold text-[10px] tracking-wide">
-                        Photon Energy Packets
-                      </span>
-                    </div>
-                    <p className="text-slate-600 font-medium text-xs leading-snug mt-1">
+                    <p className="text-slate-600 font-medium text-xs leading-snug mt-1.5">
                       Tap on the correct photon energy packet to jump into the excited energy level.
                     </p>
                   </div>
@@ -594,12 +591,7 @@ export default function BohrModelLevel1GamePage({
                         Release & Observe Light
                       </h3>
                     </div>
-                    <div className="mt-1.5">
-                      <span className="inline-block px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800 font-bold text-[10px] tracking-wide">
-                        Photon Emission
-                      </span>
-                    </div>
-                    <p className="text-slate-600 font-medium text-xs leading-snug mt-1">
+                    <p className="text-slate-600 font-medium text-xs leading-snug mt-1.5">
                       Tap Trigger Photon Emission to drop the electron back down and emit light (Lyman UV or Balmer Red).
                     </p>
                   </div>
@@ -649,13 +641,6 @@ export default function BohrModelLevel1GamePage({
               </div>
             </div>
           )}
-
-          {/* Bottom Footer Note (Only on mission step) */}
-          {introStep === 'mission' && (
-            <div className="w-full text-center text-[9.5px] sm:text-xs text-[#64748B] font-mono z-10 shrink-0 pb-1">
-              Click NEXT to view challenge instructions
-            </div>
-          )}
         </div>
       )}
 
@@ -663,74 +648,63 @@ export default function BohrModelLevel1GamePage({
       {gameStarted && (
         <div className="w-full h-full flex flex-col justify-between overflow-hidden relative">
           
-          {/* ── 1. TOP TOOLBAR HEADER (EXIT, REVERT, EXPLANATION) ── */}
-          <header className="w-full flex items-center justify-between z-20 gap-2 shrink-0 py-1 mb-1.5">
+          {/* ── 1. TOP TOOLBAR HEADER (EXIT, EXPLANATION) ── */}
+          <header className="w-full flex items-center justify-between z-20 gap-2 shrink-0 py-1 mb-1">
             {/* Top Left: Exit Button */}
             <button
               type="button"
               onClick={() => (onExit ? onExit() : exitSimulation())}
-              className="flex items-center gap-1.5 h-8 px-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs shadow-sm transition-all cursor-pointer active:scale-95 shrink-0"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-mono font-bold text-xs uppercase tracking-wider hover:bg-slate-800 transition active:scale-95 shadow-md cursor-pointer shrink-0"
               title="Exit Simulation"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               <span>EXIT</span>
             </button>
 
-            {/* Center: Target Completed Badge */}
+            {/* Top Right: Explanation Button */}
+            <button
+              type="button"
+              onClick={() => setShowConceptsModal(true)}
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-sky-600 hover:bg-sky-500 text-white font-mono font-bold text-xs uppercase tracking-wider transition active:scale-95 shadow-md shadow-sky-600/25 cursor-pointer shrink-0"
+              title="View Bohr Theory & Explanation"
+            >
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              <span>EXPLANATION</span>
+            </button>
+          </header>
+
+          {/* ── 1B. CENTERED TARGET PILL (BELOW TOP BAR) ── */}
+          <div className="w-full flex justify-center z-20 shrink-0 mt-3 sm:mt-4 mb-2">
             {isCompleted ? (
-              <div className="bg-emerald-600/90 border border-emerald-400 text-white px-3 py-1 rounded-xl shadow-md flex items-center gap-1.5 select-none animate-in fade-in zoom-in-95 duration-300">
-                <CheckCircle2 className="w-3.5 h-3.5 text-white shrink-0" />
-                <span className="text-[10px] sm:text-xs font-black uppercase tracking-wider">
+              <div className="bg-emerald-600 border border-emerald-400 text-white px-4 py-1.5 rounded-full shadow-md flex items-center gap-2 select-none animate-in fade-in zoom-in-95 duration-300 whitespace-nowrap">
+                <CheckCircle2 className="w-4 h-4 text-white shrink-0" />
+                <span className="text-xs sm:text-sm font-black uppercase tracking-wider">
                   Target Completed (100%)
                 </span>
               </div>
             ) : (
-              <div className="flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1 rounded-full shadow-xs">
-                {BOHR_STAGES.map((s, idx) => (
-                  <span
-                    key={s.id}
-                    className={`text-[11px] sm:text-xs font-mono font-bold px-2 py-0.5 rounded-full transition-all ${
-                      idx < currentStageIdx
-                        ? 'bg-emerald-100 text-emerald-800 font-extrabold shadow-2xs'
-                        : idx === currentStageIdx
-                        ? 'bg-blue-100 text-[#2563EB] font-extrabold ring-1 ring-blue-300 shadow-2xs'
-                        : 'text-slate-400 bg-slate-50'
-                    }`}
-                  >
-                    S{s.id}
-                  </span>
-                ))}
+              <div
+                className={`px-4 py-1.5 rounded-full border shadow-sm font-mono text-xs sm:text-sm select-none flex items-center gap-2 whitespace-nowrap transition-colors ${
+                  isExcited
+                    ? 'bg-gradient-to-r from-amber-50 via-orange-50 to-rose-50 border-amber-300 text-amber-950'
+                    : 'bg-gradient-to-r from-sky-50 via-blue-50 to-indigo-50 border-sky-300 text-sky-950'
+                }`}
+              >
+                <span
+                  className={`font-black text-white px-2.5 py-0.5 rounded-full text-[11px] shadow-2xs ${
+                    isExcited ? 'bg-amber-600' : 'bg-sky-600'
+                  }`}
+                >
+                  STAGE {stage.id}/{BOHR_STAGES.length}
+                </span>
+                <span className="font-extrabold">
+                  {isExcited
+                    ? `Emit: n = ${stage.targetN} → n = ${stage.deExciteTargetN || stage.initialN}`
+                    : `Excite: n = ${stage.initialN} → n = ${stage.targetN}`}
+                </span>
               </div>
             )}
-
-            {/* Top Right: Revert & Explanation Buttons */}
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={handleRevert}
-                disabled={history.length === 0}
-                className={`h-8 px-2.5 rounded-xl border flex items-center gap-1 text-xs font-bold transition-all shadow-sm ${
-                  history.length > 0
-                    ? 'bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-700 cursor-pointer active:scale-95'
-                    : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed opacity-50'
-                }`}
-                title="Revert previous step"
-              >
-                <RotateCcw className="w-3.5 h-3.5 text-rose-600" />
-                <span>Revert</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowConceptsModal(true)}
-                className="h-8 px-2.5 sm:px-3 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 flex items-center gap-1.5 text-purple-700 text-xs font-bold transition-all shadow-sm cursor-pointer active:scale-95 shrink-0"
-                title="View Bohr Theory & Explanation"
-              >
-                <BookOpen className="w-3.5 h-3.5 text-purple-600" />
-                <span>Explanation</span>
-              </button>
-            </div>
-          </header>
+          </div>
 
           {/* ── 2. CENTER STAGE: 3D BOHR ATOM (INSIDE SINGLE CANVAS) ── */}
           <div className="flex-1 w-full min-h-0 flex flex-col justify-between overflow-hidden relative mb-1">
@@ -745,7 +719,7 @@ export default function BohrModelLevel1GamePage({
                 <pointLight position={[-10, -10, -10]} intensity={0.6} />
 
                 {/* Central Proton Nucleus */}
-                <Nucleus3D hideLabel={showConceptsModal} />
+                <Nucleus3D hideLabel={showConceptsModal || Boolean(stageResultModal) || isCompleted} />
 
                 {/* Bohr Quantized Orbits (n = 1, 2, 3, 4) */}
                 {BOHR_QUANTUM_LEVELS.map((lvl) => (
@@ -754,7 +728,7 @@ export default function BohrModelLevel1GamePage({
                     level={lvl}
                     isActive={currentN === lvl.n}
                     isTarget={targetN === lvl.n && !isExcited}
-                    hideLabel={showConceptsModal}
+                    hideLabel={showConceptsModal || Boolean(stageResultModal) || isCompleted}
                   />
                 ))}
 
@@ -764,7 +738,7 @@ export default function BohrModelLevel1GamePage({
                   targetRadius={targetRadius}
                   isTransitioning={isTransitioning}
                   isExcited={isExcited}
-                  hideLabel={showConceptsModal}
+                  hideLabel={showConceptsModal || Boolean(stageResultModal) || isCompleted}
                 />
 
                 {/* Incoming / Outgoing Photon Wave Packet Animation */}
@@ -782,142 +756,56 @@ export default function BohrModelLevel1GamePage({
                 />
               </Canvas>
             </div>
-
-            {/* Dynamic Feedback Bar */}
-            {feedback && (
-              <div
-                className={`mt-1.5 p-2 rounded-xl border flex items-center gap-2 text-xs font-semibold shadow-xs transition-all z-10 shrink-0 ${
-                  feedback.type === 'success'
-                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                    : feedback.type === 'error'
-                    ? 'bg-rose-50 border-rose-200 text-rose-700 animate-pulse'
-                    : 'bg-sky-50 border-sky-200 text-sky-800'
-                }`}
-              >
-                {feedback.type === 'success' ? (
-                  <CheckCircle2 className="w-4 h-4 text-[#22C55E] shrink-0" />
-                ) : feedback.type === 'error' ? (
-                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                ) : (
-                  <Zap className="w-4 h-4 text-[#2563EB] shrink-0" />
-                )}
-                <span className="flex-1">{feedback.message}</span>
-              </div>
-            )}
-
-            {/* Recorded Emission Popup Card */}
-            {emittedPhotonDetails && (
-              <div className="mt-1.5 p-2.5 rounded-xl border border-purple-200 bg-purple-50 flex items-center justify-between gap-2 z-10 shrink-0 shadow-xs">
-                <div className="flex items-center gap-2">
-                  <span
-                    className="w-3.5 h-3.5 rounded-full shadow-xs shrink-0"
-                    style={{ backgroundColor: emittedPhotonDetails.color }}
-                  />
-                  <div>
-                    <div className="text-[11px] font-black text-purple-900">
-                      Emission: λ = {emittedPhotonDetails.wavelength} nm ({emittedPhotonDetails.series})
-                    </div>
-                    <div className="text-[9.5px] text-purple-700">
-                      Released ΔE = {emittedPhotonDetails.energy} eV light photon!
-                    </div>
-                  </div>
-                </div>
-
-                {currentStageIdx < BOHR_STAGES.length - 1 ? (
-                  <button
-                    type="button"
-                    onClick={handleNextStage}
-                    className="py-1 px-3 rounded-lg bg-[#22C55E] hover:bg-emerald-600 text-white font-bold text-xs uppercase flex items-center gap-1 cursor-pointer shadow-xs active:scale-95 shrink-0"
-                  >
-                    <span>Stage {currentStageIdx + 2}</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setIsCompleted(true)}
-                    className="py-1 px-3 rounded-lg bg-[#0284C7] hover:bg-sky-700 text-white font-bold text-xs uppercase flex items-center gap-1 cursor-pointer shadow-xs active:scale-95 shrink-0"
-                  >
-                    <Trophy className="w-3 h-3 fill-current" />
-                    <span>Complete</span>
-                  </button>
-                )}
-              </div>
-            )}
           </div>
 
-          {/* ── 3. BOTTOM PHOTON TRAY / EMISSION ACTION (INSIDE SINGLE CANVAS) ──── */}
+          {/* ── 3. BOTTOM PHOTON TRAY (INSIDE SINGLE CANVAS) ──── */}
           <div className="w-full pt-1.5 pb-0.5 shrink-0">
-            {!isExcited ? (
-              <div>
-                <div className="flex items-center gap-1.5 mb-2">
-                  <Radio className="w-4 h-4 text-[#2563EB]" />
-                  <span className="text-xs font-black text-[#1E293B]">
-                    Photon Energy Packets (Select Resonant Energy)
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                  {stage.photons.map((p) => {
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => handleSelectPhoton(p)}
-                        disabled={isTransitioning}
-                        className="h-20 sm:h-22 py-2 px-1 rounded-xl border border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 flex flex-col items-center justify-center transition-all cursor-pointer shadow-xs active:scale-95"
-                      >
-                        <div className="flex items-center gap-1 mb-1">
-                          <span
-                            className="w-2.5 h-2.5 rounded-full shadow-xs"
-                            style={{ backgroundColor: p.color }}
-                          />
-                          <span className="text-xs sm:text-sm font-black font-mono text-[#1E293B]">
-                            {p.label}
-                          </span>
-                        </div>
-                        <div className="text-[9px] text-[#64748B] text-center leading-tight">
-                          {p.series || 'Photon Packet'}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+            <div>
+              <div className="flex items-center gap-1.5 mb-2">
+                <Radio className="w-4 h-4 text-[#2563EB]" />
+                <span className="text-xs font-black text-[#1E293B]">
+                  Photon Energy Packets (Select Resonant Energy)
+                </span>
               </div>
-            ) : (
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 py-1">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-amber-100 border border-amber-200 text-amber-700 flex items-center justify-center font-black shrink-0">
-                    <Zap className="w-4 h-4 animate-bounce" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-black text-[#1E293B]">
-                      Electron Energized at n = {stage.targetN} (Excited State)!
-                    </div>
-                    <div className="text-[10px] text-[#64748B]">
-                      State is unstable. Release energy to return to lower orbit and observe emitted light.
-                    </div>
-                  </div>
-                </div>
 
-                <button
-                  type="button"
-                  onClick={handleTriggerEmission}
-                  disabled={isTransitioning}
-                  className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:brightness-110 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-md cursor-pointer transition-all active:scale-95"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  <span>Trigger Photon Emission</span>
-                </button>
+              <div className="grid grid-cols-3 gap-2">
+                {stage.photons.map((p) => {
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => handleSelectPhoton(p)}
+                      disabled={isTransitioning}
+                      style={{
+                        backgroundColor: `${p.color}14`,
+                        borderColor: `${p.color}66`,
+                      }}
+                      className="h-20 sm:h-22 py-2 px-1 rounded-xl border-2 hover:brightness-95 flex flex-col items-center justify-center transition-all cursor-pointer shadow-xs active:scale-95"
+                    >
+                      <div className="flex items-center gap-1 mb-1">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shadow-xs"
+                          style={{ backgroundColor: p.color }}
+                        />
+                        <span className="text-xs sm:text-sm font-black font-mono text-[#1E293B]">
+                          {p.label}
+                        </span>
+                      </div>
+                      <div className="text-[9px] font-semibold text-slate-600 text-center leading-tight">
+                        {p.series || 'Photon Packet'}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
-            )}
+            </div>
           </div>
         </div>
       )}
 
       {/* ── 4. THEORY / EXPLANATION PAGE (BLACK FONT TEXTBOOK STYLE MATCHING MOT LEVEL 2) ─── */}
       {showConceptsModal && (
-        <div className="fixed inset-0 z-[999] bg-white flex flex-col overflow-hidden text-black animate-in fade-in duration-200 select-text">
+        <div className="absolute inset-0 z-[120] bg-white rounded-3xl flex flex-col overflow-hidden text-black animate-in fade-in duration-200 select-text">
           {/* Header Bar */}
           <div className="flex items-center justify-between px-4 sm:px-8 py-3.5 border-b border-neutral-300 bg-white shrink-0">
             <div>
@@ -1089,51 +977,114 @@ export default function BohrModelLevel1GamePage({
         </div>
       )}
 
-      {/* ── VICTORY / COMPLETION MODAL ─────────────────────────────────────── */}
-      {isCompleted && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
-          <div className="max-w-md w-full bg-white border border-slate-200 rounded-3xl p-6 text-center shadow-2xl animate-in zoom-in-95">
-            <div className="w-16 h-16 rounded-full bg-emerald-100 border border-emerald-300 text-[#22C55E] flex items-center justify-center mx-auto mb-3 shadow-sm">
-              <Trophy className="w-8 h-8 fill-current" />
+      {/* ── VICTORY MODAL (Replay + Next Level / Restart) ──────────────────── */}
+      {gameStarted && !showConceptsModal && stageResultModal?.type === 'win' && (
+        <div className="pointer-events-auto bg-slate-900/60 backdrop-blur-xs fixed inset-0 flex items-center justify-center p-4 z-[110] animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-2xl p-4 text-center max-w-xs w-full shadow-2xl border border-emerald-300">
+            <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-2 shadow-inner">
+              <CheckCircle2 className="w-5 h-5" />
             </div>
 
-            <h3 className="text-xl sm:text-2xl font-black text-[#1E293B] uppercase tracking-wide mb-1">
-              Challenge Completed!
+            <span className="text-[10px] font-mono font-bold text-emerald-700 uppercase tracking-widest px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200">
+              STAGE {stage.id} COMPLETE
+            </span>
+
+            <h3 className="text-sm font-black text-slate-800 mt-1.5 mb-1">
+              Resonance Achieved!
             </h3>
-            <p className="text-xs sm:text-sm text-[#64748B] mb-4">
-              Mastery achieved in Bohr’s Atomic Energy Lab. You successfully proved energy quantization, absorption leaps, and spectral emissions!
+
+            <p className="text-[11px] text-slate-600 mb-2.5 leading-snug font-medium">
+              {stageResultModal.message}
             </p>
 
-            <div className="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200 mb-5 text-left text-xs font-mono">
-              <div>
-                <span className="text-slate-500 block text-[10px]">Lyman Series</span>
-                <span className="font-bold text-purple-700">121.6 nm (UV)</span>
+            <div className="w-full p-2 rounded-xl bg-slate-50 border border-slate-200 text-left font-mono text-[10px] mb-3 space-y-0.5">
+              <div className="flex justify-between">
+                <span className="text-slate-500">Transition:</span>
+                <span className="font-bold text-emerald-600">
+                  n = {stage.initialN} → n = {stage.targetN}
+                </span>
               </div>
-              <div>
-                <span className="text-slate-500 block text-[10px]">Balmer Series</span>
-                <span className="font-bold text-rose-600">656.3 nm (H-α)</span>
+              <div className="flex justify-between">
+                <span className="text-slate-500">ΔE Absorbed:</span>
+                <span className="font-bold text-sky-700">
+                  {stageResultModal.energy} eV
+                </span>
               </div>
             </div>
 
-            <div className="flex items-center justify-center gap-3">
+            <div className="flex gap-2 w-full">
               <button
                 type="button"
                 onClick={() => {
-                  setIsCompleted(false);
-                  setCurrentStageIdx(0);
-                  setHistory([]);
+                  setStageResultModal(null);
+                  setCurrentN(stage.initialN);
+                  setIsExcited(false);
                 }}
-                className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer"
+                className="flex-1 py-2 px-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-extrabold text-xs transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-95"
               >
-                Replay Lab
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Replay</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => (onExit ? onExit() : exitSimulation())}
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:brightness-110 text-white font-black text-xs uppercase shadow-md shadow-emerald-500/20 cursor-pointer"
+                onClick={() => {
+                  setStageResultModal(null);
+                  if (currentStageIdx < BOHR_STAGES.length - 1) {
+                    setCurrentStageIdx((prev) => prev + 1);
+                  } else {
+                    setCurrentStageIdx(0);
+                    setCurrentN(BOHR_STAGES[0].initialN);
+                    setIsExcited(false);
+                    setHistory([]);
+                  }
+                }}
+                className="flex-1 py-2 px-3 rounded-xl font-extrabold text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/20 transition-all cursor-pointer active:scale-95 flex items-center justify-center"
               >
-                Back to Topics
+                {currentStageIdx < BOHR_STAGES.length - 1 ? 'Next Level' : 'Restart'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── FAILURE MODAL (Retry + Explanation) ────────────────────────────── */}
+      {gameStarted && !showConceptsModal && stageResultModal?.type === 'fail' && (
+        <div className="pointer-events-auto bg-slate-900/60 backdrop-blur-xs fixed inset-0 flex items-center justify-center p-4 z-[110] animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-2xl p-4 text-center max-w-xs w-full shadow-2xl border border-rose-300">
+            <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-2 shadow-inner">
+              <XCircle className="w-5 h-5" />
+            </div>
+
+            <span className="text-[10px] font-mono font-bold text-rose-700 uppercase tracking-widest px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200">
+              STAGE {stage.id} • CHECK ENERGY
+            </span>
+
+            <h3 className="text-sm font-black text-slate-800 mt-1.5 mb-1">
+              Quantization Mismatch!
+            </h3>
+
+            <p className="text-[11px] text-slate-600 mb-3 leading-snug font-medium">
+              {stageResultModal.message}
+            </p>
+
+            <div className="flex gap-2 w-full">
+              <button
+                type="button"
+                onClick={() => setStageResultModal(null)}
+                className="flex-1 py-2 px-3 rounded-xl font-extrabold text-xs uppercase tracking-wider bg-rose-600 hover:bg-rose-700 text-white shadow-md shadow-rose-600/20 transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-95"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Retry</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowConceptsModal(true)}
+                className="flex-1 py-2 px-3 rounded-xl border border-sky-300 text-sky-700 font-extrabold text-xs hover:bg-sky-50 transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-95"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>Explanation</span>
               </button>
             </div>
           </div>

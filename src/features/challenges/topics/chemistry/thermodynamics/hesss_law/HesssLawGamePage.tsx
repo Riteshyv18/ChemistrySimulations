@@ -1,126 +1,59 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState } from "react";
+import { Canvas } from "@react-three/fiber";
 import {
-  ChevronLeft,
-  ChevronRight,
-  Play,
-  RotateCcw,
-  Sparkles,
-  Trophy,
+  ArrowLeft,
   BookOpen,
-  X,
-  ArrowRight,
-  Plus,
-  Trash2,
-  Repeat,
   CheckCircle2,
-  AlertCircle,
-  Layers,
-  Scale,
-  Flame,
-  Zap,
+  XCircle,
+  RotateCcw,
+  ChevronRight,
+  ChevronLeft,
+  ChevronUp,
+  ChevronDown,
+  Play,
+  X,
 } from "lucide-react";
 import { exitSimulation } from "@/lib/mobileBridge";
+import HesssLaw3D from "./HesssLaw3D";
+import { useHesssLawStore, HESS_STAGES } from "./HesssLawStore";
 
-// ============================================================================
-// DATA TYPES FOR THERMOCHEMICAL EQUATIONS
-// ============================================================================
-interface ChemicalTerm {
-  species: string; // e.g. "C(s)", "O2(g)", "CO(g)", "CO2(g)"
-  coeff: number; // e.g. 1, 0.5, 2
-}
-
-interface ReactionEquation {
-  id: string;
-  name: string;
-  reactants: ChemicalTerm[];
-  products: ChemicalTerm[];
-  baseDeltaH: number; // in kJ
-  description: string;
-}
-
-interface PathwayStep {
-  instanceId: string;
-  reactionId: string;
-  multiplier: number; // 0.5, 1, 2
-  isReversed: boolean;
-}
-
-// Available library of reactions
-const REACTION_LIBRARY: ReactionEquation[] = [
-  {
-    id: "rxn-1",
-    name: "Combustion of C to CO",
-    reactants: [
-      { species: "C(s)", coeff: 1 },
-      { species: "O₂(g)", coeff: 0.5 },
-    ],
-    products: [{ species: "CO(g)", coeff: 1 }],
-    baseDeltaH: -110.5,
-    description: "Partial oxidation of solid carbon to carbon monoxide",
-  },
-  {
-    id: "rxn-2",
-    name: "Oxidation of CO to CO₂",
-    reactants: [
-      { species: "CO(g)", coeff: 1 },
-      { species: "O₂(g)", coeff: 0.5 },
-    ],
-    products: [{ species: "CO₂(g)", coeff: 1 }],
-    baseDeltaH: -283.0,
-    description: "Complete oxidation of carbon monoxide to carbon dioxide",
-  },
-  {
-    id: "rxn-3",
-    name: "Decomposition of CO₂",
-    reactants: [{ species: "CO₂(g)", coeff: 1 }],
-    products: [
-      { species: "C(s)", coeff: 1 },
-      { species: "O₂(g)", coeff: 1 },
-    ],
-    baseDeltaH: 393.5,
-    description: "Thermal decomposition of carbon dioxide into carbon and oxygen",
-  },
-];
-
-// Target Reaction: C(s) + O2(g) -> CO2(g) with ΔH = -393.5 kJ
-const TARGET_REACTION = {
-  equation: "C(s) + O₂(g) ➔ CO₂(g)",
-  deltaH: -393.5,
-  requiredSpecies: {
-    reactants: { "C(s)": 1, "O₂(g)": 1 },
-    products: { "CO₂(g)": 1 },
-  },
-};
-
-// ============================================================================
-// MAIN PAGE COMPONENT
-// ============================================================================
-export default function HesssLawGamePage({
-  difficulty = "level1",
-  onExit,
-}: {
+export interface HesssLawGamePageProps {
   difficulty?: string;
   onExit?: () => void;
-}) {
-  // Screen state navigation: "mission" -> "instructions" -> "lab"
-  const [screenState, setScreenState] = useState<"mission" | "instructions" | "lab">("mission");
+}
 
-  // Modals
-  const [showExplanationModal, setShowExplanationModal] = useState<boolean>(false);
-  const [showVictoryModal, setShowVictoryModal] = useState<boolean>(false);
-  const [showIncorrectModal, setShowIncorrectModal] = useState<boolean>(false);
-  const [incorrectFeedback, setIncorrectFeedback] = useState<string>("");
+export default function HesssLawGamePage({ onExit }: HesssLawGamePageProps) {
+  const [screen, setScreen] = useState<"mission" | "instructions" | "lab">(
+    "mission"
+  );
 
-  // Notification Toast
-  const [notification, setNotification] = useState<string | null>(null);
+  // Zustand Store
+  const currentStage = useHesssLawStore((s) => s.currentStage);
+  const selectedOperation = useHesssLawStore((s) => s.selectedOperation);
+  const selectedResult = useHesssLawStore((s) => s.selectedResult);
+  const isSimulating = useHesssLawStore((s) => s.isSimulating);
+  const isWon = useHesssLawStore((s) => s.isWon);
+  const isGameOver = useHesssLawStore((s) => s.isGameOver);
+  const failureReason = useHesssLawStore((s) => s.failureReason);
+  const showResultModal = useHesssLawStore((s) => s.showResultModal);
 
-  // Active pathway steps created by the user (starts empty so step 1 is not default selected)
-  const [pathway, setPathway] = useState<PathwayStep[]>([]);
+  const setSelectedOperation = useHesssLawStore((s) => s.setSelectedOperation);
+  const setSelectedResult = useHesssLawStore((s) => s.setSelectedResult);
+  const launchCycle = useHesssLawStore((s) => s.launchCycle);
+  const resetSimulation = useHesssLawStore((s) => s.resetSimulation);
+  const nextStage = useHesssLawStore((s) => s.nextStage);
+  const restartAll = useHesssLawStore((s) => s.restartAll);
 
-  // Universal Exit Handler
-  const handleExitClick = () => {
+  const stage = HESS_STAGES[currentStage] || HESS_STAGES[1];
+
+  const [showExplanation, setShowExplanation] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState<
+    "operation" | "result" | null
+  >(null);
+
+  const handleExit = () => {
     if (onExit) {
       onExit();
     } else {
@@ -128,727 +61,342 @@ export default function HesssLawGamePage({
     }
   };
 
-  // Add a reaction card into pathway
-  const handleAddReaction = (rxnId: string) => {
-    const newStep: PathwayStep = {
-      instanceId: `step-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-      reactionId: rxnId,
-      multiplier: 1,
-      isReversed: false,
-    };
-    setPathway((prev) => [...prev, newStep]);
-    const rxn = REACTION_LIBRARY.find((r) => r.id === rxnId);
-    setNotification(`Added "${rxn?.name}" to pathway.`);
-    setTimeout(() => setNotification(null), 2500);
-  };
+  const selectedOpLabel =
+    stage.operationOptions.find((o) => o.id === selectedOperation)?.label ??
+    stage.operationOptions[0].label;
 
-  // Remove a step
-  const handleRemoveStep = (instanceId: string) => {
-    setPathway((prev) => prev.filter((s) => s.instanceId !== instanceId));
-  };
-
-  // Toggle Reverse (flip reactants & products, negate ΔH)
-  const handleToggleReverse = (instanceId: string) => {
-    setPathway((prev) =>
-      prev.map((s) => {
-        if (s.instanceId === instanceId) {
-          const nextReversed = !s.isReversed;
-          setNotification(
-            nextReversed
-              ? "Reversed equation! Enthalpy sign inverted (ΔH × -1)."
-              : "Restored forward equation direction."
-          );
-          setTimeout(() => setNotification(null), 2500);
-          return { ...s, isReversed: nextReversed };
-        }
-        return s;
-      })
-    );
-  };
-
-  // Change Multiplier
-  const handleChangeMultiplier = (instanceId: string, mult: number) => {
-    setPathway((prev) =>
-      prev.map((s) => {
-        if (s.instanceId === instanceId) {
-          return { ...s, multiplier: mult };
-        }
-        return s;
-      })
-    );
-  };
-
-  // Reset experiment
-  const handleReset = () => {
-    setPathway([{ instanceId: "init-1", reactionId: "rxn-1", multiplier: 1, isReversed: false }]);
-    setShowVictoryModal(false);
-    setShowIncorrectModal(false);
-    setNotification("Pathway reset to starting state.");
-    setTimeout(() => setNotification(null), 2500);
-  };
-
-  // Compute live net thermochemical equation & total ΔH
-  const { netReactants, netProducts, totalDeltaH, cancelledSpecies } = useMemo(() => {
-    const reactantMap: Record<string, number> = {};
-    const productMap: Record<string, number> = {};
-    let sumDeltaH = 0;
-
-    pathway.forEach((step) => {
-      const base = REACTION_LIBRARY.find((r) => r.id === step.reactionId);
-      if (!base) return;
-
-      const factor = step.multiplier * (step.isReversed ? -1 : 1);
-      sumDeltaH += base.baseDeltaH * factor;
-
-      const effectiveReactants = step.isReversed ? base.products : base.reactants;
-      const effectiveProducts = step.isReversed ? base.reactants : base.products;
-
-      effectiveReactants.forEach((t) => {
-        reactantMap[t.species] = (reactantMap[t.species] || 0) + t.coeff * step.multiplier;
-      });
-
-      effectiveProducts.forEach((t) => {
-        productMap[t.species] = (productMap[t.species] || 0) + t.coeff * step.multiplier;
-      });
-    });
-
-    // Determine cancellations
-    const allSpecies = Array.from(
-      new Set([...Object.keys(reactantMap), ...Object.keys(productMap)])
-    );
-    const finalReactants: Record<string, number> = {};
-    const finalProducts: Record<string, number> = {};
-    const cancelled: string[] = [];
-
-    allSpecies.forEach((sp) => {
-      const rQty = reactantMap[sp] || 0;
-      const pQty = productMap[sp] || 0;
-
-      if (rQty > 0 && pQty > 0) {
-        cancelled.push(sp);
-      }
-
-      if (rQty > pQty) {
-        finalReactants[sp] = rQty - pQty;
-      } else if (pQty > rQty) {
-        finalProducts[sp] = pQty - rQty;
-      }
-    });
-
-    return {
-      netReactants: finalReactants,
-      netProducts: finalProducts,
-      totalDeltaH: Number(sumDeltaH.toFixed(1)),
-      cancelledSpecies: cancelled,
-    };
-  }, [pathway]);
-
-  // Format chemical equation string
-  const formatTerms = (map: Record<string, number>) => {
-    const entries = Object.entries(map).filter(([_, qty]) => qty > 0);
-    if (entries.length === 0) return "—";
-    return entries
-      .map(([sp, qty]) => {
-        if (qty === 1) return sp;
-        if (qty === 0.5) return `½ ${sp}`;
-        if (qty === 1.5) return `1½ ${sp}`;
-        return `${qty} ${sp}`;
-      })
-      .join(" + ");
-  };
-
-  const netEquationString = `${formatTerms(netReactants)} ➔ ${formatTerms(netProducts)}`;
-
-  // Verification / Submission logic
-  const handleCheckAnswer = () => {
-    // Check if totalDeltaH matches TARGET_REACTION.deltaH (-393.5 kJ)
-    const isDeltaHCorrect = Math.abs(totalDeltaH - TARGET_REACTION.deltaH) < 0.2;
-
-    // Check if net equation matches target
-    const hasC = (netReactants["C(s)"] || 0) === 1;
-    const hasO2 = (netReactants["O₂(g)"] || 0) === 1;
-    const hasCO2 = (netProducts["CO₂(g)"] || 0) === 1;
-    const noExtraReactants = Object.keys(netReactants).length === 2;
-    const noExtraProducts = Object.keys(netProducts).length === 1;
-
-    const isEquationCorrect = hasC && hasO2 && hasCO2 && noExtraReactants && noExtraProducts;
-
-    if (isDeltaHCorrect && isEquationCorrect) {
-      setShowVictoryModal(true);
-    } else {
-      if (!isEquationCorrect && isDeltaHCorrect) {
-        setIncorrectFeedback(
-          "Enthalpy value matches -393.5 kJ, but the net equation still has unwanted spectator substances! Ensure all intermediate species cancel out."
-        );
-      } else if (isEquationCorrect && !isDeltaHCorrect) {
-        setIncorrectFeedback(
-          `Equation matches target, but calculated ΔH is ${totalDeltaH} kJ instead of -393.5 kJ. Check multipliers or signs!`
-        );
-      } else {
-        setIncorrectFeedback(
-          `Current net equation is: ${netEquationString} with ΔH = ${totalDeltaH} kJ. Target requires combining C + ½O₂ ➔ CO and CO + ½O₂ ➔ CO₂ so CO(g) cancels out to yield -393.5 kJ.`
-        );
-      }
-      setShowIncorrectModal(true);
-    }
-  };
+  const selectedResultLabel =
+    stage.resultOptions.find((r) => r.id === selectedResult)?.label ??
+    stage.resultOptions[0].label;
 
   return (
-    <div className="w-full h-full h-screen h-[100dvh] bg-[#F8FAFC] text-slate-800 relative overflow-hidden select-none font-sans flex flex-col rounded-3xl sm:rounded-[32px] border border-slate-200 shadow-2xl">
-
-      {/* ─── TOAST NOTIFICATION ─── */}
-      {notification && (
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-50 bg-slate-900/90 text-white px-4 py-1.5 rounded-full text-xs font-bold shadow-lg border border-slate-700/60 backdrop-blur-md animate-in fade-in slide-in-from-top-2 duration-200 pointer-events-none text-center max-w-[90%]">
-          {notification}
-        </div>
-      )}
-
+    <div className="w-full h-full h-[100dvh] bg-[#F8FAFC] text-slate-800 relative overflow-hidden select-none font-sans flex flex-col rounded-3xl sm:rounded-[32px]">
       {/* ══════════════════════════════════════════════════════════════════
-            SCREEN 1: MISSION SCREEN (LANDSCAPE 956x440)
-            ══════════════════════════════════════════════════════════════════ */}
-      {screenState === "mission" && (
-        <div className="w-full h-full flex flex-col justify-between p-6 sm:p-7 relative bg-white">
-          {/* Top Bar with EXIT */}
-          <div className="w-full flex items-center justify-start z-10 shrink-0">
+          SCREEN 1: MISSION SCREEN
+          ══════════════════════════════════════════════════════════════════ */}
+      {screen === "mission" && (
+        <div className="absolute inset-0 z-50 flex flex-col justify-between p-3 sm:p-4 bg-white/98 backdrop-blur-md overflow-y-auto rounded-3xl sm:rounded-[32px]">
+          <div className="w-full flex items-center justify-between z-10 shrink-0">
             <button
               type="button"
-              onClick={handleExitClick}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-mono font-bold text-xs uppercase tracking-wider shadow-sm transition-all cursor-pointer active:scale-95"
+              onClick={handleExit}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-mono font-bold text-xs uppercase tracking-wider hover:bg-slate-800 transition active:scale-95 shadow-md cursor-pointer"
+              title="Exit Simulation"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               <span>EXIT</span>
             </button>
           </div>
 
-          {/* Central Mission Statement */}
-          <div className="max-w-2xl w-full mx-auto text-center flex flex-col items-center justify-center flex-1 my-auto z-10 px-4 space-y-3">
-            <h2 className="text-lg sm:text-xl md:text-2xl font-black text-slate-900 tracking-tight leading-snug">
-              <span className="text-[#0284C7] font-extrabold uppercase">MISSION:</span> Combine reaction steps to build the target:
-            </h2>
+          <div className="max-w-2xl mx-auto my-auto text-center space-y-3 sm:space-y-4 z-10 px-2 sm:px-4 py-2 animate-in fade-in duration-200">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-[#1E293B] tracking-tight leading-snug">
+              <span className="text-[#2563EB]">MISSION:</span> Flip, scale, and combine enthalpy steps to balance the 3D Hess&apos;s Law energy cycle!
+            </h1>
 
-            <div className="font-mono text-base sm:text-xl font-extrabold text-slate-800 bg-sky-50/80 border border-sky-200/90 px-5 py-2 rounded-2xl shadow-xs">
-              C(s) + O₂(g) ➔ CO₂(g)
-            </div>
-
-            <p className="text-sm sm:text-base font-extrabold text-slate-700">
-              and reach total energy <span className="text-amber-500 font-black">ΔH = -393.5 kJ</span>!
-            </p>
-
-            <div className="pt-2 flex justify-center w-full">
+            <div className="pt-2 sm:pt-4">
               <button
                 type="button"
-                onClick={() => setScreenState("instructions")}
-                className="flex items-center justify-center gap-2 px-8 py-2.5 rounded-full font-extrabold text-xs sm:text-sm uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer transform hover:scale-105 active:scale-95"
+                onClick={() => setScreen("instructions")}
+                className="px-6 sm:px-8 py-2 rounded-full font-extrabold text-xs sm:text-sm uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-lg shadow-sky-600/30 flex items-center gap-2 mx-auto cursor-pointer transition-all transform hover:scale-105 active:scale-95"
               >
                 <span>NEXT</span>
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-4 h-4 text-sky-200" />
               </button>
             </div>
           </div>
 
-          {/* Bottom branding logo mark */}
-          <div className="w-full flex justify-start z-10 shrink-0">
-            <div className="w-8 h-8 rounded-full bg-slate-900 flex items-center justify-center text-white font-black text-sm shadow-md">
-              N
-            </div>
-          </div>
+          <div className="h-2 shrink-0" />
         </div>
       )}
 
       {/* ══════════════════════════════════════════════════════════════════
-            SCREEN 2: INSTRUCTIONS SCREEN (LANDSCAPE 956x440)
-            ══════════════════════════════════════════════════════════════════ */}
-      {screenState === "instructions" && (
-        <div className="w-full h-full flex flex-col justify-between p-4 sm:p-5 relative bg-white overflow-hidden">
-          {/* Top Bar with EXIT and INSTRUCTIONS TO PLAY badge */}
+          SCREEN 2: INSTRUCTIONS SCREEN (3 CARDS HORIZONTAL GRID)
+          ══════════════════════════════════════════════════════════════════ */}
+      {screen === "instructions" && (
+        <div className="absolute inset-0 z-50 flex flex-col justify-between p-3 sm:p-4 bg-white/98 backdrop-blur-md overflow-y-auto rounded-3xl sm:rounded-[32px]">
           <div className="w-full flex items-center justify-between z-10 shrink-0">
             <button
               type="button"
-              onClick={handleExitClick}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-mono font-bold text-xs uppercase tracking-wider shadow-sm transition-all cursor-pointer active:scale-95"
+              onClick={handleExit}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-mono font-bold text-xs uppercase tracking-wider hover:bg-slate-800 transition active:scale-95 shadow-md cursor-pointer"
+              title="Exit Simulation"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               <span>EXIT</span>
             </button>
-
-            <div className="flex items-center gap-2">
-              <div className="w-12 h-[2px] bg-gradient-to-r from-transparent via-[#0284C7] to-[#0284C7] rounded-full hidden sm:block" />
-              <div className="px-5 py-1.5 rounded-full bg-[#0B132B] text-white text-xs font-black uppercase tracking-wider shadow-md border border-slate-700/50">
-                INSTRUCTIONS TO PLAY
-              </div>
-              <div className="w-12 h-[2px] bg-gradient-to-l from-transparent via-[#0284C7] to-[#0284C7] rounded-full hidden sm:block" />
-            </div>
-
-            <div className="w-16" />
           </div>
 
-          {/* 3 Step Guidance Cards in Landscape Grid */}
-          <div className="max-w-4xl w-full mx-auto flex flex-col justify-center items-center z-10 px-2 flex-1 my-1">
-            <div className="grid grid-cols-3 gap-3.5 w-full items-stretch">
+          <div className="max-w-4xl mx-auto my-auto flex flex-col justify-between z-10 px-2 sm:px-4 py-1 animate-in fade-in duration-200 w-full flex-1">
+            <div className="text-center pt-1 pb-2.5">
+              <h2 className="text-[#1E293B] text-base sm:text-lg font-black tracking-wide uppercase">
+                INSTRUCTIONS TO PLAY
+              </h2>
+            </div>
 
-              {/* Card 1: Add Steps from Library */}
-              <div className="bg-white/95 backdrop-blur-xs rounded-2xl p-3 sm:p-3.5 shadow-md shadow-sky-900/5 border border-sky-200/80 hover:border-sky-400 transition-all flex flex-col justify-between">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 w-full mx-auto my-auto">
+              {/* Card 1: Read Top Target */}
+              <div className="bg-white rounded-2xl p-3 shadow-md border border-slate-200 flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-5 h-5 rounded-md bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0 shadow-sm">
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <div className="w-7 h-7 rounded-lg bg-[#0284C7] text-white flex items-center justify-center font-black text-sm shrink-0 shadow-sm">
                       1
                     </div>
-                    <h3 className="font-extrabold text-xs sm:text-sm text-slate-800 leading-tight">
-                      Select Reaction Steps
+                    <h3 className="font-extrabold text-sm text-slate-800 leading-tight">
+                      Read the Top Target
                     </h3>
                   </div>
-                  <div className="mt-1">
-                    <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-extrabold text-[9px] uppercase tracking-wider">
-                      + ADD TO PATHWAY
-                    </span>
-                  </div>
-                  <p className="text-slate-600 font-medium text-[11px] leading-tight mt-1.5">
-                    Click the<strong>+ ADD</strong> button on the reactions you need to build your target pathway.
+                  <p className="text-slate-600 font-medium text-xs leading-snug">
+                    Check the <strong>Target</strong> pill at the top to see which reaction enthalpy (ΔH) you need to calculate.
                   </p>
                 </div>
-                <div className="w-full h-20 rounded-xl overflow-hidden border border-slate-200/80 bg-white flex items-center justify-center mt-2 shadow-inner p-1">
-                  <img
-                    src="/images/hesss_card1_add.png"
-                    alt="Click Add to Pathway"
-                    className="w-full h-full object-contain rounded-lg bg-white"
-                  />
+
+                <div className="w-full rounded-xl bg-slate-50 border border-slate-200/90 p-2 mt-2.5 flex items-center justify-center">
+                  <div className="px-2.5 py-1 rounded-full bg-white border border-slate-200 shadow-xs font-mono text-[10px] flex items-center gap-1.5 whitespace-nowrap">
+                    <span className="font-bold text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded-full border border-sky-200/80">
+                      Target:
+                    </span>
+                    <span className="text-emerald-700 font-bold">
+                      Find ΔH°f of CO
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              {/* Card 2: Pathway Deck Controls */}
-              <div className="bg-white/95 backdrop-blur-xs rounded-2xl p-3 sm:p-3.5 shadow-md shadow-sky-900/5 border border-sky-200/80 hover:border-sky-400 transition-all flex flex-col justify-between">
+              {/* Card 2: Choose Operation & Net ΔH */}
+              <div className="bg-white rounded-2xl p-3 shadow-md border border-slate-200 flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-5 h-5 rounded-md bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0 shadow-sm">
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <div className="w-7 h-7 rounded-lg bg-[#0284C7] text-white flex items-center justify-center font-black text-sm shrink-0 shadow-sm">
                       2
                     </div>
-                    <h3 className="font-extrabold text-xs sm:text-sm text-slate-800 leading-tight">
-                      Adjust Equation Deck
+                    <h3 className="font-extrabold text-sm text-slate-800 leading-tight">
+                      Apply Operation &amp; ΔH
                     </h3>
                   </div>
-                  <div className="mt-1">
-                    <span className="inline-block px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-700 font-extrabold text-[9px] uppercase tracking-wider">
-                      REVERSE &bull; SCALE &bull; DELETE
-                    </span>
-                  </div>
-                  <p className="text-slate-600 font-medium text-[11px] leading-tight mt-1.5">
-                    Flip direction with <strong>REVERSE</strong>, adjust coefficients with <strong>&times;1 / &times;2</strong>, or delete using the red trash can.
+                  <p className="text-slate-600 font-medium text-xs leading-snug">
+                    Pick the right <strong>equation rule</strong> (reverse, multiply, or bond sum) and the matching <strong>net ΔH</strong>.
                   </p>
                 </div>
-                <div className="w-full h-20 rounded-xl overflow-hidden border border-slate-200/80 bg-white flex items-center justify-center mt-2 shadow-inner p-1">
-                  <img
-                    src="/images/hesss_card2_pathway.png"
-                    alt="Active Pathway Deck Controls"
-                    className="w-full h-full object-contain rounded-lg bg-white"
-                  />
+
+                <div className="w-full rounded-xl bg-slate-50 border border-slate-200/90 p-2 mt-2.5 flex items-center justify-center gap-1.5 font-mono text-[10px] font-bold">
+                  <span className="px-2 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-800 whitespace-nowrap">
+                    ΔH = ΔH₁ − ΔH₂
+                  </span>
+                  <span className="px-2 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 flex items-center gap-1 whitespace-nowrap">
+                    <span>-110.5 kJ</span>
+                    <ChevronUp className="w-3 h-3 text-amber-500" />
+                  </span>
                 </div>
               </div>
 
-              {/* Card 3: Check Net Equation & Total Enthalpy */}
-              <div className="bg-white/95 backdrop-blur-xs rounded-2xl p-3 sm:p-3.5 shadow-md shadow-sky-900/5 border border-sky-200/80 hover:border-sky-400 transition-all flex flex-col justify-between">
+              {/* Card 3: Launch 3D Cycle */}
+              <div className="bg-white rounded-2xl p-3 shadow-md border border-slate-200 flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-5 h-5 rounded-md bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0 shadow-sm">
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <div className="w-7 h-7 rounded-lg bg-[#0284C7] text-white flex items-center justify-center font-black text-sm shrink-0 shadow-sm">
                       3
                     </div>
-                    <h3 className="font-extrabold text-xs sm:text-sm text-slate-800 leading-tight">
-                      Check Total &Delta;H
+                    <h3 className="font-extrabold text-sm text-slate-800 leading-tight">
+                      Launch Energy Cycle
                     </h3>
                   </div>
-                  <div className="mt-1">
-                    <span className="inline-block px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-extrabold text-[9px] uppercase tracking-wider">
-                      TOTAL &Delta;H = &minus;393.5 kJ
-                    </span>
-                  </div>
-                  <p className="text-slate-600 font-medium text-[11px] leading-tight mt-1.5">
-                    Monitor the live net equation and total energy on the dark meter, then click <strong>CHECK ANSWER</strong> to verify!
+                  <p className="text-slate-600 font-medium text-xs leading-snug">
+                    Press <strong>LAUNCH</strong> to watch the energy orb trace the 3D enthalpy ladder and verify your answer!
                   </p>
                 </div>
-                <div className="w-full h-20 rounded-xl overflow-hidden border border-slate-200/80 bg-white flex items-center justify-center mt-2 shadow-inner p-1">
-                  <img
-                    src="/images/hesss_card3_net_check.png"
-                    alt="Net Equation and Check Answer"
-                    className="w-full h-full object-contain rounded-lg bg-white"
-                  />
+
+                <div className="w-full rounded-xl bg-slate-900 border border-slate-800 p-2 mt-2.5 flex items-center justify-center">
+                  <span className="px-4 py-1 rounded-full bg-[#059669] text-white font-mono font-bold text-[10px] tracking-wider flex items-center gap-1">
+                    <Play className="w-3 h-3 fill-white" />
+                    <span>LAUNCH</span>
+                  </span>
                 </div>
               </div>
-
             </div>
-          </div>
 
-          {/* Bottom Actions: Closely spaced */}
-          <div className="w-full flex items-center justify-center gap-4 max-w-md mx-auto pt-2 z-10 shrink-0">
-            <button
-              type="button"
-              onClick={() => setScreenState("mission")}
-              className="flex items-center gap-1.5 h-9 px-6 rounded-full font-bold text-xs uppercase tracking-wider bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition-all cursor-pointer active:scale-95"
-            >
-              <ChevronLeft className="w-3.5 h-3.5 text-slate-400" />
-              <span>BACK</span>
-            </button>
+            <div className="pt-3 pb-1 flex items-center justify-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => setScreen("mission")}
+                className="px-6 py-2 rounded-full font-extrabold text-xs uppercase tracking-wider bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 shadow-md flex items-center gap-1.5 cursor-pointer transition-all active:scale-95"
+              >
+                <ChevronLeft className="w-4 h-4 text-slate-400" />
+                <span>BACK</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setScreenState("lab")}
-              className="flex items-center gap-1.5 h-9 px-7 rounded-full font-extrabold text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer transform hover:scale-105 active:scale-95"
-            >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              <span>PLAY</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setScreen("lab")}
+                className="px-8 py-2 rounded-full font-extrabold text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-lg shadow-sky-600/30 flex items-center gap-2 cursor-pointer transition-all transform hover:scale-105 active:scale-95"
+              >
+                <Play className="w-4 h-4 fill-white" />
+                <span>PLAY</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
 
       {/* ══════════════════════════════════════════════════════════════════
-            SCREEN 3: INTERACTIVE HESS'S LAW LAB (LANDSCAPE 956x440)
-            Single seamless white container layout
-            ══════════════════════════════════════════════════════════════════ */}
-      {screenState === "lab" && (
-        <div className="w-full h-full flex flex-col justify-between relative bg-white overflow-hidden p-2 sm:p-2.5">
-          {/* Top Bar: EXIT and EXPLANATION */}
-          <div className="w-full flex items-center justify-between pb-1 sm:pb-1.5 border-b border-slate-100 z-30 shrink-0">
+          SCREEN 3: INTERACTIVE 3D LAB GAMEPLAY
+          ══════════════════════════════════════════════════════════════════ */}
+      {screen === "lab" && (
+        <div className="w-full h-full relative z-10 overflow-hidden bg-gradient-to-b from-[#F8FAFC] via-[#F1F5F9] to-[#E2E8F0] rounded-3xl sm:rounded-[32px]">
+          <div className="absolute inset-0 w-full h-full z-0">
+            <Canvas
+              shadows
+              gl={{ antialias: true, alpha: true }}
+              className="w-full h-full"
+            >
+              <HesssLaw3D isModalOpen={showExplanation || showResultModal} />
+            </Canvas>
+          </div>
+
+          {/* Floating Top Header Bar */}
+          <div className="absolute top-0 left-0 right-0 p-3 sm:p-4 z-20 flex items-center justify-between pointer-events-none">
             <button
               type="button"
-              onClick={handleExitClick}
-              className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-mono font-bold text-xs uppercase tracking-wider shadow-sm transition-all cursor-pointer active:scale-95"
+              onClick={handleExit}
+              className="pointer-events-auto flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-mono font-bold text-xs uppercase tracking-wider hover:bg-slate-800 transition active:scale-95 shadow-md cursor-pointer"
             >
-              <ChevronLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="w-3.5 h-3.5" />
               <span>EXIT</span>
             </button>
 
+            {/* Single-Line Central Target HUD */}
+            <div className="px-3.5 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-sm font-mono text-[11px] select-none pointer-events-none flex items-center gap-2 whitespace-nowrap">
+              <span className="font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full border border-sky-200/80">
+                Target:
+              </span>
+              <span className="text-emerald-700 font-bold">
+                {stage.targetSummary}
+              </span>
+            </div>
+
             <button
               type="button"
-              onClick={() => setShowExplanationModal(true)}
-              className="flex items-center gap-1 px-3 py-1 rounded-full bg-[#0284C7] hover:bg-[#0369A1] text-white font-mono font-bold text-xs uppercase tracking-wider shadow-sm transition-all cursor-pointer transform hover:scale-105 active:scale-95"
+              onClick={() => {
+                setOpenDropdown(null);
+                setShowExplanation(true);
+              }}
+              className="pointer-events-auto flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-sky-600 hover:bg-sky-500 text-white font-mono font-bold text-xs uppercase tracking-wider transition active:scale-95 shadow-md shadow-sky-600/25 cursor-pointer"
             >
               <BookOpen className="w-3.5 h-3.5" />
               <span>EXPLANATION</span>
             </button>
           </div>
 
-          {/* Seamless 2-Column Workspace */}
-          <div className="flex-1 w-full grid grid-cols-12 gap-3 pt-1 overflow-hidden min-h-0">
-
-            {/* LEFT COLUMN (5 cols): Reaction Cards Library (Expands to cover bottom, no scroll, no bottom reset) */}
-            <div className="col-span-5 flex flex-col h-full overflow-hidden pr-2 border-r border-slate-100 min-h-0">
-              <div className="flex items-center justify-between pb-1 shrink-0">
-                <span className="font-black text-[11px] sm:text-xs text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5 text-sky-600" />
-                  REACTION LIBRARY
-                </span>
-                <span className="text-[9.5px] text-slate-400 font-bold">
-                  Click to add
-                </span>
-              </div>
-
-              {/* Reaction cards: evenly expanding to fill entire column height to bottom */}
-              <div className="flex-1 flex flex-col justify-between gap-1.5 py-0.5 min-h-0">
-                {REACTION_LIBRARY.map((rxn, idx) => {
-                  const isAlreadyAdded = pathway.some((p) => p.reactionId === rxn.id);
-                  const reactantStr = rxn.reactants
-                    .map((r) => (r.coeff === 1 ? r.species : `${r.coeff} ${r.species}`))
-                    .join(" + ");
-                  const productStr = rxn.products
-                    .map((p) => (p.coeff === 1 ? p.species : `${p.coeff} ${p.species}`))
-                    .join(" + ");
-
-                  // Distinct vibrant color themes for each card
-                  const colorThemes = [
-                    {
-                      bg: "bg-sky-50/70 hover:bg-sky-50",
-                      border: "border-sky-200",
-                      activeBorder: "border-sky-400 ring-1 ring-sky-300",
-                      title: "text-sky-950",
-                      badge: "bg-sky-100/90 text-sky-700 border-sky-300",
-                      btn: "bg-sky-600 hover:bg-sky-700",
-                    },
-                    {
-                      bg: "bg-emerald-50/70 hover:bg-emerald-50",
-                      border: "border-emerald-200",
-                      activeBorder: "border-emerald-400 ring-1 ring-emerald-300",
-                      title: "text-emerald-950",
-                      badge: "bg-emerald-100/90 text-emerald-700 border-emerald-300",
-                      btn: "bg-emerald-600 hover:bg-emerald-700",
-                    },
-                    {
-                      bg: "bg-purple-50/70 hover:bg-purple-50",
-                      border: "border-purple-200",
-                      activeBorder: "border-purple-400 ring-1 ring-purple-300",
-                      title: "text-purple-950",
-                      badge: "bg-purple-100/90 text-purple-700 border-purple-300",
-                      btn: "bg-purple-600 hover:bg-purple-700",
-                    },
-                  ];
-                  const theme = colorThemes[idx % colorThemes.length];
-
-                  return (
-                    <div
-                      key={rxn.id}
-                      className={`flex-1 p-2 sm:p-2.5 rounded-xl border transition-all flex flex-col justify-between ${theme.bg} ${isAlreadyAdded ? theme.activeBorder : theme.border
-                        }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className={`font-black text-xs sm:text-[12.5px] ${theme.title}`}>
-                          {rxn.name}
-                        </span>
-                        <span className={`font-mono font-extrabold text-[10px] sm:text-[10.5px] px-1.5 py-0.5 rounded border ${theme.badge}`}>
-                          {rxn.baseDeltaH > 0 ? `+${rxn.baseDeltaH}` : rxn.baseDeltaH} kJ
-                        </span>
-                      </div>
-
-                      <div className="font-mono text-[11px] sm:text-xs text-slate-800 font-extrabold my-0.5">
-                        {reactantStr} ➔ {productStr}
-                      </div>
-
-                      <div className="flex items-center justify-between pt-0.5 border-t border-slate-200/50">
-                        <span className="text-[9px] text-slate-500 truncate max-w-[170px]">
-                          {rxn.description}
-                        </span>
+          {/* Floating Bottom Control Dock */}
+          <div className="absolute bottom-0 left-0 right-0 p-2.5 sm:p-4 z-30 flex items-center justify-center pointer-events-none">
+            <div className="pointer-events-auto py-1.5 px-3 sm:px-4 rounded-full bg-white/95 backdrop-blur-2xl border border-slate-200/90 shadow-lg flex flex-wrap sm:flex-nowrap items-center justify-center gap-1.5 sm:gap-2.5 max-w-full">
+              {/* Operation / Rule Upward Dropdown (Violet) */}
+              <div className="relative">
+                {openDropdown === "operation" && !isSimulating && (
+                  <div className="absolute bottom-full left-0 w-56 mb-2 bg-white/95 backdrop-blur-md rounded-2xl border border-violet-200 shadow-xl shadow-slate-900/15 p-1.5 z-50 space-y-1 animate-in fade-in duration-150">
+                    {stage.operationOptions.map((opt) => {
+                      const isSelected = selectedOperation === opt.id;
+                      return (
                         <button
+                          key={opt.id}
                           type="button"
-                          onClick={() => handleAddReaction(rxn.id)}
-                          className={`px-3 py-0.5 rounded-lg text-white font-bold text-[10px] uppercase tracking-wider transition-all flex items-center gap-1 active:scale-95 cursor-pointer shadow-xs ${theme.btn}`}
+                          onClick={() => {
+                            setSelectedOperation(opt.id);
+                            setOpenDropdown(null);
+                          }}
+                          className={`w-full text-left px-3 py-1.5 rounded-xl font-mono text-[11px] font-bold transition-all cursor-pointer flex items-center justify-between ${
+                            isSelected
+                              ? "bg-violet-50 text-violet-700 border border-violet-200"
+                              : "text-slate-700 hover:bg-slate-100"
+                          }`}
                         >
-                          <Plus className="w-3 h-3" />
-                          <span>ADD</span>
+                          <span>{opt.label}</span>
+                          {isSelected && (
+                            <span className="w-1.5 h-1.5 rounded-full bg-violet-600" />
+                          )}
                         </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* RIGHT COLUMN (7 cols): Pathway Deck & Live Net Calculation */}
-            <div className="col-span-7 flex flex-col justify-between overflow-hidden">
-
-              {/* Active Pathway Header */}
-              <div className="flex items-center justify-between pb-1">
-                <span className="font-black text-xs text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                  <Scale className="w-3.5 h-3.5 text-[#0284C7]" />
-                  ACTIVE PATHWAY DECK ({pathway.length} STEPS)
-                </span>
-                {cancelledSpecies.length > 0 && (
-                  <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1 animate-pulse">
-                    <Sparkles className="w-3 h-3" />
-                    Intermediates Cancelled: {cancelledSpecies.join(", ")}
-                  </span>
+                      );
+                    })}
+                  </div>
                 )}
-              </div>
 
-              {/* Pathway Steps List */}
-              <div className="flex-1 overflow-y-auto space-y-1.5 py-1 pr-1">
-                {pathway.length === 0 ? (
-                  <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 text-xs font-medium">
-                    <span>No reactions in pathway yet.</span>
-                    <span className="text-[10px] text-slate-400 mt-1">
-                      Add reactions from the left library to begin!
-                    </span>
-                  </div>
-                ) : (
-                  pathway.map((step, idx) => {
-                    const base = REACTION_LIBRARY.find((r) => r.id === step.reactionId);
-                    if (!base) return null;
-
-                    const effReactants = step.isReversed ? base.products : base.reactants;
-                    const effProducts = step.isReversed ? base.reactants : base.products;
-                    const stepDeltaH = Number(
-                      (base.baseDeltaH * step.multiplier * (step.isReversed ? -1 : 1)).toFixed(1)
-                    );
-
-                    return (
-                      <div
-                        key={step.instanceId}
-                        className="bg-slate-50 border border-slate-200/90 rounded-xl p-2 transition-all flex flex-col gap-1 hover:border-sky-300"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-black text-slate-600 uppercase">
-                            STEP {idx + 1}: {base.name}
-                          </span>
-                          <span className="font-mono font-black text-xs text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                            ΔH = {stepDeltaH > 0 ? `+${stepDeltaH}` : stepDeltaH} kJ
-                          </span>
-                        </div>
-
-                        {/* Equation with live terms & cancellation strike-through */}
-                        <div className="font-mono text-xs font-extrabold text-slate-900 flex items-center flex-wrap gap-1.5">
-                          {/* Reactants */}
-                          {effReactants.map((t, ti) => {
-                            const effQty = t.coeff * step.multiplier;
-                            const isCancelled = cancelledSpecies.includes(t.species);
-                            return (
-                              <span
-                                key={ti}
-                                className={`px-1.5 py-0.5 rounded ${isCancelled
-                                    ? "line-through text-rose-500 bg-rose-50 border border-rose-200"
-                                    : "text-slate-900"
-                                  }`}
-                              >
-                                {effQty === 1 ? "" : effQty === 0.5 ? "½ " : `${effQty} `}
-                                {t.species}
-                                {ti < effReactants.length - 1 ? " +" : ""}
-                              </span>
-                            );
-                          })}
-
-                          <span className="text-sky-600 font-black px-1">➔</span>
-
-                          {/* Products */}
-                          {effProducts.map((t, ti) => {
-                            const effQty = t.coeff * step.multiplier;
-                            const isCancelled = cancelledSpecies.includes(t.species);
-                            return (
-                              <span
-                                key={ti}
-                                className={`px-1.5 py-0.5 rounded ${isCancelled
-                                    ? "line-through text-rose-500 bg-rose-50 border border-rose-200"
-                                    : "text-slate-900"
-                                  }`}
-                              >
-                                {effQty === 1 ? "" : effQty === 0.5 ? "½ " : `${effQty} `}
-                                {t.species}
-                                {ti < effProducts.length - 1 ? " +" : ""}
-                              </span>
-                            );
-                          })}
-                        </div>
-
-                        {/* Controls: Reverse, Multipliers, Remove */}
-                        <div className="flex items-center justify-between pt-1 border-t border-slate-200/60">
-                          <div className="flex items-center gap-1.5">
-                            {/* Reverse Toggle Button */}
-                            <button
-                              type="button"
-                              onClick={() => handleToggleReverse(step.instanceId)}
-                              className={`px-2 py-0.5 rounded-lg font-bold text-[9.5px] transition-all flex items-center gap-1 cursor-pointer ${step.isReversed
-                                  ? "bg-purple-600 text-white shadow-xs"
-                                  : "bg-slate-200 hover:bg-slate-300 text-slate-700"
-                                }`}
-                            >
-                              <Repeat className="w-3 h-3" />
-                              <span>{step.isReversed ? "REVERSED" : "REVERSE"}</span>
-                            </button>
-
-                            {/* Multiplier buttons */}
-                            <div className="flex items-center bg-slate-200 rounded-lg p-0.5">
-                              {[1, 2].map((m) => (
-                                <button
-                                  key={m}
-                                  type="button"
-                                  onClick={() => handleChangeMultiplier(step.instanceId, m)}
-                                  className={`px-1.5 py-0.5 rounded text-[9.5px] font-mono font-bold transition-all cursor-pointer ${step.multiplier === m
-                                      ? "bg-slate-900 text-white"
-                                      : "text-slate-600 hover:text-slate-900"
-                                    }`}
-                                >
-                                  &times;{m}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-
-                          {/* Remove Step (Red Trash Button) */}
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveStep(step.instanceId)}
-                            className="p-1 rounded-lg text-rose-500 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 transition-all cursor-pointer border border-rose-200 shadow-xs"
-                            title="Delete reaction"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-
-              {/* Net Equation & Enthalpy Sum HUD */}
-              <div className="pt-2 flex items-stretch gap-2.5">
-                {/* Digital HUD Box */}
-                <div className="flex-1 bg-[#0B132B] rounded-xl px-3 py-1.5 text-white flex items-center justify-between border border-slate-800 shadow-inner">
-                  <div className="truncate max-w-[260px]">
-                    <div className="text-[9px] font-mono text-slate-400 uppercase tracking-wider">
-                      NET EQUATION
-                    </div>
-                    <div className="font-mono font-bold text-xs text-sky-300 truncate">
-                      {netEquationString}
-                    </div>
-                  </div>
-
-                  <div className="text-right shrink-0">
-                    <div className="text-[9px] font-mono text-slate-400 uppercase tracking-wider">
-                      TOTAL ΔH
-                    </div>
-                    <div className="font-mono font-black text-sm sm:text-base text-amber-400">
-                      {totalDeltaH > 0 ? `+${totalDeltaH}` : totalDeltaH} kJ
-                    </div>
-                  </div>
-                </div>
-
-                {/* CHECK ANSWER BUTTON */}
                 <button
                   type="button"
-                  onClick={handleCheckAnswer}
-                  className="w-36 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-black text-xs uppercase tracking-wider shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5 transform hover:scale-[1.02] active:scale-[0.98] shrink-0"
+                  disabled={isSimulating}
+                  onClick={() =>
+                    setOpenDropdown((v) =>
+                      v === "operation" ? null : "operation"
+                    )
+                  }
+                  className="px-3 py-1.5 rounded-full bg-violet-50 hover:bg-violet-100 border border-violet-200 font-mono text-[11px] font-bold text-violet-800 cursor-pointer flex items-center gap-1.5 transition-all disabled:opacity-50"
                 >
-                  <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0" />
-                  <span>CHECK ANSWER</span>
+                  <span>{selectedOpLabel}</span>
+                  {openDropdown === "operation" ? (
+                    <ChevronDown className="w-3.5 h-3.5 text-violet-500 shrink-0" />
+                  ) : (
+                    <ChevronUp className="w-3.5 h-3.5 text-violet-500 shrink-0" />
+                  )}
                 </button>
               </div>
 
-            </div>
+              {/* Net ΔH Result Upward Dropdown (Amber) */}
+              <div className="relative">
+                {openDropdown === "result" && !isSimulating && (
+                  <div className="absolute bottom-full left-0 w-44 mb-2 bg-white/95 backdrop-blur-md rounded-2xl border border-amber-200 shadow-xl shadow-slate-900/15 p-1.5 z-50 space-y-1 animate-in fade-in duration-150">
+                    {stage.resultOptions.map((opt) => {
+                      const isSelected = selectedResult === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedResult(opt.id);
+                            setOpenDropdown(null);
+                          }}
+                          className={`w-full text-left px-3 py-1.5 rounded-xl font-mono text-[11px] font-bold transition-all cursor-pointer flex items-center justify-between ${
+                            isSelected
+                              ? "bg-amber-50 text-amber-800 border border-amber-200"
+                              : "text-slate-700 hover:bg-slate-100"
+                          }`}
+                        >
+                          <span>{opt.label}</span>
+                          {isSelected && (
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
-          </div>
+                <button
+                  type="button"
+                  disabled={isSimulating}
+                  onClick={() =>
+                    setOpenDropdown((v) => (v === "result" ? null : "result"))
+                  }
+                  className="px-3 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 font-mono text-[11px] font-bold text-amber-800 cursor-pointer flex items-center gap-1.5 transition-all disabled:opacity-50"
+                >
+                  <span>{selectedResultLabel}</span>
+                  {openDropdown === "result" ? (
+                    <ChevronDown className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                  ) : (
+                    <ChevronUp className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                  )}
+                </button>
+              </div>
 
-        </div>
-      )}
-
-      {/* ══════════════════════════════════════════════════════════════════
-            VICTORY MODAL (Side-by-side REPLAY & EXPLANATION)
-            ══════════════════════════════════════════════════════════════════ */}
-      {showVictoryModal && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-white rounded-3xl p-6 text-center shadow-2xl border border-emerald-100 flex flex-col items-center">
-            <div className="w-14 h-14 rounded-full bg-emerald-100 flex items-center justify-center mb-3 text-emerald-600 shadow-inner">
-              <Trophy className="w-7 h-7" />
-            </div>
-
-            <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-[10px] uppercase tracking-wider mb-2 border border-emerald-200/60">
-              HESS'S LAW VERIFIED
-            </span>
-
-            <h3 className="text-xl font-black text-slate-900 mb-2">
-              Reaction Pathway Mastered!
-            </h3>
-
-            <p className="text-slate-600 text-xs font-medium leading-relaxed mb-5">
-              You successfully combined the combustion equations, perfectly cancelled the intermediate{" "}
-              <strong className="text-slate-900">CO(g)</strong>, and calculated the net enthalpy change of formation:{" "}
-              <strong className="text-emerald-700">ΔH = -393.5 kJ</strong>!
-            </p>
-
-            {/* Side-by-side REPLAY and EXPLANATION buttons */}
-            <div className="w-full grid grid-cols-2 gap-3">
+              {/* Green LAUNCH Action Button */}
               <button
                 type="button"
-                onClick={handleReset}
-                className="w-full py-2.5 rounded-full font-bold text-xs uppercase tracking-wider bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-95"
-              >
-                <RotateCcw className="w-3.5 h-3.5 text-slate-600" />
-                <span>REPLAY</span>
-              </button>
-
-              <button
-                type="button"
+                disabled={isSimulating}
                 onClick={() => {
-                  setShowVictoryModal(false);
-                  setShowExplanationModal(true);
+                  setOpenDropdown(null);
+                  launchCycle();
                 }}
-                className="w-full py-2.5 rounded-full font-extrabold text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-95"
+                className="px-5 py-1.5 rounded-full bg-[#059669] hover:bg-[#047857] text-white font-mono font-black text-xs uppercase tracking-wider shadow-md shadow-emerald-600/25 flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
               >
-                <BookOpen className="w-3.5 h-3.5 fill-current" />
-                <span>EXPLANATION</span>
+                <Play className="w-3.5 h-3.5 fill-white" />
+                <span>LAUNCH</span>
               </button>
             </div>
           </div>
@@ -856,208 +404,140 @@ export default function HesssLawGamePage({
       )}
 
       {/* ══════════════════════════════════════════════════════════════════
-            INCORRECT MODAL (Side-by-side TRY AGAIN & EXPLANATION)
-            ══════════════════════════════════════════════════════════════════ */}
-      {showIncorrectModal && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-white rounded-3xl p-6 text-center shadow-2xl border border-rose-100 flex flex-col items-center">
-            <div className="w-14 h-14 rounded-full bg-rose-100 flex items-center justify-center mb-3 text-rose-600 shadow-inner">
-              <AlertCircle className="w-7 h-7" />
-            </div>
-
-            <span className="px-3 py-1 rounded-full bg-rose-50 text-rose-700 font-extrabold text-[10px] uppercase tracking-wider mb-2 border border-rose-200/60">
-              PATHWAY INCOMPLETE
-            </span>
-
-            <h3 className="text-xl font-black text-slate-900 mb-2">
-              Check Your Equations
-            </h3>
-
-            <p className="text-slate-600 text-xs font-medium leading-relaxed mb-5">
-              {incorrectFeedback}
-            </p>
-
-            {/* Side-by-side TRY AGAIN and EXPLANATION buttons */}
-            <div className="w-full grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setShowIncorrectModal(false)}
-                className="w-full py-2.5 rounded-full font-bold text-xs uppercase tracking-wider bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-95"
-              >
-                <RotateCcw className="w-3.5 h-3.5 text-slate-600" />
-                <span>TRY AGAIN</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setShowIncorrectModal(false);
-                  setShowExplanationModal(true);
-                }}
-                className="w-full py-2.5 rounded-full font-extrabold text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-95"
-              >
-                <BookOpen className="w-3.5 h-3.5 fill-current" />
-                <span>EXPLANATION</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ══════════════════════════════════════════════════════════════════
-            NON-BOXED EDITORIAL EXPLANATION VIEW
-            ══════════════════════════════════════════════════════════════════ */}
-      {showExplanationModal && (
-        <div className="absolute inset-0 z-50 bg-white flex flex-col justify-between overflow-hidden animate-in fade-in duration-200">
-          {/* Header */}
-          <div className="w-full flex items-center justify-between px-6 py-3.5 border-b border-slate-100 shrink-0">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+          MODAL 1: EXPLANATION MODAL (Beginner-Friendly Handbook)
+          ══════════════════════════════════════════════════════════════════ */}
+      {showExplanation && (
+        <div className="absolute inset-0 z-[120] bg-white/98 backdrop-blur-md flex flex-col justify-between overflow-hidden animate-in fade-in duration-200 rounded-3xl sm:rounded-[32px]">
+          <div className="flex items-center justify-between p-4 border-b border-slate-100 shrink-0">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center">
                 <BookOpen className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="font-black text-base text-slate-900 tracking-tight">
-                  Hess&apos;s Law &amp; Thermochemical Pathways
-                </h3>
-                <p className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">
-                  Topic Guide &amp; Physical Concepts
+                <h2 className="text-base font-black text-slate-900">
+                  Hess&apos;s Law &amp; Bond Enthalpy Handbook
+                </h2>
+                <p className="text-xs text-slate-500 font-bold tracking-wider uppercase font-mono">
+                  Chemical Thermodynamics • Enthalpy Cycles
                 </p>
               </div>
             </div>
 
             <button
               type="button"
-              onClick={() => setShowExplanationModal(false)}
-              className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-all cursor-pointer"
+              onClick={() => setShowExplanation(false)}
+              className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              <X className="w-5 h-5" />
             </button>
           </div>
 
-          {/* Editorial Content: Beginner-friendly, step-by-step guidance without clutter */}
-          <div className="flex-1 overflow-y-auto px-6 sm:px-12 py-5 space-y-6 text-slate-700 text-sm leading-relaxed w-full">
-
-            {/* CONCEPT 1: The Big Picture (What is Hess's Law?) */}
-            <section className="space-y-2">
-              <h4 className="text-base font-black text-slate-900 tracking-tight">
-                Concept 1: What is Hess&apos;s Law? (The Mountain Analogy)
-              </h4>
-              <p className="text-slate-600 leading-relaxed">
-                Imagine hiking up a mountain. Whether you climb directly straight up to the peak or take two slower, winding paths, your <strong>total change in altitude is exactly the same</strong>!
-              </p>
-              <p className="text-slate-600 leading-relaxed">
-                In chemistry, heat energy is called <strong>Enthalpy (&Delta;H)</strong>. Hess&apos;s Law simply says:
-              </p>
-              <p className="font-bold text-slate-900 pl-3 border-l-2 border-sky-500 py-1">
-                &ldquo;The total heat gained or lost in a chemical reaction depends only on where you start and where you finish &mdash; not on the path or number of intermediate steps in between!&rdquo;
-              </p>
-              
-              <div className="py-2 text-center font-mono font-bold text-sm sm:text-base text-slate-800 border-y border-slate-100">
-                Total &Delta;H = &Delta;H(Step 1) + &Delta;H(Step 2) + &Delta;H(Step 3) + ...
-              </div>
-
-              <p className="text-slate-600 leading-relaxed">
-                In this challenge, burning solid Carbon directly into Carbon Dioxide releases <strong>-393.5 kJ</strong> of heat:
-              </p>
-              <div className="font-mono text-xs sm:text-sm font-bold text-slate-800 pl-3">
-                C(s) + O₂(g) ➔ CO₂(g) &nbsp;&bull;&nbsp; &Delta;H = -393.5 kJ
-              </div>
-              <p className="text-slate-600 text-xs">
-                (The minus sign simply means <em>exothermic</em> &mdash; heat is released into the surroundings!)
-              </p>
-            </section>
-
-            {/* CONCEPT 2: Two Simple Rules to Change Reactions */}
-            <section className="space-y-2.5 border-t border-slate-100 pt-4">
-              <h4 className="text-base font-black text-slate-900 tracking-tight">
-                Concept 2: Two Simple Rules to Flip and Scale Reactions
-              </h4>
+          <div className="flex-1 overflow-y-auto px-5 sm:px-7 py-5 space-y-4 text-slate-700 text-xs sm:text-sm leading-relaxed w-full">
+            <div className="space-y-2 pb-3.5 border-b border-slate-200">
+              <h3 className="font-black text-slate-900 text-sm sm:text-base">
+                1. What is Hess&apos;s Law? (Path Independence)
+              </h3>
               <p className="text-slate-600">
-                Just like algebra, you can change thermochemical equations using two simple rules:
+                Enthalpy (<strong>H</strong>) is a <strong>state function</strong>. Whether a reaction happens in 1 direct step or 2–3 indirect steps, the <strong>total ΔH is identical</strong>:
               </p>
-
-              <div className="space-y-3 pt-1 pl-1">
-                <div>
-                  <h5 className="font-bold text-slate-900 text-xs sm:text-sm">
-                    Rule 1: If You Flip (Reverse) a Reaction, Invert the Sign (+ to -, or - to +)
-                  </h5>
-                  <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-                    If making a substance releases 100 kJ of heat, breaking it backwards absorbs 100 kJ of heat.
-                  </p>
-                  <p className="font-mono text-xs text-slate-800 mt-1 pl-2">
-                    Forward: A ➔ B &nbsp;&bull;&nbsp; &Delta;H = -100 kJ<br/>
-                    Reversed: B ➔ A &nbsp;&bull;&nbsp; &Delta;H = +100 kJ
-                  </p>
-                </div>
-
-                <div>
-                  <h5 className="font-bold text-slate-900 text-xs sm:text-sm">
-                    Rule 2: If You Multiply the Reaction, Multiply &Delta;H by the Same Number
-                  </h5>
-                  <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-                    Burning 2 grams produces twice as much heat as burning 1 gram.
-                  </p>
-                  <p className="font-mono text-xs text-slate-800 mt-1 pl-2">
-                    Standard: A ➔ B &nbsp;&bull;&nbsp; &Delta;H = -100 kJ<br/>
-                    Doubled (&times;2): 2A ➔ 2B &nbsp;&bull;&nbsp; &Delta;H = -200 kJ
-                  </p>
-                </div>
-              </div>
-            </section>
-
-            {/* CONCEPT 3: What is an Intermediate & How Does it Cancel? */}
-            <section className="space-y-2 border-t border-slate-100 pt-4">
-              <h4 className="text-base font-black text-slate-900 tracking-tight">
-                Concept 3: What is an Intermediate &amp; Why Does It Cancel Out?
-              </h4>
-              <p className="text-slate-600 leading-relaxed">
-                An <strong>intermediate</strong> is like an temporary stepping stone: it is made in the first step and immediately used up in the second step. Because it is both made and destroyed, it does not appear in your final recipe!
-              </p>
-              <div className="font-mono text-xs text-slate-800 space-y-1 pl-3 bg-slate-50/60 p-2.5 rounded-lg border border-slate-100">
-                <div>Step 1: C(s) + &frac12;O₂(g) ➔ <span className="line-through text-rose-500 font-bold">CO(g)</span> &nbsp;(&Delta;H = -110.5 kJ)</div>
-                <div>Step 2: <span className="line-through text-rose-500 font-bold">CO(g)</span> + &frac12;O₂(g) ➔ CO₂(g) &nbsp;(&Delta;H = -283.0 kJ)</div>
-                <div className="font-bold text-slate-900 pt-1 border-t border-slate-200">
-                  Combined Net: C(s) + O₂(g) ➔ CO₂(g) &nbsp;(&Delta;H = -393.5 kJ)
-                </div>
-              </div>
-              <p className="text-xs text-slate-500 mt-1">
-                Notice: Carbon Monoxide (CO) appears on the right side in Step 1 and the left side in Step 2, so it completely cancels out! Also, &frac12;O₂ + &frac12;O₂ add up to 1 whole O₂.
-              </p>
-            </section>
-
-            {/* HOW TO PLAY AND WIN */}
-            <section className="space-y-2 border-t border-slate-100 pt-4 pb-2">
-              <h4 className="text-base font-black text-[#0284C7] tracking-tight">
-                How to Play &amp; Win (Step-by-Step)
-              </h4>
-              <ol className="list-decimal list-inside space-y-2 text-xs sm:text-sm text-slate-600 pl-1">
+              <ul className="space-y-1.5 text-slate-600 list-disc pl-5">
                 <li>
-                  <strong className="text-slate-800">Add Step 1:</strong> On the left side, click <strong>+ ADD</strong> on <em>Combustion of C to CO</em>.
+                  <strong className="text-slate-900">Flip Rule:</strong> If you <strong>reverse</strong> an equation, <strong>flip the sign</strong> of ΔH (e.g., −283.0 kJ becomes +283.0 kJ).
                 </li>
                 <li>
-                  <strong className="text-slate-800">Add Step 2:</strong> Click <strong>+ ADD</strong> on <em>Oxidation of CO to CO₂</em>. Watch the red strike-through cancel the unwanted CO intermediate!
+                  <strong className="text-slate-900">Add &amp; Cancel Rule:</strong> When you add two equations, species appearing on both sides (like CO₂ or ½O₂) cancel out!
                 </li>
-                <li>
-                  <strong className="text-slate-800">Check the Meter:</strong> Look at the dark box at the bottom &mdash; it now shows <strong>Total &Delta;H: -393.5 kJ</strong>!
-                </li>
-                <li>
-                  <strong className="text-slate-800">Submit:</strong> Click the dark button <strong>CHECK ANSWER</strong> to verify your solution and win!
-                </li>
-              </ol>
-            </section>
-
-          </div>
-
-          {/* Footer with Left 'N' and Centered RESUME CHALLENGE Button */}
-          <div className="w-full px-6 py-3 border-t border-slate-100 flex items-center justify-center relative shrink-0 bg-white">
-            <div className="absolute left-6 w-8 h-8 rounded-full bg-slate-900 flex items-center justify-center text-white font-black text-xs shadow-md">
-              N
+              </ul>
             </div>
 
+            <div className="space-y-2 pb-3.5 border-b border-slate-200">
+              <h3 className="font-black text-slate-900 text-sm sm:text-base">
+                2. Bond Enthalpy Formula (Common Sign Trap!)
+              </h3>
+              <div className="font-mono text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 font-bold text-center">
+                ΔH = ΣBE(Reactants Broken) − ΣBE(Products Formed)
+              </div>
+              <p className="text-slate-600">
+                Breaking bonds always <strong>absorbs energy (+)</strong>, while forming bonds <strong>releases energy (−)</strong>. That&apos;s why it is <strong>Reactants − Products</strong> (opposite of ΔH°f)!
+              </p>
+            </div>
+
+            <div className="space-y-2.5 pb-3.5 border-b border-slate-200">
+              <h3 className="font-black text-slate-900 text-sm sm:text-base">
+                3. Stage 1 Worked Example: Equation Cancellation (C → CO)
+              </h3>
+              <div className="font-mono text-[11px] sm:text-xs bg-sky-50/70 border border-sky-200 rounded-xl p-3 space-y-1.5 text-slate-800">
+                <div>
+                  <strong className="text-sky-800">Eq 1:</strong> C + O₂ ⟶ CO₂{" "}
+                  <span className="text-slate-600">(ΔH₁ = −393.5 kJ)</span>
+                </div>
+                <div>
+                  <strong className="text-rose-700">Reversed Eq 2:</strong> CO₂ ⟶ CO + ½O₂{" "}
+                  <span className="text-slate-600">(−ΔH₂ = +283.0 kJ)</span>
+                </div>
+                <div className="pt-1 border-t border-sky-200/80">
+                  <strong className="text-slate-900">Add both:</strong> C + O₂ +{" "}
+                  <span className="line-through text-slate-400">CO₂</span> ⟶{" "}
+                  <span className="line-through text-slate-400">CO₂</span> + CO + ½O₂
+                </div>
+                <div>
+                  <strong className="text-slate-900">Cancel CO₂:</strong> C + O₂ ⟶ CO + ½O₂{" "}
+                  <span className="text-slate-500">(matches 3D path!)</span>
+                </div>
+                <div>
+                  <strong className="text-emerald-700">Cancel ½O₂:</strong> C + ½O₂ ⟶ CO{" "}
+                  <span className="font-bold text-emerald-700">
+                    (ΔH°f = −393.5 + 283.0 = −110.5 kJ/mol)
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2.5 pb-3.5 border-b border-slate-200">
+              <h3 className="font-black text-slate-900 text-sm sm:text-base">
+                4. Stage 2 Worked Example: Bond Enthalpy (H₂ + Cl₂ → 2HCl)
+              </h3>
+              <div className="font-mono text-[11px] sm:text-xs bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-1.5 text-slate-800">
+                <div>
+                  <strong className="text-amber-800">Step 1 (Break Reactants):</strong> H–H (436) + Cl–Cl (243){" "}
+                  <span className="text-slate-600">= +679 kJ absorbed</span>
+                </div>
+                <div>
+                  <strong className="text-emerald-700">Step 2 (Form Products):</strong> 2 × H–Cl (2 × 431){" "}
+                  <span className="text-slate-600">= −862 kJ released</span>
+                </div>
+                <div className="pt-1 border-t border-amber-200/80">
+                  <strong className="text-slate-900">Formula:</strong> ΔH = ΣBE(Reactants) − ΣBE(Products)
+                </div>
+                <div>
+                  <strong className="text-emerald-700">Result:</strong> ΔH = 679 − 862 ={" "}
+                  <span className="font-bold text-emerald-700">−183 kJ/mol</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="font-black text-slate-900 text-sm sm:text-base">
+                5. How to Play &amp; Win Every Stage
+              </h3>
+              <div className="space-y-1.5 font-mono text-[11px] sm:text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <div>
+                  <strong className="text-slate-900 font-sans">Stage 1 (C → CO):</strong>{" "}
+                  <strong>Reverse Eq 2 &amp; Add</strong> + <strong>-110.5 kJ/mol</strong> → <strong>LAUNCH</strong>
+                </div>
+                <div>
+                  <strong className="text-slate-900 font-sans">Stage 2 (H₂ + Cl₂ → 2HCl):</strong>{" "}
+                  <strong>ΣBE(Reactants) − ΣBE(Products)</strong> + <strong>-183 kJ/mol</strong> → <strong>LAUNCH</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="p-3.5 border-t border-slate-200 bg-white flex items-center justify-center shrink-0">
             <button
               type="button"
-              onClick={() => setShowExplanationModal(false)}
-              className="px-8 py-2 rounded-full bg-[#0284C7] hover:bg-[#0369A1] text-white font-black text-xs uppercase tracking-wider shadow-md shadow-sky-600/30 transition-all cursor-pointer transform hover:scale-105 active:scale-95"
+              onClick={() => setShowExplanation(false)}
+              className="px-8 py-2.5 rounded-full font-black text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer transform hover:scale-105 active:scale-95"
             >
               RESUME CHALLENGE
             </button>
@@ -1065,7 +545,109 @@ export default function HesssLawGamePage({
         </div>
       )}
 
+      {/* ══════════════════════════════════════════════════════════════════
+          MODAL 2: VICTORY MODAL (Replay + Next Level / Restart)
+          ══════════════════════════════════════════════════════════════════ */}
+      {screen === "lab" && !showExplanation && showResultModal && isWon && (
+        <div className="pointer-events-auto bg-slate-900/60 backdrop-blur-xs fixed inset-0 flex items-center justify-center p-4 z-[110] animate-in fade-in zoom-in-95 duration-200 rounded-3xl sm:rounded-[32px]">
+          <div className="bg-white rounded-2xl p-4 text-center max-w-xs w-full shadow-2xl border border-emerald-300">
+            <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-2 shadow-inner">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+
+            <span className="text-[10px] font-mono font-bold text-emerald-700 uppercase tracking-widest px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200">
+              STAGE {currentStage} COMPLETE
+            </span>
+
+            <h3 className="text-sm font-black text-slate-800 mt-1.5 mb-1">
+              Enthalpy Cycle Balanced!
+            </h3>
+
+            <p className="text-[11px] text-slate-600 mb-2.5 leading-snug font-medium">
+              {stage.successSummary}
+            </p>
+
+            <div className="w-full p-2 rounded-xl bg-slate-50 border border-slate-200 text-left font-mono text-[10px] mb-3 space-y-0.5">
+              <div className="flex justify-between">
+                <span className="text-slate-500">Formula:</span>
+                <span className="font-bold text-sky-700">
+                  {stage.formulaLabel}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Net ΔH:</span>
+                <span className="font-bold text-emerald-600">
+                  {stage.expectedDeltaHLabel}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex gap-2 w-full">
+              <button
+                type="button"
+                onClick={resetSimulation}
+                className="flex-1 py-2 px-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-extrabold text-xs transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-95"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Replay</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={currentStage < 2 ? nextStage : restartAll}
+                className="flex-1 py-2 px-3 rounded-xl font-extrabold text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/20 transition-all cursor-pointer active:scale-95 flex items-center justify-center"
+              >
+                {currentStage < 2 ? "Next Level" : "Restart"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════════════
+          MODAL 3: FAILURE MODAL (Retry + Explanation)
+          ══════════════════════════════════════════════════════════════════ */}
+      {screen === "lab" && !showExplanation && showResultModal && isGameOver && (
+        <div className="pointer-events-auto bg-slate-900/60 backdrop-blur-xs fixed inset-0 flex items-center justify-center p-4 z-[110] animate-in fade-in zoom-in-95 duration-200 rounded-3xl sm:rounded-[32px]">
+          <div className="bg-white rounded-2xl p-4 text-center max-w-xs w-full shadow-2xl border border-rose-300">
+            <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-2 shadow-inner">
+              <XCircle className="w-5 h-5" />
+            </div>
+
+            <span className="text-[10px] font-mono font-bold text-rose-700 uppercase tracking-widest px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200">
+              STAGE {currentStage} • CHECK SIGN / FACTOR
+            </span>
+
+            <h3 className="text-sm font-black text-slate-800 mt-1.5 mb-1">
+              Cycle Not Balanced!
+            </h3>
+
+            <p className="text-[11px] text-slate-600 mb-3 leading-snug font-medium">
+              {failureReason}
+            </p>
+
+            <div className="flex gap-2 w-full">
+              <button
+                type="button"
+                onClick={resetSimulation}
+                className="flex-1 py-2 px-3 rounded-xl font-extrabold text-xs uppercase tracking-wider bg-rose-600 hover:bg-rose-700 text-white shadow-md shadow-rose-600/20 transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-95"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Retry</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowExplanation(true)}
+                className="flex-1 py-2 px-3 rounded-xl border border-sky-300 text-sky-700 font-extrabold text-xs hover:bg-sky-50 transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-95"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>Explanation</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
-

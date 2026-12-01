@@ -3,7 +3,7 @@
 import React, { useRef, useMemo } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { OrbitControls, Html } from '@react-three/drei';
+import { OrbitControls } from '@react-three/drei';
 
 // Phase Colors matching standard physical chemistry conventions (Image 3)
 const PHASE_RED = '#EF4444'; // Positive (+) lobe
@@ -12,6 +12,67 @@ const PHASE_BLUE = '#2563EB'; // Negative (-) lobe / Torus
 interface OrbitalProps {
   autoRotate?: boolean;
   hideLabels?: boolean;
+}
+
+// ── 3D Sprite Axis Label (True WebGL Depth Occlusion) ───────────────────────
+function AxisLabelSprite({
+  position,
+  text,
+}: {
+  position: [number, number, number];
+  text: string;
+}) {
+  const texture = useMemo(() => {
+    if (typeof document === 'undefined') return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    ctx.clearRect(0, 0, 128, 128);
+    // Rounded badge background
+    const w = 88;
+    const h = 58;
+    const x = (128 - w) / 2;
+    const y = (128 - h) / 2;
+    const r = 14;
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = text.startsWith('-') ? '#334155' : '#0f172a';
+    ctx.font = '900 34px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 64, 66);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.needsUpdate = true;
+    return tex;
+  }, [text]);
+
+  if (!texture) return null;
+
+  return (
+    <sprite position={position} scale={[0.42, 0.42, 1]}>
+      <spriteMaterial map={texture} transparent depthTest={true} depthWrite={false} />
+    </sprite>
+  );
 }
 
 // ── 3D COORDINATE AXES (x, -x, y, -y, z, -z matching Image 3) ───────────────
@@ -89,47 +150,15 @@ export function CoordinateAxes3D({ hideLabels = false }: { hideLabels?: boolean 
         <meshStandardMaterial color="#334155" />
       </mesh>
 
-      {/* ── LABELS: x, -x, y, -y, z, -z (Non-wrapping, crisp badges) ── */}
+      {/* ── LABELS: x, -x, y, -y, z, -z (True 3D depth-occluded sprites) ── */}
       {!hideLabels && (
         <>
-          {/* +z label (Up) */}
-          <Html position={[0, AXIS_LEN + 0.16, 0]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none', whiteSpace: 'nowrap' }}>
-            <div style={{ whiteSpace: 'nowrap' }} className="font-mono font-black text-xs text-slate-900 bg-white/95 px-1.5 py-0.5 rounded shadow-sm border border-slate-300 select-none">
-              z
-            </div>
-          </Html>
-          {/* -z label (Down) */}
-          <Html position={[0, -AXIS_LEN - 0.16, 0]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none', whiteSpace: 'nowrap' }}>
-            <div style={{ whiteSpace: 'nowrap' }} className="font-mono font-bold text-[11px] text-slate-700 bg-white/95 px-1 py-0.5 rounded shadow-sm border border-slate-300 select-none">
-              -z
-            </div>
-          </Html>
-
-          {/* +y label (Right) */}
-          <Html position={[AXIS_LEN + 0.16, 0, 0]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none', whiteSpace: 'nowrap' }}>
-            <div style={{ whiteSpace: 'nowrap' }} className="font-mono font-black text-xs text-slate-900 bg-white/95 px-1.5 py-0.5 rounded shadow-sm border border-slate-300 select-none">
-              y
-            </div>
-          </Html>
-          {/* -y label (Left) */}
-          <Html position={[-AXIS_LEN - 0.16, 0, 0]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none', whiteSpace: 'nowrap' }}>
-            <div style={{ whiteSpace: 'nowrap' }} className="font-mono font-bold text-[11px] text-slate-700 bg-white/95 px-1 py-0.5 rounded shadow-sm border border-slate-300 select-none">
-              -y
-            </div>
-          </Html>
-
-          {/* +x label (Forward) */}
-          <Html position={[0, 0, AXIS_LEN + 0.16]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none', whiteSpace: 'nowrap' }}>
-            <div style={{ whiteSpace: 'nowrap' }} className="font-mono font-black text-xs text-slate-900 bg-white/95 px-1.5 py-0.5 rounded shadow-sm border border-slate-300 select-none">
-              x
-            </div>
-          </Html>
-          {/* -x label (Backward) */}
-          <Html position={[0, 0, -AXIS_LEN - 0.16]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none', whiteSpace: 'nowrap' }}>
-            <div style={{ whiteSpace: 'nowrap' }} className="font-mono font-bold text-[11px] text-slate-700 bg-white/95 px-1 py-0.5 rounded shadow-sm border border-slate-300 select-none">
-              -x
-            </div>
-          </Html>
+          <AxisLabelSprite position={[0, AXIS_LEN + 0.16, 0]} text="z" />
+          <AxisLabelSprite position={[0, -AXIS_LEN - 0.16, 0]} text="-z" />
+          <AxisLabelSprite position={[AXIS_LEN + 0.16, 0, 0]} text="y" />
+          <AxisLabelSprite position={[-AXIS_LEN - 0.16, 0, 0]} text="-y" />
+          <AxisLabelSprite position={[0, 0, AXIS_LEN + 0.16]} text="x" />
+          <AxisLabelSprite position={[0, 0, -AXIS_LEN - 0.16]} text="-x" />
         </>
       )}
     </group>

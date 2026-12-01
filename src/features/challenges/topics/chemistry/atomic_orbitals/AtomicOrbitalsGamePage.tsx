@@ -77,6 +77,12 @@ export default function AtomicOrbitalsGamePage({
     }
   }, [matchedCount, gameStarted]);
 
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = setTimeout(() => setFeedback(null), 1500);
+    return () => clearTimeout(timer);
+  }, [feedback]);
+
   // Handle Placing an orbital into a target box
   const handlePlaceIntoBox = (boxId: string) => {
     if (!activeOrbital) return;
@@ -121,7 +127,7 @@ export default function AtomicOrbitalsGamePage({
         setDeck(nextDeck);
         setCurrentOrbitalIndex(0);
         setIsSliding(false);
-      }, 350);
+      }, 650);
     } else {
       // Error: Shake the incorrect box
       setShakingBoxId(boxId);
@@ -176,10 +182,10 @@ export default function AtomicOrbitalsGamePage({
             <button
               type="button"
               onClick={() => (onExit ? onExit() : exitSimulation())}
-              className="flex items-center gap-1.5 h-8 px-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs shadow-sm transition-all cursor-pointer active:scale-95"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-mono font-bold text-xs uppercase tracking-wider hover:bg-slate-800 transition active:scale-95 shadow-md cursor-pointer shrink-0"
               title="Exit Simulation"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               <span>EXIT</span>
             </button>
           </div>
@@ -187,10 +193,6 @@ export default function AtomicOrbitalsGamePage({
           {/* STEP 1: MISSION SCREEN */}
           {introStep === 'mission' && (
             <div className="max-w-xl mx-auto my-auto text-center space-y-3 sm:space-y-4 z-10 px-2 sm:px-4 py-2 animate-in fade-in duration-200">
-              <div className="text-[#2563EB] text-[10px] sm:text-xs font-mono font-bold tracking-[0.25em] uppercase">
-                ATOMIC ORBITALS
-              </div>
-
               <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-[#1E293B] tracking-tight leading-snug">
                 <span className="text-[#2563EB]">MISSION:</span> Match Atomic Orbitals — Identify Shapes &amp; Spatial Orientations of all 9 Orbitals
               </h1>
@@ -229,12 +231,7 @@ export default function AtomicOrbitalsGamePage({
                         Inspect 3D Orbital Shape
                       </h3>
                     </div>
-                    <div className="mt-1.5">
-                      <span className="inline-block px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-800 font-bold text-[10px] tracking-wide">
-                        Quantum Geometry
-                      </span>
-                    </div>
-                    <p className="text-slate-600 font-medium text-xs leading-snug mt-1">
+                    <p className="text-slate-600 font-medium text-xs leading-snug mt-1.5">
                       Rotate and inspect the 3D lobes and nodal planes to identify the specific orbital: s, px, py, pz, dxy, dyz, dzx, dx²-y², or dz².
                     </p>
                   </div>
@@ -275,12 +272,7 @@ export default function AtomicOrbitalsGamePage({
                         Place in Dedicated Box
                       </h3>
                     </div>
-                    <div className="mt-1.5">
-                      <span className="inline-block px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800 font-bold text-[10px] tracking-wide">
-                        9 Unique Targets
-                      </span>
-                    </div>
-                    <p className="text-slate-600 font-medium text-xs leading-snug mt-1">
+                    <p className="text-slate-600 font-medium text-xs leading-snug mt-1.5">
                       Tap the 3D card &quot;Place in Drop Box&quot; to match each orbital into its specific box. Match all 9 to win!
                     </p>
                   </div>
@@ -324,13 +316,6 @@ export default function AtomicOrbitalsGamePage({
               </div>
             </div>
           )}
-
-          {/* Bottom Footer Note (Only on mission step) */}
-          {introStep === 'mission' && (
-            <div className="w-full text-center text-[9.5px] sm:text-xs text-[#64748B] font-mono z-10 shrink-0 pb-1">
-              Click NEXT to view challenge instructions
-            </div>
-          )}
         </div>
       )}
 
@@ -338,34 +323,29 @@ export default function AtomicOrbitalsGamePage({
       {gameStarted && (
         <div className="w-full h-full flex flex-col justify-between overflow-hidden relative">
 
-          {/* ── 1. TOP TOOLBAR HEADER (EXIT, REVERT, EXPLANATION) ── */}
-          <header className="w-full flex items-center justify-between z-20 gap-2 shrink-0 py-0.5 mb-1">
+          {/* ── 1. TOP TOOLBAR HEADER (EXIT, EXPLANATION) ── */}
+          <header className="w-full flex items-center justify-between z-20 gap-2 shrink-0 py-0.5 mb-3">
             {/* Top Left: Exit Button */}
             <button
               type="button"
               onClick={() => (onExit ? onExit() : exitSimulation())}
-              className="flex items-center gap-1.5 h-7 sm:h-8 px-2 sm:px-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs shadow-sm transition-all cursor-pointer active:scale-95 shrink-0"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-mono font-bold text-xs uppercase tracking-wider hover:bg-slate-800 transition active:scale-95 shadow-md cursor-pointer shrink-0"
               title="Exit Simulation"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               <span>EXIT</span>
             </button>
-
-            {/* Center: Title */}
-            {/* <div className="text-center font-bold text-xs sm:text-sm text-slate-800 tracking-tight flex items-center gap-1">
-              <span>Match the Orbitals</span>
-            </div> */}
 
             {/* Top Right: Explanation Button */}
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setShowExplanationModal(true)}
-                className="h-7 sm:h-8 px-2 sm:px-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 flex items-center gap-1 text-purple-700 text-xs font-bold transition-all shadow-sm cursor-pointer active:scale-95 shrink-0"
+                className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-sky-600 hover:bg-sky-500 text-white font-mono font-bold text-xs uppercase tracking-wider transition active:scale-95 shadow-md shadow-sky-600/25 cursor-pointer shrink-0"
                 title="View Theory & Explanation"
               >
-                <BookOpen className="w-3 h-3 text-purple-600" />
-                <span>Explanation</span>
+                <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                <span>EXPLANATION</span>
               </button>
             </div>
           </header>
@@ -453,36 +433,36 @@ export default function AtomicOrbitalsGamePage({
             </div>
           </div>
 
-          {/* Feedback message banner (if any) */}
-          {feedback && (
-            <div
-              className={`mx-1 my-0.5 px-2.5 py-1 rounded-xl text-xs font-medium flex items-center justify-between shadow-xs transition-all animate-in fade-in duration-150 shrink-0 ${feedback.type === 'success'
-                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                : feedback.type === 'error'
-                  ? 'bg-rose-50 text-rose-800 border border-rose-200'
-                  : 'bg-blue-50 text-blue-800 border border-blue-200'
-                }`}
-            >
-              <span className="text-[11px] sm:text-xs leading-tight">{feedback.message}</span>
-              <button
-                type="button"
-                onClick={() => setFeedback(null)}
-                className="text-slate-400 hover:text-slate-600 ml-1.5"
-              >
-                ✕
-              </button>
-            </div>
-          )}
-
           {/* ── 3. CENTER / BOTTOM: CURRENT 3D ORBITAL AREA (INSIDE SINGLE CANVAS) ── */}
           <div className="w-full flex-1 min-h-0 flex flex-col justify-between pt-1 relative">
+            {/* Floating Feedback message banner (zero layout shift on 3D canvas) */}
+            {feedback && (
+              <div
+                className={`absolute top-1 left-2 right-2 z-30 px-2.5 py-1 rounded-xl text-xs font-medium flex items-center justify-between shadow-sm transition-all animate-in fade-in duration-150 ${feedback.type === 'success'
+                  ? 'bg-emerald-50/95 text-emerald-800 border border-emerald-200'
+                  : feedback.type === 'error'
+                    ? 'bg-rose-50/95 text-rose-800 border border-rose-200'
+                    : 'bg-blue-50/95 text-blue-800 border border-blue-200'
+                  }`}
+              >
+                <span className="text-[11px] sm:text-xs leading-tight">{feedback.message}</span>
+                <button
+                  type="button"
+                  onClick={() => setFeedback(null)}
+                  className="text-slate-400 hover:text-slate-600 ml-1.5"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+
             {activeOrbital ? (
               <div
                 draggable="true"
                 onDragStart={handleDragStart}
-                className={`w-full flex-1 min-h-0 flex flex-col justify-between relative transition-all duration-300 ${isSliding
+                className={`w-full flex-1 min-h-0 flex flex-col justify-between relative transition-all duration-700 ease-in-out ${isSliding
                   ? 'transform -translate-x-[110%] opacity-0 scale-95'
-                  : 'transform translate-x-0 opacity-100 scale-100 animate-in slide-in-from-right duration-300'
+                  : 'transform translate-x-0 opacity-100 scale-100'
                   }`}
               >
                 {/* 3D WebGL Canvas */}
@@ -493,7 +473,7 @@ export default function AtomicOrbitalsGamePage({
                 </div>
 
                 {/* Bottom Action: Revert Button */}
-                <div className="pt-1.5 pb-0.5 flex flex-col items-center shrink-0">
+                <div className="pt-1.5 pb-3 flex flex-col items-center shrink-0">
                   <button
                     type="button"
                     onClick={handleRevert}
@@ -519,20 +499,13 @@ export default function AtomicOrbitalsGamePage({
                 <p className="text-xs text-slate-500 mt-1">Outstanding job mastering the s, p, and d subshell geometries.</p>
               </div>
             )}
-
-            {/* Bottom Progress Text */}
-            <div className="text-center py-1 shrink-0">
-              <span className="text-xs font-semibold text-slate-600 font-sans">
-                {matchedCount} of 9 Orbitals Matched
-              </span>
-            </div>
           </div>
         </div>
       )}
 
       {/* ── 4. THEORY / EXPLANATION MODAL (TEXTBOOK STYLE) ───────────────────── */}
       {showExplanationModal && (
-        <div className="fixed inset-0 z-[999] bg-white flex flex-col overflow-hidden text-black animate-in fade-in duration-200 select-text">
+        <div className="absolute inset-0 z-[120] bg-white rounded-3xl flex flex-col overflow-hidden text-black animate-in fade-in duration-200 select-text">
           {/* Header Bar */}
           <div className="flex items-center justify-between px-4 sm:px-8 py-3.5 border-b border-neutral-300 bg-white shrink-0">
             <div>

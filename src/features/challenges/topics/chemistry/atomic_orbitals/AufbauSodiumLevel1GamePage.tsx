@@ -6,6 +6,7 @@ import {
   RotateCcw,
   BookOpen,
   X,
+  XCircle,
   CheckCircle2,
   AlertCircle,
   Plus,
@@ -587,7 +588,7 @@ export default function AufbauSodiumLevel1GamePage({
           {/* Mission Center Title and Next Button */}
           <div className="max-w-md mx-auto my-auto text-center space-y-4 sm:space-y-5 z-10 px-4 py-4 animate-in fade-in duration-200">
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1E293B] tracking-tight leading-snug">
-              <span className="text-[#2563EB]">MISSION:</span> Fill Sodium&apos;s Electron Shells
+              <span className="text-[#2563EB]">MISSION:</span> Build Ground-State Electron Configurations
             </h1>
 
             <div className="pt-2 sm:pt-4">
@@ -602,10 +603,8 @@ export default function AufbauSodiumLevel1GamePage({
             </div>
           </div>
 
-          {/* Bottom Left Badge Placeholder */}
-          <div className="w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold text-xs shadow-md">
-            Na
-          </div>
+          {/* Bottom Spacer */}
+          <div className="h-2 shrink-0" />
         </div>
       )}
 
@@ -645,13 +644,7 @@ export default function AufbauSodiumLevel1GamePage({
                     </h3>
                   </div>
 
-                  <div className="mt-1.5 mb-2">
-                    <span className="inline-block text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-sky-100 text-sky-800 border border-sky-200">
-                      Step 1: Fill Subshells
-                    </span>
-                  </div>
-
-                  <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
+                  <p className="text-slate-600 text-xs sm:text-sm leading-relaxed mt-1.5">
                     At the bottom, select a subshell tab (<strong>1s, 2s, 2p, or 3s</strong>). Then tap the <strong>+ ADD TO [SUBSHELL]</strong> button to insert electrons into that orbital ring.
                   </p>
                 </div>
@@ -723,14 +716,11 @@ export default function AufbauSodiumLevel1GamePage({
                   </div>
 
                   {/* Buttons replica from gameplay */}
-                  <div className="flex items-center gap-1.5 pt-0.5">
-                    <div className="w-7 h-6.5 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-slate-500 shadow-2xs">
-                      <RotateCcw className="w-3 h-3" />
-                    </div>
-                    <div className="px-2 h-6.5 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-[9px] font-mono font-bold text-slate-400 shadow-2xs">
+                  <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                    <div className="h-6.5 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-[9px] font-mono font-bold text-slate-500 shadow-2xs">
                       — REMOVE E⁻
                     </div>
-                    <div className="flex-1 h-6.5 rounded-lg bg-blue-600 text-white flex items-center justify-center gap-1 text-[9.5px] font-mono font-black tracking-wide shadow-xs">
+                    <div className="h-6.5 rounded-lg bg-blue-600 text-white flex items-center justify-center gap-1 text-[9.5px] font-mono font-black tracking-wide shadow-xs">
                       <Plus className="w-3 h-3 stroke-[3]" />
                       <span>+ ADD TO 1S</span>
                     </div>
@@ -750,40 +740,21 @@ export default function AufbauSodiumLevel1GamePage({
                     </h3>
                   </div>
 
-                  <div className="mt-1.5 mb-2">
-                    <span className="inline-block text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 border border-blue-200">
-                      Step 2: Verify Configuration
-                    </span>
-                  </div>
-
-                  <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
-                    Fill the electrons for Sodium (Na, Z=11) based on your knowledge. Tap <strong>SUBMIT CONFIGURATION</strong> to check. If wrong, tap <strong>PLAY AGAIN</strong> to retry without hints!
+                  <p className="text-slate-600 text-xs sm:text-sm leading-relaxed mt-1.5">
+                    Once all subshells are filled, tap <strong>SUBMIT CONFIGURATION</strong> to check your answer. Use <strong>Retry</strong> or <strong>Explanation</strong> if needed!
                   </p>
                 </div>
 
-                {/* Visual Preview Box 2: Verification buttons preview */}
+                {/* Visual Preview Box 2: Submit button preview */}
                 <div className="mt-2.5 p-2 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col gap-1.5">
                   <div className="flex items-center justify-between text-[10px] font-mono font-bold text-slate-500 px-1">
                     <span>SELF-CHECK VALIDATION</span>
                     <span className="text-sky-600 font-bold">Submit When Ready</span>
                   </div>
 
-                  <div className="flex flex-col gap-1.5">
-                    <div className="py-1.5 px-3 rounded-lg bg-[#0284C7] text-white text-center text-xs font-mono font-black flex items-center justify-center gap-1.5 shadow-xs">
-                      <span>SUBMIT CONFIGURATION</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-1.5">
-                      <div className="py-1 px-2 rounded-lg bg-rose-50 border border-rose-300 text-center text-[10px] font-mono font-black text-rose-700 flex items-center justify-center gap-1">
-                        <RotateCcw className="w-3 h-3 text-rose-600" />
-                        <span>PLAY AGAIN</span>
-                      </div>
-                      <div className="py-1 px-2 rounded-lg bg-emerald-50 border border-emerald-300 text-center text-[10px] font-mono font-black text-emerald-800 flex items-center justify-center gap-1">
-                        <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                        <span>CORRECT (NEXT)</span>
-                      </div>
-                    </div>
+                  <div className="py-2 px-3 rounded-lg bg-[#0284C7] text-white text-center text-xs font-mono font-black flex items-center justify-center gap-1.5 shadow-xs">
+                    <span>SUBMIT CONFIGURATION</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
                   </div>
                 </div>
               </div>
@@ -816,12 +787,12 @@ export default function AufbauSodiumLevel1GamePage({
       {/* ── SCREEN 3: ACTIVE GAMEPLAY SCREEN (Matching Reference Image 3) ────── */}
       {gameStarted && (
         <div className="w-full h-full flex flex-col justify-between overflow-hidden relative">
-          {/* ── 1. TOP TOOLBAR: EXIT & EXPLANATION ── */}
-          <header className="w-full flex items-center justify-between z-20 gap-2 shrink-0 py-0.5 mb-1 px-0.5">
+          {/* ── 1. TOP TOOLBAR: EXIT, EXPLANATION ── */}
+          <header className="w-full flex items-center justify-between z-20 gap-1.5 shrink-0 py-0.5 mb-1 px-0.5">
             <button
               type="button"
               onClick={() => (onExit ? onExit() : exitSimulation())}
-              className="flex items-center gap-1.5 h-7 sm:h-8 px-3.5 rounded-full font-bold text-xs uppercase tracking-wider bg-slate-800 hover:bg-slate-700 text-white shadow-sm transition-all cursor-pointer active:scale-95 shrink-0"
+              className="flex items-center gap-1 h-7 sm:h-8 px-3 rounded-full font-bold text-xs uppercase tracking-wider bg-slate-800 hover:bg-slate-700 text-white shadow-sm transition-all cursor-pointer active:scale-95 shrink-0"
               title="Exit Simulation"
             >
               <ChevronLeft className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -831,7 +802,7 @@ export default function AufbauSodiumLevel1GamePage({
             <button
               type="button"
               onClick={() => setShowExplanationModal(true)}
-              className="flex items-center gap-1.5 h-7 sm:h-8 px-3.5 rounded-full font-extrabold text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer transform hover:scale-105 active:scale-95 shrink-0"
+              className="flex items-center gap-1 h-7 sm:h-8 px-3 rounded-full font-extrabold text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer transform hover:scale-105 active:scale-95 shrink-0"
               title="View Theory & Explanation"
             >
               <BookOpen className="w-3.5 h-3.5 text-white shrink-0" />
@@ -839,28 +810,15 @@ export default function AufbauSodiumLevel1GamePage({
             </button>
           </header>
 
-          {/* Floating Error / Success Banner */}
-          {feedback && (
-            <div className="absolute top-11 left-2 right-2 z-30 flex justify-center pointer-events-none animate-in fade-in slide-in-from-top-1 duration-200">
-              <div
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-md max-w-[95%] text-center border backdrop-blur-md pointer-events-auto flex items-center gap-1.5 ${
-                  feedback.type === 'error'
-                    ? 'bg-red-500/95 text-white border-red-600 animate-shake shadow-red-500/20'
-                    : feedback.type === 'success'
-                    ? 'bg-emerald-600/95 text-white border-emerald-700 shadow-emerald-500/20'
-                    : 'bg-slate-800/90 text-white border-slate-700'
-                }`}
-              >
-                {feedback.type === 'error' && (
-                  <AlertCircle className="w-4 h-4 text-red-200 shrink-0" />
-                )}
-                {feedback.type === 'success' && (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-200 shrink-0" />
-                )}
-                <span>{feedback.message}</span>
-              </div>
+          {/* ── 1B. TARGET ELEMENT PILL (ABOVE OUTER LOOP) ── */}
+          <div className="w-full flex justify-center z-20 shrink-0 mt-1.5 mb-1">
+            <div className="px-3.5 py-1 rounded-full bg-sky-50 border border-sky-200 shadow-xs font-mono text-xs select-none flex items-center gap-1.5 whitespace-nowrap">
+              <span className="text-slate-500 font-semibold">Target:</span>
+              <span className="font-black text-sky-800">
+                {currentElementId === 'Na' ? 'Na (Sodium)' : 'S (Sulfur)'}
+              </span>
             </div>
-          )}
+          </div>
 
           {/* ── 2. UPPER / MAIN AREA: NESTED CIRCULAR ORBITS CANVAS ── */}
           <div className="w-full flex-1 min-h-0 relative overflow-hidden bg-white rounded-2xl border border-slate-100 flex flex-col items-center justify-center p-0.5">
@@ -1138,24 +1096,14 @@ export default function AufbauSodiumLevel1GamePage({
               </div>
             </div>
 
-            {/* ROW 2: Electron Action Controls (+ Add Electron, Remove, Reset) */}
-            <div className="flex items-center justify-between w-full max-w-[430px] mx-auto px-1 gap-2">
-              {/* Reset button */}
-              <button
-                type="button"
-                onClick={handleReset}
-                className="h-11 sm:h-12 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-all cursor-pointer active:scale-95 shadow-xs"
-                title="Reset all electron assignments"
-              >
-                <RotateCcw className="w-4 h-4 text-slate-500" />
-              </button>
-
+            {/* ROW 2: Electron Action Controls (Equal Size Remove & + Add Electron) */}
+            <div className="grid grid-cols-2 w-full max-w-[430px] mx-auto px-1 gap-2">
               {/* Remove Electron Button */}
               <button
                 type="button"
                 disabled={submissionStatus === 'correct' || (occupancy[selectedSubshellId] || 0) <= 0}
                 onClick={() => handleRemoveElectron()}
-                className={`h-11 sm:h-12 px-4 rounded-xl font-mono font-bold text-xs uppercase tracking-wider border flex items-center gap-1.5 transition-all shadow-xs ${
+                className={`w-full h-11 sm:h-12 px-3 rounded-xl font-mono font-bold text-xs sm:text-sm uppercase tracking-wider border flex items-center justify-center gap-1.5 transition-all shadow-xs ${
                   submissionStatus !== 'correct' && (occupancy[selectedSubshellId] || 0) > 0
                     ? 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200 cursor-pointer active:scale-95'
                     : 'bg-slate-50 text-slate-300 border-slate-200 cursor-not-allowed'
@@ -1171,7 +1119,7 @@ export default function AufbauSodiumLevel1GamePage({
                 type="button"
                 disabled={submissionStatus === 'correct'}
                 onClick={() => handleAddElectron()}
-                className={`flex-1 h-11 sm:h-12 px-4 rounded-xl font-mono font-black text-xs sm:text-sm uppercase tracking-wider border flex items-center justify-center gap-2 transition-all shadow-md active:scale-95 ${
+                className={`w-full h-11 sm:h-12 px-3 rounded-xl font-mono font-black text-xs sm:text-sm uppercase tracking-wider border flex items-center justify-center gap-1.5 transition-all shadow-md active:scale-95 ${
                   submissionStatus === 'correct'
                     ? 'bg-slate-200 text-slate-400 border-slate-300 cursor-not-allowed'
                     : 'bg-blue-600 hover:bg-blue-700 text-white border-blue-600 cursor-pointer shadow-blue-500/20'
@@ -1183,61 +1131,21 @@ export default function AufbauSodiumLevel1GamePage({
               </button>
             </div>
 
-            {/* ROW 3: Submit / Play Again / Next Level Action Buttons */}
+            {/* ROW 3: Submit Configuration Button */}
             <div className="w-full max-w-[430px] mx-auto px-1 pt-0.5 flex flex-col gap-1.5">
-              {submissionStatus === 'idle' && (
-                <button
-                  type="button"
-                  onClick={handleSubmit}
-                  disabled={totalElectrons === 0}
-                  className={`w-full py-2.5 rounded-xl font-extrabold text-xs sm:text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-md active:scale-95 ${
-                    totalElectrons > 0
-                      ? 'bg-[#0284C7] hover:bg-[#0369A1] text-white cursor-pointer shadow-sky-600/30'
-                      : 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
-                  }`}
-                >
-                  <span>SUBMIT CONFIGURATION</span>
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              )}
-
-              {submissionStatus === 'incorrect' && (
-                <button
-                  type="button"
-                  onClick={handlePlayAgain}
-                  className="w-full py-2.5 rounded-xl font-extrabold text-xs sm:text-sm uppercase tracking-wider bg-rose-600 hover:bg-rose-700 text-white transition-all flex items-center justify-center gap-2 shadow-md shadow-rose-600/30 cursor-pointer active:scale-95 animate-pulse"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                  <span>PLAY AGAIN</span>
-                </button>
-              )}
-
-              {submissionStatus === 'correct' && currentElementId === 'Na' && (
-                <button
-                  type="button"
-                  onClick={handleNextElement}
-                  className="w-full py-2.5 rounded-xl font-extrabold text-xs sm:text-sm uppercase tracking-wider bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 cursor-pointer transition-all transform hover:scale-[1.02] active:scale-95 animate-pulse"
-                >
-                  <Sparkles className="w-4 h-4 text-amber-200" />
-                  <span>Next: Sulfur (S, Z=16)</span>
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              )}
-
-              {submissionStatus === 'correct' && currentElementId === 'S' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    window.location.href =
-                      '/challenge/atomic-structure-quantum-mechanics/electronic-configurations?difficulty=medium';
-                  }}
-                  className="w-full py-2.5 rounded-xl font-extrabold text-xs sm:text-sm uppercase tracking-wider bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 cursor-pointer transition-all transform hover:scale-[1.02] active:scale-95 animate-pulse"
-                >
-                  <Sparkles className="w-4 h-4 text-amber-200" />
-                  <span>Next: Level 2 (Exchange Stability)</span>
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={totalElectrons === 0 || submissionStatus === 'correct'}
+                className={`w-full py-2.5 rounded-xl font-extrabold text-xs sm:text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-md active:scale-95 ${
+                  totalElectrons > 0 && submissionStatus !== 'correct'
+                    ? 'bg-[#0284C7] hover:bg-[#0369A1] text-white cursor-pointer shadow-sky-600/30'
+                    : 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
+                }`}
+              >
+                <span>SUBMIT CONFIGURATION</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
             </div>
           </div>
         </div>
@@ -1245,14 +1153,14 @@ export default function AufbauSodiumLevel1GamePage({
 
       {/* ── SCREEN 4: EXPLANATION MODAL (Matching Reference Image 4) ────────── */}
       {showExplanationModal && (
-        <div className="absolute inset-0 z-50 bg-white flex flex-col justify-between overflow-hidden animate-in fade-in duration-150">
+        <div className="absolute inset-0 z-[120] bg-white rounded-3xl flex flex-col justify-between overflow-hidden animate-in fade-in duration-150">
           {/* Header Bar */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-white/95 backdrop-blur-md shrink-0">
             <div>
-              <h2 className="text-sm sm:text-base font-extrabold text-slate-800 leading-snug">
+              <h2 className="text-base sm:text-lg font-extrabold text-slate-800 leading-snug">
                 Aufbau Principle &amp; Shell Filling (Sodium &amp; Sulfur)
               </h2>
-              <p className="text-[11px] text-slate-500 font-mono">
+              <p className="text-xs text-slate-500 font-mono">
                 Level 1: Ground-State Electronic Configurations
               </p>
             </div>
@@ -1267,7 +1175,7 @@ export default function AufbauSodiumLevel1GamePage({
           </div>
 
           {/* Scrollable Pedagogical Sections */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed font-sans">
+          <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 text-sm sm:text-base text-slate-700 leading-relaxed font-sans">
             {/* Section 1: The Aufbau Principle */}
             <section className="space-y-1.5">
               <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
@@ -1413,6 +1321,117 @@ export default function AufbauSodiumLevel1GamePage({
             >
               RESUME CHALLENGE
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── VICTORY MODAL (Replay + Next Level / Restart) ─────────────────── */}
+      {gameStarted && !showExplanationModal && submissionStatus === 'correct' && (
+        <div className="pointer-events-auto bg-slate-900/60 backdrop-blur-xs fixed inset-0 flex items-center justify-center p-4 z-[110] animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-2xl p-4 text-center max-w-xs w-full shadow-2xl border border-emerald-300">
+            <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-2 shadow-inner">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+
+            <span className="text-[10px] font-mono font-bold text-emerald-700 uppercase tracking-widest px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200">
+              STAGE {currentElementId === 'Na' ? 1 : 2} COMPLETE
+            </span>
+
+            <h3 className="text-sm font-black text-slate-800 mt-1.5 mb-1">
+              Configuration Matched!
+            </h3>
+
+            <p className="text-[11px] text-slate-600 mb-2.5 leading-snug font-medium">
+              {currentElement.successMessage}
+            </p>
+
+            <div className="w-full p-2 rounded-xl bg-slate-50 border border-slate-200 text-left font-mono text-[10px] mb-3 space-y-0.5">
+              <div className="flex justify-between">
+                <span className="text-slate-500">Element:</span>
+                <span className="font-bold text-emerald-600">
+                  {currentElement.name} ({currentElement.symbol}, Z={currentElement.z})
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Electrons:</span>
+                <span className="font-bold text-sky-700">
+                  {totalElectrons} / {currentElement.z} e⁻
+                </span>
+              </div>
+            </div>
+
+            <div className="flex gap-2 w-full">
+              <button
+                type="button"
+                onClick={handlePlayAgain}
+                className="flex-1 py-2 px-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-extrabold text-xs transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-95"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Replay</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (currentElementId === 'Na') {
+                    handleNextElement();
+                  } else {
+                    setCurrentElementId('Na');
+                    handlePlayAgain();
+                  }
+                }}
+                className="flex-1 py-2 px-3 rounded-xl font-extrabold text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/20 transition-all cursor-pointer active:scale-95 flex items-center justify-center"
+              >
+                {currentElementId === 'Na' ? 'Next Level' : 'Restart'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── FAILURE MODAL (Retry + Explanation) ───────────────────────────── */}
+      {gameStarted && !showExplanationModal && submissionStatus === 'incorrect' && (
+        <div className="pointer-events-auto bg-slate-900/60 backdrop-blur-xs fixed inset-0 flex items-center justify-center p-4 z-[110] animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-2xl p-4 text-center max-w-xs w-full shadow-2xl border border-rose-300">
+            <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-2 shadow-inner">
+              <XCircle className="w-5 h-5" />
+            </div>
+
+            <span className="text-[10px] font-mono font-bold text-rose-700 uppercase tracking-widest px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200">
+              CHECK CONFIGURATION
+            </span>
+
+            <h3 className="text-sm font-black text-slate-800 mt-1.5 mb-1">
+              Incorrect Configuration!
+            </h3>
+
+            <p className="text-[11px] text-slate-600 mb-3 leading-snug font-medium">
+              The electron count in one or more subshells does not match{' '}
+              <strong>
+                {currentElement.name} ({currentElement.symbol}, Z={currentElement.z})
+              </strong>
+              .
+            </p>
+
+            <div className="flex gap-2 w-full">
+              <button
+                type="button"
+                onClick={() => setSubmissionStatus('idle')}
+                className="flex-1 py-2 px-3 rounded-xl font-extrabold text-xs uppercase tracking-wider bg-rose-600 hover:bg-rose-700 text-white shadow-md shadow-rose-600/20 transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-95"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Retry</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowExplanationModal(true)}
+                className="flex-1 py-2 px-3 rounded-xl border border-sky-300 text-sky-700 font-extrabold text-xs hover:bg-sky-50 transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-95"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>Explanation</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

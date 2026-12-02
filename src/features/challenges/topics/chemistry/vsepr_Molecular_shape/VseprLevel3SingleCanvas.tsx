@@ -924,65 +924,84 @@ export default function VseprLevel3SingleCanvas({
 
       {/* ── EXPLANATION MODAL (INSIDE SINGLE CANVAS) ─────────────────────────── */}
       {showExplanationModal && (
-        <div className="absolute inset-0 z-50 bg-white flex flex-col overflow-hidden text-slate-800 animate-in fade-in duration-200 select-text">
+        <div className="absolute inset-0 z-50 bg-white flex flex-col overflow-hidden text-black animate-in fade-in duration-200 select-text rounded-3xl sm:rounded-[32px]">
           {/* Header Bar */}
-          <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-200 bg-white shrink-0">
+          <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-neutral-300 bg-white shrink-0">
             <div className="flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-purple-600" />
-              <h2 className="text-sm font-bold text-slate-900 tracking-tight">
-                VSEPR Theory &amp; Bond Angles Guide
+              <BookOpen className="w-4 h-4 text-black" />
+              <h2 className="text-base sm:text-lg font-bold text-black tracking-tight">
+                VSEPR Theory &amp; Bond Angle Ordering Guide
               </h2>
             </div>
             <button
               type="button"
               onClick={() => setShowExplanationModal(false)}
-              className="p-1 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition-all cursor-pointer"
+              className="p-1.5 rounded-lg hover:bg-neutral-100 text-neutral-700 hover:text-black transition-all cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Content Body */}
-          <div className="flex-1 overflow-y-auto p-3 space-y-2.5 text-xs">
-            <div className="bg-purple-50 p-2.5 rounded-xl border border-purple-200 text-purple-900">
-              <span className="font-bold">Core Principle:</span> Valence electron pairs (bonding pairs and lone pairs) repel each other and arrange themselves as far apart as possible to minimize repulsive forces.
+          {/* Content Body (Clean Textbook Style — No Boxes/Colors, Larger Font) */}
+          <div className="flex-1 overflow-y-auto px-5 sm:px-8 py-5 space-y-5 text-black text-sm sm:text-base leading-relaxed max-w-3xl mx-auto w-full">
+            <div className="space-y-2">
+              <h3 className="text-base sm:text-lg font-bold text-black">
+                1. The 2-Step Rule to Compare Bond Angles (JEE Shortcut)
+              </h3>
+              <ul className="list-disc pl-5 sm:pl-6 space-y-1.5 text-black">
+                <li>
+                  <strong>Step 1 — Check Hybridization (s-character):</strong> Higher s-character gives a wider bond angle: <strong>sp (180°) &gt; sp² (120°) &gt; sp³ (109.5°)</strong>.
+                </li>
+                <li>
+                  <strong>Step 2 — Compare Lone Pairs (same hybridization):</strong> Because <strong>LP–LP &gt; LP–BP &gt; BP–BP</strong>, each lone pair pushes bonds closer together and shrinks the bond angle by ~2.5°.
+                </li>
+              </ul>
             </div>
 
             <div className="space-y-2">
-              {LEVEL3_5_MOLECULES.map((mol) => (
-                <div
-                  key={mol.id}
-                  className="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-slate-50 transition-all"
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="font-black text-slate-900 font-mono text-sm">
-                      {mol.formula} ({mol.name})
-                    </span>
-                    <span className="font-extrabold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200 text-[11px]">
-                      {mol.bondAngle}°
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-slate-600 flex items-center gap-2 mb-1">
-                    <span className="font-semibold text-slate-700">Geometry:</span> {mol.geometry}
-                    <span>•</span>
-                    <span className="font-semibold text-slate-700">Lone Pairs:</span> {mol.numLonePairs}
-                  </div>
-                  <p className="text-[10.5px] text-slate-500 leading-relaxed">
+              <h3 className="text-base sm:text-lg font-bold text-black">
+                2. Decreasing Bond Angle Order
+              </h3>
+              <p className="font-mono font-bold text-sm sm:text-base text-black">
+                CO₂ (180°) &gt; BF₃ (120°) &gt; CH₄ (109.5°) &gt; NH₃ (107°) &gt; H₂O (104.5°)
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-base sm:text-lg font-bold text-black">
+                3. Molecule-by-Molecule Breakdown
+              </h3>
+              <ul className="list-disc pl-5 sm:pl-6 space-y-2 text-black">
+                {LEVEL3_5_MOLECULES.map((mol) => (
+                  <li key={mol.id}>
+                    <strong>
+                      {mol.formula} ({mol.name}) — {mol.bondAngle}°
+                    </strong>{" "}
+                    ({mol.geometry}, {mol.numLonePairs} Lone Pair{mol.numLonePairs === 1 ? "" : "s"}):{" "}
                     {mol.explanation}
-                  </p>
-                </div>
-              ))}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="space-y-1.5">
+              <h3 className="text-base sm:text-lg font-bold text-black">
+                4. How to Play
+              </h3>
+              <p className="text-black">
+                Inspect each 3D molecule&apos;s geometry and lone pairs, then arrange the molecules from <strong>largest bond angle to smallest bond angle</strong>.
+              </p>
             </div>
           </div>
 
           {/* Footer Close Button */}
-          <div className="p-2.5 border-t border-slate-200 bg-slate-50 shrink-0 text-center">
+          <div className="p-3.5 border-t border-neutral-300 bg-white shrink-0 flex items-center justify-center">
             <button
               type="button"
               onClick={() => setShowExplanationModal(false)}
-              className="px-6 py-1.5 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer"
+              className="px-8 py-2.5 rounded-full font-black text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer transform hover:scale-105 active:scale-95"
             >
-              Close Guide
+              RESUME CHALLENGE
             </button>
           </div>
         </div>

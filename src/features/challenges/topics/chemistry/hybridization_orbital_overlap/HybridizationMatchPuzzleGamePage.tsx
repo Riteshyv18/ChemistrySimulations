@@ -161,6 +161,60 @@ const ATOM_THEMES: Record<string, AtomTheme> = {
   F:  { color: '#06b6d4', emissive: '#0e7490', highlight: '#cffafe', emissiveHighlight: '#22d3ee' },
 };
 
+// True 3D depth-tested atom label sprite positioned on the camera-facing surface
+const AtomLabelSprite = ({ symbol, radius }: { symbol: string; radius: number }) => {
+  const spriteRef = useRef<THREE.Sprite>(null);
+  const worldPos = useMemo(() => new THREE.Vector3(), []);
+  const dirVec = useMemo(() => new THREE.Vector3(), []);
+
+  const texture = useMemo(() => {
+    if (typeof document === 'undefined') return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.clearRect(0, 0, 128, 128);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 72px Inter, system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,0.85)';
+    ctx.shadowBlur = 8;
+    ctx.fillText(symbol, 64, 66);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+  }, [symbol]);
+
+  useFrame(({ camera }) => {
+    const sprite = spriteRef.current;
+    const parent = sprite?.parent;
+    if (!sprite || !parent) return;
+    parent.getWorldPosition(worldPos);
+    dirVec.copy(camera.position).sub(worldPos).normalize();
+    worldPos.addScaledVector(dirVec, radius + 0.05);
+    parent.worldToLocal(worldPos);
+    sprite.position.copy(worldPos);
+  });
+
+  if (!texture) return null;
+  const scale = Math.max(0.36, radius * 0.85);
+
+  return (
+    <sprite ref={spriteRef} scale={[scale, scale, 1]}>
+      <spriteMaterial
+        map={texture}
+        transparent
+        toneMapped={false}
+        depthTest={true}
+        depthWrite={false}
+      />
+    </sprite>
+  );
+};
+
 // Atom3D matching Topic 2 Level 2 CarbonAtom3D & HydrogenAtom3D
 const Atom3D = ({
   symbol,
@@ -206,14 +260,8 @@ const Atom3D = ({
         />
       </Sphere>
 
-      {/* Level 2 crisp white label */}
-      {showLabels && (
-        <Html center distanceFactor={5.8} style={{ pointerEvents: 'none' }}>
-          <div className="text-white font-black text-xs select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] font-sans pointer-events-none tracking-wide text-center leading-none">
-            {symbol}
-          </div>
-        </Html>
-      )}
+      {/* True 3D depth-tested atom symbol */}
+      {showLabels && <AtomLabelSprite symbol={symbol} radius={radius} />}
     </group>
   );
 };
@@ -533,8 +581,8 @@ export default function HybridizationMatchPuzzleGamePage({
     6: null,
   });
 
-  // Step 1 completion / Box Unlocking flag
-  const [boxesUnlocked, setBoxesUnlocked] = useState<boolean>(false);
+  // Step 1 skipped: boxes unlocked by default
+  const [boxesUnlocked, setBoxesUnlocked] = useState<boolean>(true);
   // Collapsed state for Step 1 when boxes are unlocked
   const [step1Collapsed, setStep1Collapsed] = useState<boolean>(false);
 
@@ -577,8 +625,8 @@ export default function HybridizationMatchPuzzleGamePage({
     setMatchedMolecules({});
     setIncorrectMatches({});
     setClueAnswers({});
-    setBoxesUnlocked(false);
-    setActiveStep(1);
+    setBoxesUnlocked(true);
+    setActiveStep(2);
     setStep1Collapsed(false);
     setShowSuccessModal(false);
     setFeedback(null);
@@ -687,10 +735,7 @@ export default function HybridizationMatchPuzzleGamePage({
       setMatchedMolecules(updatedMatches);
       setActiveStep(3);
 
-      setFeedback({
-        type: 'correct',
-        message: `✓ Correct! ${targetMolecule.formula} → ${targetMolecule.hybridization} hybridization`,
-      });
+      setFeedback(null);
 
       // Automatically select the next unmatched molecule
       const nextUnmatched = MOLECULES.find((m) => !updatedMatches[m.id] && !incorrectMatches[m.id]);
@@ -729,14 +774,14 @@ export default function HybridizationMatchPuzzleGamePage({
   // Full Game Reset
   const handleResetGame = () => {
     setClueAnswers({ 2: null, 3: null, 4: null, 5: null, 6: null });
-    setBoxesUnlocked(false);
+    setBoxesUnlocked(true);
     setStep1Collapsed(false);
     setMatchedMolecules({});
     setIncorrectMatches({});
     setActiveMoleculeId('BeCl2');
     setFeedback(null);
     setShowSuccessModal(false);
-    setActiveStep(1);
+    setActiveStep(2);
   };
 
   // Touch Drag-and-Drop state for Mobile
@@ -813,10 +858,10 @@ export default function HybridizationMatchPuzzleGamePage({
             <button
               type="button"
               onClick={() => (onExit ? onExit() : exitSimulation())}
-              className="flex items-center gap-1.5 h-7 px-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-[10px] sm:text-xs shadow-sm transition-all cursor-pointer active:scale-95"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-mono font-bold text-xs uppercase tracking-wider hover:bg-slate-800 transition active:scale-95 shadow-md cursor-pointer"
               title="Exit Simulation (Back to App)"
             >
-              <ArrowLeft className="w-3 h-3 text-blue-600 shrink-0" />
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               <span>EXIT</span>
             </button>
           </div>
@@ -829,17 +874,17 @@ export default function HybridizationMatchPuzzleGamePage({
               </div>
 
               <h1 className="text-xl sm:text-2xl md:text-4xl font-extrabold text-[#1E293B] tracking-tight leading-tight drop-shadow-sm">
-                <span className="text-[#2563EB]">MISSION:</span> Match Hybridization Boxes &amp; 3D Molecular Geometries
+                <span className="text-[#2563EB]">MISSION:</span> Inspect each 3D molecule and match it to its correct hybridization!
               </h1>
 
               <div className="pt-1.5 sm:pt-2">
                 <button
                   type="button"
                   onClick={() => setIntroStep('instructions')}
-                  className="px-6 sm:px-8 py-1.5 sm:py-2 bg-gradient-to-r from-teal-800 to-cyan-900 hover:from-teal-700 hover:to-cyan-800 text-teal-200 hover:text-white font-extrabold text-[11px] sm:text-xs uppercase tracking-wider rounded-full shadow-lg border border-teal-400/50 flex items-center gap-1.5 mx-auto cursor-pointer transition-all transform hover:scale-105 active:scale-95"
+                  className="px-6 sm:px-8 py-2 rounded-full font-extrabold text-xs sm:text-sm uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-lg shadow-sky-600/30 flex items-center gap-2 mx-auto cursor-pointer transition-all transform hover:scale-105 active:scale-95"
                 >
                   <span>NEXT</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-teal-300" />
+                  <ChevronRight className="w-4 h-4 text-sky-200" />
                 </button>
               </div>
             </div>
@@ -847,7 +892,7 @@ export default function HybridizationMatchPuzzleGamePage({
 
           {/* STEP 2: INSTRUCTIONS SCREEN (WITH IMAGES, NO SUBTITLE TEXT, FULLY VISIBLE AT HEIGHT 376) */}
           {introStep === 'instructions' && (
-            <div className="max-w-3xl mx-auto my-auto flex flex-col justify-between z-10 px-2 sm:px-3 py-0.5 animate-in fade-in duration-200 w-full flex-1">
+            <div className="max-w-xl mx-auto my-auto flex flex-col justify-between z-10 px-2 sm:px-3 py-0.5 animate-in fade-in duration-200 w-full flex-1">
               {/* Header Title */}
               <div className="text-center pt-0.5 pb-1 sm:pb-1.5">
                 <h2 className="text-[#1E293B] text-xs sm:text-sm md:text-base font-black tracking-wide uppercase">
@@ -857,7 +902,7 @@ export default function HybridizationMatchPuzzleGamePage({
 
               {/* Horizontal Instruction Cards Grid - side-by-side in landscape */}
               <div className="grid grid-cols-1 sm:grid-cols-2 landscape:grid-cols-2 gap-2 sm:gap-3.5 w-full mx-auto my-auto items-stretch">
-                {/* 1. Unlock boxes */}
+                {/* 1. Inspect 3D Molecule */}
                 <div className="bg-white rounded-xl sm:rounded-2xl p-2 sm:p-2.5 shadow-md border border-slate-200 flex flex-col justify-between transition-all hover:shadow-lg">
                   <div>
                     <div className="flex items-center gap-2">
@@ -865,25 +910,41 @@ export default function HybridizationMatchPuzzleGamePage({
                         1
                       </div>
                       <h3 className="font-extrabold text-xs sm:text-sm text-slate-800 leading-tight">
-                        Unlock Boxes
+                        Inspect 3D Molecule
                       </h3>
                     </div>
                     <div className="mt-1">
                       <span className="inline-block px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800 font-bold text-[9px] sm:text-[10px] tracking-wide">
-                        Hybridization Types
+                        3D Geometry
                       </span>
                     </div>
                     <p className="text-slate-600 font-medium text-[10px] sm:text-[11px] leading-tight mt-0.5 sm:mt-1">
-                      Select the correct hybridization to unlock the hybridization boxes.
+                      Select any molecule to rotate and inspect its 3D bond geometry.
                     </p>
                   </div>
 
-                  <div className="w-full h-18 sm:h-22 md:h-24 rounded-lg overflow-hidden bg-slate-950 border border-slate-800 shadow-inner flex items-center justify-center p-1 mt-1 sm:mt-1.5">
-                    <img
-                      src="/images/hybridization/l3_step1_unlock_boxes.svg"
-                      alt="Step 1: Unlock boxes"
-                      className="w-full h-full object-contain"
-                    />
+                  <div className="w-full h-18 sm:h-22 md:h-24 rounded-lg overflow-hidden bg-slate-50 border border-slate-200 shadow-inner flex items-center justify-center p-1 mt-1 sm:mt-1.5">
+                    <svg viewBox="0 0 200 90" className="w-full h-full">
+                      <defs>
+                        <radialGradient id="clGrad" cx="35%" cy="30%" r="70%">
+                          <stop offset="0%" stopColor="#34d399" />
+                          <stop offset="55%" stopColor="#10b981" />
+                          <stop offset="100%" stopColor="#047857" />
+                        </radialGradient>
+                        <radialGradient id="beGrad" cx="35%" cy="30%" r="70%">
+                          <stop offset="0%" stopColor="#60a5fa" />
+                          <stop offset="55%" stopColor="#2563eb" />
+                          <stop offset="100%" stopColor="#1e3a8a" />
+                        </radialGradient>
+                      </defs>
+                      <line x1="48" y1="45" x2="152" y2="45" stroke="#334155" strokeWidth="6" strokeLinecap="round" />
+                      <circle cx="44" cy="45" r="19" fill="url(#clGrad)" />
+                      <text x="44" y="49" textAnchor="middle" fill="#ffffff" fontSize="12" fontWeight="900" fontFamily="sans-serif">Cl</text>
+                      <circle cx="100" cy="45" r="22" fill="url(#beGrad)" />
+                      <text x="100" y="49" textAnchor="middle" fill="#ffffff" fontSize="13" fontWeight="900" fontFamily="sans-serif">Be</text>
+                      <circle cx="156" cy="45" r="19" fill="url(#clGrad)" />
+                      <text x="156" y="49" textAnchor="middle" fill="#ffffff" fontSize="12" fontWeight="900" fontFamily="sans-serif">Cl</text>
+                    </svg>
                   </div>
                 </div>
 
@@ -900,11 +961,11 @@ export default function HybridizationMatchPuzzleGamePage({
                     </div>
                     <div className="mt-1">
                       <span className="inline-block px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800 font-bold text-[9px] sm:text-[10px] tracking-wide">
-                        Drop in Box
+                        Tap in Box
                       </span>
                     </div>
                     <p className="text-slate-600 font-medium text-[10px] sm:text-[11px] leading-tight mt-0.5 sm:mt-1">
-                      Tap or drag each molecule to drop it into its matching hybridization box.
+                      Tap each molecule and place it into its matching hybridization box.
                     </p>
                   </div>
 
@@ -941,12 +1002,7 @@ export default function HybridizationMatchPuzzleGamePage({
             </div>
           )}
 
-          {/* Bottom Footer Note (Only on mission step) */}
-          {introStep === 'mission' && (
-            <div className="w-full text-center text-[9.5px] sm:text-xs text-[#64748B] font-mono z-10 shrink-0">
-              Click NEXT to view challenge instructions
-            </div>
-          )}
+          <div className="h-2 shrink-0" />
         </div>
       )}
 
@@ -966,10 +1022,10 @@ export default function HybridizationMatchPuzzleGamePage({
         <button
           type="button"
           onClick={() => (onExit ? onExit() : exitSimulation())}
-          className="flex items-center gap-1.5 h-8 px-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs shadow-sm transition-all cursor-pointer active:scale-95 shrink-0"
+          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-mono font-bold text-xs uppercase tracking-wider hover:bg-slate-800 transition active:scale-95 shadow-md cursor-pointer shrink-0"
           title="Exit Simulation (Back to App)"
         >
-          <ArrowLeft className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+          <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
           <span>EXIT</span>
         </button>
 
@@ -996,11 +1052,11 @@ export default function HybridizationMatchPuzzleGamePage({
         <button
           type="button"
           onClick={() => setShowExplanationModal(true)}
-          className="h-8 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 flex items-center gap-1.5 text-purple-700 text-xs font-bold transition-all shadow-sm cursor-pointer active:scale-95 shrink-0"
+          className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-sky-600 hover:bg-sky-500 text-white font-mono font-bold text-xs uppercase tracking-wider transition active:scale-95 shadow-md shadow-sky-600/25 cursor-pointer shrink-0"
           title="View Theory & Explanation"
         >
-          <BookOpen className="w-3.5 h-3.5 text-purple-600" />
-          <span>Explanation</span>
+          <BookOpen className="w-3.5 h-3.5" />
+          <span>EXPLANATION</span>
         </button>
       </div>
 
@@ -1095,19 +1151,15 @@ export default function HybridizationMatchPuzzleGamePage({
         /* ── PHASE 2: STEP 2 & 3: MAIN 3-PANEL GAMEPLAY AREA (NO BANNER, 100% HEIGHT) ── */
         <div
           ref={mainGameplayRef}
-          className="flex-1 w-full flex flex-col sm:flex-row gap-2 sm:gap-2.5 items-stretch min-h-0 animate-in fade-in duration-300"
+          className="flex-1 w-full flex flex-col sm:flex-row gap-2 sm:gap-3 sm:divide-x sm:divide-slate-200/80 items-stretch min-h-0 animate-in fade-in duration-300"
         >
           {/* ── PANEL 1 (LEFT): (2) MOLECULES (35% Width) ────────────────────── */}
-          <section className="w-full sm:w-[35%] bg-white border border-slate-200 rounded-2xl p-2 sm:p-2.5 flex flex-col justify-between shadow-sm min-h-0 flex-1">
+          <section className="w-full sm:w-[35%] flex flex-col justify-between min-h-0 flex-1">
             <div className="flex flex-col flex-1 min-h-0 justify-between">
-              <div className="flex items-center gap-1.5 mb-1 pb-1 border-b border-slate-100 shrink-0">
-                <div className="w-4 h-4 rounded-full bg-blue-50 border border-blue-200 text-blue-700 font-extrabold text-[10px] flex items-center justify-center shrink-0">
-                  2
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-xs font-extrabold text-[#1E293B] leading-tight">Molecules</h3>
-                  <p className="text-[9.5px] text-[#64748B] font-medium truncate">Select a molecule to view 3D structure and drop into box.</p>
-                </div>
+              <div className="mb-1.5 pb-1 border-b border-slate-100 shrink-0">
+                <h3 className="text-sm sm:text-base font-extrabold text-[#1E293B] leading-tight">
+                  Molecules
+                </h3>
               </div>
 
               {/* 5 Molecule Cards Grid */}
@@ -1170,16 +1222,12 @@ export default function HybridizationMatchPuzzleGamePage({
           </section>
 
           {/* ── PANEL 2 (MIDDLE): (3) HYBRIDIZATION BOXES (35% Width) ────────── */}
-          <section className="w-full sm:w-[35%] bg-white border border-slate-200 rounded-2xl p-2 sm:p-2.5 flex flex-col justify-between shadow-sm min-h-0 flex-1">
+          <section className="w-full sm:w-[35%] sm:pl-3 flex flex-col justify-between min-h-0 flex-1">
             <div className="flex flex-col flex-1 min-h-0 justify-between">
-              <div className="flex items-center gap-1.5 mb-1 pb-1 border-b border-slate-100 shrink-0">
-                <div className="w-4 h-4 rounded-full bg-blue-50 border border-blue-200 text-blue-700 font-extrabold text-[10px] flex items-center justify-center shrink-0">
-                  3
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-xs font-extrabold text-[#1E293B] leading-tight">Hybridization Boxes</h3>
-                  <p className="text-[9.5px] text-[#64748B] font-medium truncate">Drag or tap molecule to the correct box.</p>
-                </div>
+              <div className="mb-1.5 pb-1 border-b border-slate-100 shrink-0">
+                <h3 className="text-sm sm:text-base font-extrabold text-[#1E293B] leading-tight">
+                  Hybridization Boxes
+                </h3>
               </div>
 
               {/* 5 Target Box Cards Grid */}
@@ -1211,9 +1259,9 @@ export default function HybridizationMatchPuzzleGamePage({
                             : 'bg-slate-50 border-blue-200 bg-blue-50/30 hover:border-blue-400 hover:scale-[1.01] cursor-pointer'
                       }`}
                     >
-                      <div className="text-center shrink-0">
-                        <div className="text-xs sm:text-sm font-extrabold text-[#1E293B] leading-none">{boxKey}</div>
-                        <div className={`text-[9px] sm:text-[10px] font-mono font-bold mt-0.5 ${
+                      <div className="flex items-center justify-center gap-1.5 shrink-0">
+                        <span className="text-xs sm:text-sm font-extrabold text-[#1E293B] leading-none">{boxKey}</span>
+                        <span className={`text-[10px] sm:text-[11px] font-mono font-bold leading-none ${
                           matchedMol
                             ? 'text-emerald-700'
                             : incorrectMol
@@ -1221,11 +1269,11 @@ export default function HybridizationMatchPuzzleGamePage({
                               : 'text-blue-700'
                         }`}>
                           {info.hybridization}
-                        </div>
+                        </span>
                       </div>
 
                       {/* Drop Zone Box */}
-                      <div className={`w-full mt-0.5 flex-1 min-h-[24px] rounded-lg border-2 border-dashed flex flex-col items-center justify-center transition-all p-0.5 ${
+                      <div className={`w-full mt-1 flex-1 min-h-0 rounded-lg border-2 border-dashed flex flex-col items-center justify-center transition-all p-1 overflow-hidden ${
                         matchedMol
                           ? 'border-emerald-300 bg-white text-emerald-800 font-extrabold text-xs'
                           : incorrectMol
@@ -1234,26 +1282,26 @@ export default function HybridizationMatchPuzzleGamePage({
                       }`}>
                         {matchedMol ? (
                           <div className="flex flex-col items-center gap-0.5">
-                            <span className="text-[9.5px] font-extrabold text-emerald-800">{matchedMol.formula}</span>
-                            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 text-white text-[7.5px] flex items-center justify-center font-extrabold">✓</span>
+                            <span className="text-xs font-extrabold text-emerald-800">{matchedMol.formula}</span>
+                            <span className="w-3.5 h-3.5 rounded-full bg-emerald-500 text-white text-[9px] flex items-center justify-center font-extrabold">✓</span>
                           </div>
                         ) : incorrectMol ? (
-                          <div className="flex flex-col items-center gap-0.5 w-full text-center">
+                          <div className="flex flex-col items-center justify-center gap-0.5 w-full text-center">
                             <div className="flex items-center justify-center gap-1">
-                              <span className="text-[9.5px] font-extrabold text-red-700 leading-tight">{incorrectMol.formula}</span>
-                              <span className="w-2.5 h-2.5 rounded-full bg-red-500 text-white text-[7.5px] flex items-center justify-center font-extrabold shrink-0">✕</span>
+                              <span className="text-[11px] font-extrabold text-red-700 leading-none">{incorrectMol.formula}</span>
+                              <span className="w-3 h-3 rounded-full bg-red-500 text-white text-[8px] flex items-center justify-center font-extrabold shrink-0">✕</span>
                             </div>
-                            <span className="text-[7.5px] font-bold text-red-600 leading-none">Incorrect Match</span>
+                            <span className="text-[10px] font-extrabold text-red-600 leading-tight">Incorrect Match</span>
                             <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 handleRevert(incorrectMol.id);
                               }}
-                              className="mt-0.5 px-1.5 py-0.5 rounded bg-red-100 hover:bg-red-200 text-red-700 border border-red-300 text-[8px] font-bold flex items-center gap-0.5 cursor-pointer transition-all active:scale-95 shadow-xs leading-none"
+                              className="px-2 py-0.5 rounded bg-red-100 hover:bg-red-200 text-red-700 border border-red-300 text-[10px] font-extrabold flex items-center gap-1 cursor-pointer transition-all active:scale-95 shadow-xs leading-tight"
                               title="Revert molecule"
                             >
-                              <RotateCcw className="w-2 h-2 shrink-0" />
+                              <RotateCcw className="w-2.5 h-2.5 shrink-0" />
                               <span>Revert</span>
                             </button>
                           </div>
@@ -1269,7 +1317,7 @@ export default function HybridizationMatchPuzzleGamePage({
           </section>
 
           {/* ── PANEL 3 (RIGHT): 3D MOLECULE INSPECTION VIEWER (30% Width) ───── */}
-          <section className="w-full sm:w-[30%] bg-white border border-slate-200 rounded-2xl p-2 sm:p-2.5 flex flex-col justify-between shadow-sm min-h-0 flex-1">
+          <section className="w-full sm:w-[30%] sm:pl-3 flex flex-col justify-between min-h-0 flex-1">
             <div className="shrink-0">
               <div className="flex items-center justify-between mb-1 pb-1 border-b border-slate-100">
                 <div className="min-w-0 flex-1">
@@ -1277,12 +1325,8 @@ export default function HybridizationMatchPuzzleGamePage({
                   <p className="text-[10px] font-bold text-[#64748B] truncate">{activeMolecule.centralAtomName}</p>
                 </div>
 
-                {feedback && (
-                  <div className={`px-1.5 py-0.5 rounded-lg text-[9px] font-bold border transition-all shrink-0 ml-1 ${
-                    feedback.type === 'correct'
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                      : 'bg-rose-50 border-rose-200 text-rose-800'
-                  }`}>
+                {feedback && feedback.type === 'correct' && (
+                  <div className="px-1.5 py-0.5 rounded-lg text-[9px] font-bold border transition-all shrink-0 ml-1 bg-emerald-50 border-emerald-200 text-emerald-800">
                     {feedback.message}
                   </div>
                 )}
@@ -1297,43 +1341,14 @@ export default function HybridizationMatchPuzzleGamePage({
                 <directionalLight position={[-6, -4, 4]} intensity={0.6} color="#818cf8" />
                 <pointLight position={[0, 2, 5]} intensity={0.9} color="#ffffff" />
                 <Sparkles count={24} scale={4} size={2} speed={0.4} color="#38bdf8" />
-                <Molecule3DRenderer code={activeMolecule.id} isHighlighted={true} autoRotate={autoRotate} showLabels={true} />
+                <Molecule3DRenderer
+                  code={activeMolecule.id}
+                  isHighlighted={true}
+                  autoRotate={autoRotate}
+                  showLabels={gameStarted && !showExplanationModal && !showSuccessModal}
+                />
                 <OrbitControls ref={controlsRef} enableZoom={true} />
               </Canvas>
-
-              {/* Bottom Control Buttons */}
-              <div className="absolute bottom-1.5 left-1.5 right-1.5 flex flex-wrap items-center justify-start gap-1 z-10 pointer-events-auto">
-                <button
-                  type="button"
-                  onClick={() => setAutoRotate((prev) => !prev)}
-                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold flex items-center gap-1 border transition-all cursor-pointer ${
-                    autoRotate
-                      ? 'bg-blue-50 border-blue-200 text-blue-700'
-                      : 'bg-white border-slate-200 text-[#1E293B]'
-                  }`}
-                >
-                  <RotateCcw className="w-2.5 h-2.5" />
-                  <span>Rotate</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setZoomLevel((prev) => (prev === 1 ? 1.3 : 1))}
-                  className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white border border-slate-200 text-[#1E293B] hover:bg-slate-50 flex items-center gap-1 cursor-pointer"
-                >
-                  <ZoomIn className="w-2.5 h-2.5" />
-                  <span>Zoom</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleResetCamera}
-                  className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white border border-slate-200 text-[#1E293B] hover:bg-slate-50 flex items-center gap-1 cursor-pointer"
-                >
-                  <RefreshCw className="w-2.5 h-2.5" />
-                  <span>Reset</span>
-                </button>
-              </div>
             </div>
           </section>
         </div>
@@ -1364,246 +1379,109 @@ export default function HybridizationMatchPuzzleGamePage({
             </button>
           </div>
 
-          {/* Scrollable Content Body */}
-          <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-5 sm:py-7 space-y-6 sm:space-y-8 text-black text-xs sm:text-sm leading-relaxed max-w-3xl mx-auto w-full">
-            
-            {/* Section 1: Core Principles */}
-            <div className="space-y-3">
-              <h3 className="text-base sm:text-lg font-bold text-black">
-                1. Principles of Orbital Hybridization
+          {/* Scrollable Content Body (Clean Box-Free Style with Theory & Reference Points) */}
+          <div className="flex-1 overflow-y-auto px-5 sm:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5 text-slate-700 text-xs sm:text-sm leading-relaxed w-full">
+            {/* Section 1: Core Theory */}
+            <div className="space-y-2">
+              <h3 className="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-[11px] shrink-0">
+                  1
+                </span>
+                What is Orbital Hybridization?
               </h3>
-              <p className="text-black leading-relaxed">
-                Hybridization is the mathematical and quantum mechanical mixing of atomic orbitals (such as s, p, and d) of comparable energies in the valence shell of an atom. When bonds form, these mixed orbitals produce an equal number of new, degenerate <strong>hybrid orbitals</strong>. These hybrid orbitals feature concentrated directional electron lobes that maximize spatial separation and orbital overlap with neighboring atoms, thereby minimizing electrostatic electron-pair repulsions according to VSEPR theory.
+              <p className="text-slate-700 leading-relaxed">
+                <strong>Hybridization</strong> is the mixing of atomic orbitals (<em>s</em>, <em>p</em>, <em>d</em>) of comparable energy on a central atom to form new equivalent <strong>hybrid orbitals</strong>. These lobes point as far apart as possible in 3D space to minimize electron-pair repulsion.
               </p>
-              <h4 className="text-xs sm:text-sm font-bold text-black underline underline-offset-4 pt-1">
-                Golden Rule of Orbital Hybridization:
-              </h4>
-              <p className="text-black leading-relaxed font-semibold">
-                Number of Hybrid Orbitals Formed = Number of Pure Atomic Orbitals Mixed.
+              <p className="font-mono font-bold text-sky-700 text-xs sm:text-sm">
+                Golden Rule: Number of Hybrid Orbitals Formed = Number of Atomic Orbitals Mixed
               </p>
-              <ul className="list-disc pl-5 sm:pl-6 space-y-2 text-black leading-relaxed">
+            </div>
+
+            <div className="h-px bg-slate-100 w-full" />
+
+            {/* Section 2: Steric Number Shortcut */}
+            <div className="space-y-2">
+              <h3 className="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-[11px] shrink-0">
+                  2
+                </span>
+                Steric Number (SN) Shortcut
+              </h3>
+              <p className="font-mono font-bold text-indigo-700 text-xs sm:text-sm">
+                SN = (Number of σ-Bonds) + (Number of Lone Pairs on Central Atom)
+              </p>
+              <ul className="list-disc pl-5 space-y-1 text-slate-700">
                 <li>
-                  <strong>sp Hybridization:</strong> 1s + 1p → <strong>2 sp</strong> orbitals (180° apart)
+                  <strong className="text-cyan-700 font-mono">SN = 2 → sp:</strong> 1s + 1p → Linear (<strong>180°</strong>)
                 </li>
                 <li>
-                  <strong>sp² Hybridization:</strong> 1s + 2p → <strong>3 sp²</strong> orbitals (120° apart)
+                  <strong className="text-emerald-700 font-mono">SN = 3 → sp²:</strong> 1s + 2p → Trigonal Planar (<strong>120°</strong>)
                 </li>
                 <li>
-                  <strong>sp³ Hybridization:</strong> 1s + 3p → <strong>4 sp³</strong> orbitals (109.5° apart)
+                  <strong className="text-violet-700 font-mono">SN = 4 → sp³:</strong> 1s + 3p → Tetrahedral (<strong>109.5°</strong>)
                 </li>
                 <li>
-                  <strong>sp³d Hybridization:</strong> 1s + 3p + 1d → <strong>5 sp³d</strong> orbitals (90° and 120° apart)
+                  <strong className="text-amber-700 font-mono">SN = 5 → sp³d:</strong> 1s + 3p + 1d → Trigonal Bipyramidal (<strong>90° / 120°</strong>)
                 </li>
                 <li>
-                  <strong>sp³d² Hybridization:</strong> 1s + 3p + 2d → <strong>6 sp³d²</strong> orbitals (all 90° apart)
+                  <strong className="text-rose-700 font-mono">SN = 6 → sp³d²:</strong> 1s + 3p + 2d → Octahedral (<strong>90°</strong>)
                 </li>
               </ul>
             </div>
 
-            {/* Section 2: Master Quick Reference Table */}
-            <div className="space-y-3">
-              <h3 className="text-base sm:text-lg font-bold text-black">
-                2. Master Quick Reference Table
+            <div className="h-px bg-slate-100 w-full" />
+
+            {/* Section 3: Molecule Reference Points */}
+            <div className="space-y-2">
+              <h3 className="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-[11px] shrink-0">
+                  3
+                </span>
+                Molecule Reference Points
               </h3>
-              <div className="overflow-x-auto pt-1">
-                <table className="w-full text-left text-xs border border-neutral-300 rounded-lg overflow-hidden">
-                  <thead className="bg-neutral-100 text-black font-bold border-b border-neutral-300 text-[11px]">
-                    <tr>
-                      <th className="p-2.5">Molecule</th>
-                      <th className="p-2.5">Central Atom</th>
-                      <th className="p-2.5">Steric No.</th>
-                      <th className="p-2.5">Hybridization</th>
-                      <th className="p-2.5">Geometry</th>
-                      <th className="p-2.5">Bond Angles</th>
-                      <th className="p-2.5">Net Dipole (μ)</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-neutral-200 text-black">
-                    <tr className="hover:bg-neutral-50">
-                      <td className="p-2.5 font-bold font-mono">BeCl₂</td>
-                      <td className="p-2.5">Beryllium (Z=4)</td>
-                      <td className="p-2.5 font-mono">2</td>
-                      <td className="p-2.5 font-bold font-mono">sp</td>
-                      <td className="p-2.5 font-bold">Linear</td>
-                      <td className="p-2.5 font-mono">180°</td>
-                      <td className="p-2.5 font-mono">0 (Non-polar)</td>
-                    </tr>
-                    <tr className="hover:bg-neutral-50">
-                      <td className="p-2.5 font-bold font-mono">BF₃</td>
-                      <td className="p-2.5">Boron (Z=5)</td>
-                      <td className="p-2.5 font-mono">3</td>
-                      <td className="p-2.5 font-bold font-mono">sp²</td>
-                      <td className="p-2.5 font-bold">Trigonal Planar</td>
-                      <td className="p-2.5 font-mono">120°</td>
-                      <td className="p-2.5 font-mono">0 (Non-polar)</td>
-                    </tr>
-                    <tr className="hover:bg-neutral-50">
-                      <td className="p-2.5 font-bold font-mono">CH₄</td>
-                      <td className="p-2.5">Carbon (Z=6)</td>
-                      <td className="p-2.5 font-mono">4</td>
-                      <td className="p-2.5 font-bold font-mono">sp³</td>
-                      <td className="p-2.5 font-bold">Tetrahedral</td>
-                      <td className="p-2.5 font-mono">109.5°</td>
-                      <td className="p-2.5 font-mono">0 (Non-polar)</td>
-                    </tr>
-                    <tr className="hover:bg-neutral-50">
-                      <td className="p-2.5 font-bold font-mono">PCl₅</td>
-                      <td className="p-2.5">Phosphorus (Z=15)</td>
-                      <td className="p-2.5 font-mono">5</td>
-                      <td className="p-2.5 font-bold font-mono">sp³d</td>
-                      <td className="p-2.5 font-bold">Trigonal Bipyramidal</td>
-                      <td className="p-2.5 font-mono">90° (ax) &amp; 120° (eq)</td>
-                      <td className="p-2.5 font-mono">0 (Non-polar)</td>
-                    </tr>
-                    <tr className="hover:bg-neutral-50">
-                      <td className="p-2.5 font-bold font-mono">SF₆</td>
-                      <td className="p-2.5">Sulfur (Z=16)</td>
-                      <td className="p-2.5 font-mono">6</td>
-                      <td className="p-2.5 font-bold font-mono">sp³d²</td>
-                      <td className="p-2.5 font-bold">Octahedral</td>
-                      <td className="p-2.5 font-mono">90° (all adjacent)</td>
-                      <td className="p-2.5 font-mono">0 (Non-polar)</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* Section 3: Detailed Molecule-by-Molecule Theory */}
-            <div className="space-y-3">
-              <h3 className="text-base sm:text-lg font-bold text-black">
-                3. Comprehensive Theory for All 5 Molecules
-              </h3>
-
-              {/* 1. BeCl2 */}
-              <div className="space-y-1.5 pt-1">
-                <h4 className="text-xs sm:text-sm font-bold text-black underline underline-offset-4">
-                  BeCl₂ — Beryllium Dichloride (sp Hybridization, Linear 180°)
-                </h4>
-                <ul className="list-disc pl-5 sm:pl-6 space-y-2 text-black leading-relaxed">
-                  <li>
-                    <strong>Electronic Configuration:</strong> Ground State Be (Z=4): 1s² 2s² (zero unpaired electrons). Excited State: One 2s electron promotes to 2pₓ → 1s² 2s¹ 2pₓ¹.
-                  </li>
-                  <li>
-                    <strong>Orbital Mixing &amp; Geometry:</strong> 1s + 1p orbital combine to yield 2 sp hybrid orbitals. Collinear at 180° along the internuclear axis.
-                  </li>
-                  <li>
-                    <strong>Bonding &amp; Chemical Details:</strong> Each of the two sp hybrid orbitals on Be overlaps axially (head-on) with a half-filled 3p_z orbital from a Chlorine atom, generating two identical, highly directional σ(Be–Cl) bonds. The two bond dipole vectors are equal in magnitude and point in exactly opposite directions (180°), completely canceling each other (μ = 0 D). Two unhybridized 2p orbitals (2p_y, 2p_z) on Beryllium remain empty.
-                  </li>
-                </ul>
-              </div>
-
-              {/* 2. BF3 */}
-              <div className="space-y-1.5 pt-1">
-                <h4 className="text-xs sm:text-sm font-bold text-black underline underline-offset-4">
-                  BF₃ — Boron Trifluoride (sp² Hybridization, Trigonal Planar 120°)
-                </h4>
-                <ul className="list-disc pl-5 sm:pl-6 space-y-2 text-black leading-relaxed">
-                  <li>
-                    <strong>Electronic Configuration:</strong> Ground State B (Z=5): 1s² 2s² 2p¹ (1 unpaired electron). Excited State: 2s electron unpairs and promotes to 2p_y → 1s² 2s¹ 2pₓ¹ 2p_y¹.
-                  </li>
-                  <li>
-                    <strong>Orbital Mixing &amp; Geometry:</strong> One 2s + two 2p (2pₓ, 2p_y) mix to form 3 sp² hybrid orbitals. Planar, directed to vertices of an equilateral triangle at 120°.
-                  </li>
-                  <li>
-                    <strong>Bonding &amp; Chemical Details:</strong> The three sp² hybrid orbitals overlap head-on with singly occupied 2p_z orbitals of 3 Fluorine atoms, forming three strong σ(B–F) bonds. The remaining unhybridized 2p_z orbital lies perpendicular to the triangular plane and stays vacant. Because Boron only possesses 6 valence electrons around it in BF₃, it has an incomplete octet and acts as a quintessential Lewis acid, readily accepting electron pairs from Lewis bases (like NH₃). Symmetrical triangular cancellation gives μ = 0 D.
-                  </li>
-                </ul>
-              </div>
-
-              {/* 3. CH4 */}
-              <div className="space-y-1.5 pt-1">
-                <h4 className="text-xs sm:text-sm font-bold text-black underline underline-offset-4">
-                  CH₄ — Methane (sp³ Hybridization, Tetrahedral 109.5°)
-                </h4>
-                <ul className="list-disc pl-5 sm:pl-6 space-y-2 text-black leading-relaxed">
-                  <li>
-                    <strong>Electronic Configuration:</strong> Ground State C (Z=6): 1s² 2s² 2pₓ¹ 2p_y¹ (2 unpaired electrons). Excited State: 2s electron promotes to 2p_z → 1s² 2s¹ 2pₓ¹ 2p_y¹ 2p_z¹ (tetravalent).
-                  </li>
-                  <li>
-                    <strong>Orbital Mixing &amp; Geometry:</strong> One 2s + three 2p orbitals mix to form 4 equivalent sp³ hybrid orbitals. Point toward vertices of a regular tetrahedron at 109.5° (109°28').
-                  </li>
-                  <li>
-                    <strong>Bonding &amp; Chemical Details:</strong> Each sp³ hybrid orbital on Carbon overlaps axially with the spherical 1s orbital of a Hydrogen atom to form 4 equivalent, exceptionally strong σ(C–H) bonds. Each C–H bond length is identical (108.7 pm) with equal bond dissociation energy (435 kJ/mol). The regular tetrahedral geometry distributes the electron density symmetrically in 3D space, meaning all individual bond dipoles cancel completely (μ = 0 D), rendering methane non-polar and chemically stable.
-                  </li>
-                </ul>
-              </div>
-
-              {/* 4. PCl5 */}
-              <div className="space-y-1.5 pt-1">
-                <h4 className="text-xs sm:text-sm font-bold text-black underline underline-offset-4">
-                  PCl₅ — Phosphorus Pentachloride (sp³d Hybridization, Trigonal Bipyramidal 90° &amp; 120°)
-                </h4>
-                <ul className="list-disc pl-5 sm:pl-6 space-y-2 text-black leading-relaxed">
-                  <li>
-                    <strong>Electronic Configuration &amp; Expanded Octet:</strong> Ground State P (Z=15): [Ne] 3s² 3pₓ¹ 3p_y¹ 3p_z¹. Excited State: 3s electron promotes to vacant 3d_z² orbital → [Ne] 3s¹ 3p³ 3d_z²¹ (5 unpaired electrons).
-                  </li>
-                  <li>
-                    <strong>Orbital Mixing &amp; Geometry:</strong> 1s + 3p + 1d (d_z²) combine into 5 sp³d hybrid orbitals. Trigonal Bipyramid with 3 equatorial bonds (120°) and 2 axial bonds (90° to equatorial, 180° to each other).
-                  </li>
-                  <li>
-                    <strong>Axial vs Equatorial Bond Asymmetry:</strong> In PCl₅, the 5 bonds are not equivalent! The two axial P–Cl bonds experience greater repulsion (repelled by 3 equatorial electron pairs at 90°) than the equatorial bonds (repelled by only 2 axial pairs at 90°). Consequently, the axial bonds are longer (214 pm) and weaker than the equatorial bonds (202 pm). This explains why PCl₅ is thermally reactive and easily dissociates when heated: PCl₅(g) ⇌ PCl₃(g) + Cl₂(g).
-                  </li>
-                </ul>
-              </div>
-
-              {/* 5. SF6 */}
-              <div className="space-y-1.5 pt-1">
-                <h4 className="text-xs sm:text-sm font-bold text-black underline underline-offset-4">
-                  SF₆ — Sulfur Hexafluoride (sp³d² Hybridization, Octahedral All 90°)
-                </h4>
-                <ul className="list-disc pl-5 sm:pl-6 space-y-2 text-black leading-relaxed">
-                  <li>
-                    <strong>Electronic Configuration &amp; Expanded Octet:</strong> Ground State S (Z=16): [Ne] 3s² 3pₓ² 3p_y¹ 3p_z¹ (2 unpaired electrons). Excited State: 3s and 3p electrons promote to 3d_x²-y² and 3d_z² → [Ne] 3s¹ 3p³ 3d² (6 unpaired electrons).
-                  </li>
-                  <li>
-                    <strong>Orbital Mixing &amp; Geometry:</strong> 1s + 3p + 2d (d_x²-y², d_z²) mix to form 6 equivalent sp³d² hybrid orbitals. Regular Octahedron (square bipyramid); all adjacent bond angles are 90° (trans angles 180°).
-                  </li>
-                  <li>
-                    <strong>Bonding &amp; Chemical Inertness:</strong> All 6 S–F bonds are completely identical in length (156 pm) and strength. The 6 highly electronegative Fluorine atoms form an octahedral steric cage that tightly encloses and shields the central Sulfur atom. This exceptional steric shielding makes SF₆ chemically unreactive, non-flammable, non-toxic, and an extraordinary electrical insulator widely used in high-voltage circuit breakers and power substations. Symmetrical cancellation guarantees μ = 0 D.
-                  </li>
-                </ul>
-              </div>
-
-            </div>
-
-            {/* Section 4: Fast Calculation / Exam Shortcut */}
-            <div className="space-y-3">
-              <h3 className="text-base sm:text-lg font-bold text-black">
-                4. Quick Steric Number Formula for Competitive Exams
-              </h3>
-              <p className="text-black leading-relaxed">
-                <strong>Steric Number (SN) = (Number of σ-Bonds) + (Number of Lone Pairs on Central Atom)</strong>
-              </p>
-              <ul className="list-disc pl-5 sm:pl-6 space-y-2 text-black leading-relaxed">
+              <ul className="list-disc pl-5 space-y-1.5 text-slate-700">
                 <li>
-                  <strong>SN = 2:</strong> sp Hybridization → Linear (180°)
+                  <strong className="text-cyan-700">BeCl₂ (sp, 180°):</strong> 2 σ-bonds + 0 LP → Linear, non-polar (μ = 0).
                 </li>
                 <li>
-                  <strong>SN = 3:</strong> sp² Hybridization → Trigonal Planar (120°)
+                  <strong className="text-emerald-700">BF₃ (sp², 120°):</strong> 3 σ-bonds + 0 LP → Trigonal Planar; incomplete octet makes it a strong Lewis acid.
                 </li>
                 <li>
-                  <strong>SN = 4:</strong> sp³ Hybridization → Tetrahedral (109.5°)
+                  <strong className="text-violet-700">CH₄ (sp³, 109.5°):</strong> 4 equivalent C–H σ-bonds + 0 LP → Symmetric Tetrahedral (μ = 0).
                 </li>
                 <li>
-                  <strong>SN = 5:</strong> sp³d Hybridization → Trigonal Bipyramidal (90° &amp; 120°)
+                  <strong className="text-amber-700">PCl₅ (sp³d, 90° &amp; 120°):</strong> 5 σ-bonds + 0 LP → Trigonal Bipyramidal; axial P–Cl bonds are longer and weaker than equatorial bonds due to 90° repulsions.
                 </li>
                 <li>
-                  <strong>SN = 6:</strong> sp³d² Hybridization → Octahedral (90°)
+                  <strong className="text-rose-700">SF₆ (sp³d², 90°):</strong> 6 identical S–F σ-bonds + 0 LP → Symmetric Octahedral, sterically shielded and chemically inert.
                 </li>
               </ul>
             </div>
 
+            <div className="h-px bg-slate-100 w-full" />
+
+            {/* Section 4: How to Play */}
+            <div className="space-y-1.5">
+              <h3 className="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-[11px] shrink-0">
+                  4
+                </span>
+                How to Play
+              </h3>
+              <p className="text-slate-700">
+                Select any molecule to inspect its 3D geometry, count the bonded atoms around the central atom (SN), and tap the matching hybridization box!
+              </p>
+            </div>
           </div>
 
           {/* Bottom Footer */}
-          <div className="p-3 border-t border-neutral-300 bg-white shrink-0 flex justify-center">
+          <div className="p-3.5 border-t border-neutral-300 bg-white shrink-0 flex items-center justify-center">
             <button
               type="button"
               onClick={() => setShowExplanationModal(false)}
-              className="w-full max-w-sm py-2.5 bg-[#2563EB] hover:bg-[#1d4ed8] text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md transition-all cursor-pointer active:scale-95"
+              className="px-8 py-2.5 rounded-full font-black text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer transform hover:scale-105 active:scale-95"
             >
-              Resume Challenge
+              RESUME CHALLENGE
             </button>
           </div>
         </div>

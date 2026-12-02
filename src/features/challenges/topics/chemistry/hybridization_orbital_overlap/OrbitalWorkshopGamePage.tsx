@@ -108,8 +108,8 @@ const CarbonAtom3D = ({
   piFormed?: boolean;
 }) => {
   const headOnAngle = isLeft ? 0 : Math.PI;
-  const topCHAngle = isLeft ? (3 * Math.PI) / 4 : Math.PI / 4;
-  const bottomCHAngle = isLeft ? (-3 * Math.PI) / 4 : -Math.PI / 4;
+  const topCHAngle = isLeft ? Math.atan2(1.8, -1.15) : Math.atan2(1.8, 1.15);
+  const bottomCHAngle = isLeft ? Math.atan2(-1.8, -1.15) : Math.atan2(-1.8, 1.15);
 
   return (
     <group position={position}>
@@ -623,10 +623,10 @@ export default function OrbitalWorkshopGamePage({ onExit }: OrbitalWorkshopGameP
             <button
               type="button"
               onClick={() => (onExit ? onExit() : exitSimulation())}
-              className="flex items-center gap-1.5 h-7 px-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-[10px] sm:text-xs shadow-sm transition-all cursor-pointer active:scale-95"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-mono font-bold text-xs uppercase tracking-wider hover:bg-slate-800 transition active:scale-95 shadow-md cursor-pointer"
               title="Exit Simulation (Back to App)"
             >
-              <ArrowLeft className="w-3 h-3 text-blue-600 shrink-0" />
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               <span>EXIT</span>
             </button>
           </div>
@@ -646,10 +646,10 @@ export default function OrbitalWorkshopGamePage({ onExit }: OrbitalWorkshopGameP
                 <button
                   type="button"
                   onClick={() => setIntroStep('instructions')}
-                  className="px-6 sm:px-8 py-1.5 sm:py-2 bg-gradient-to-r from-teal-800 to-cyan-900 hover:from-teal-700 hover:to-cyan-800 text-teal-200 hover:text-white font-extrabold text-[11px] sm:text-xs uppercase tracking-wider rounded-full shadow-lg border border-teal-400/50 flex items-center gap-1.5 mx-auto cursor-pointer transition-all transform hover:scale-105 active:scale-95"
+                  className="px-6 sm:px-8 py-2 rounded-full font-extrabold text-xs sm:text-sm uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-lg shadow-sky-600/30 flex items-center gap-2 mx-auto cursor-pointer transition-all transform hover:scale-105 active:scale-95"
                 >
                   <span>NEXT</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-teal-300" />
+                  <ChevronRight className="w-4 h-4 text-sky-200" />
                 </button>
               </div>
             </div>
@@ -781,12 +781,7 @@ export default function OrbitalWorkshopGamePage({ onExit }: OrbitalWorkshopGameP
             </div>
           )}
 
-          {/* Bottom Footer Note (Only on mission step) */}
-          {introStep === 'mission' && (
-            <div className="w-full text-center text-[9.5px] sm:text-xs text-[#64748B] font-mono z-10 shrink-0">
-              Click NEXT to view challenge instructions
-            </div>
-          )}
+          <div className="h-2 shrink-0" />
         </div>
       )}
 
@@ -819,10 +814,10 @@ export default function OrbitalWorkshopGamePage({ onExit }: OrbitalWorkshopGameP
         <button
           type="button"
           onClick={() => (onExit ? onExit() : exitSimulation())}
-          className="flex items-center gap-1.5 h-8 px-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs shadow-sm transition-all cursor-pointer active:scale-95"
+          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-mono font-bold text-xs uppercase tracking-wider hover:bg-slate-800 transition active:scale-95 shadow-md cursor-pointer"
           title="Exit Simulation (Back to App)"
         >
-          <ArrowLeft className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+          <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
           <span>EXIT</span>
         </button>
       </div>
@@ -832,11 +827,11 @@ export default function OrbitalWorkshopGamePage({ onExit }: OrbitalWorkshopGameP
         <button
           type="button"
           onClick={() => setShowCompletionModal(true)}
-          className="h-8 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 flex items-center gap-1.5 text-purple-700 text-xs font-bold transition-all shadow-sm cursor-pointer active:scale-95"
+          className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-sky-600 hover:bg-sky-500 text-white font-mono font-bold text-xs uppercase tracking-wider transition active:scale-95 shadow-md shadow-sky-600/25 cursor-pointer"
           title="View Theory & Explanation"
         >
-          <BookOpen className="w-3.5 h-3.5 text-purple-600" />
-          <span>Explanation</span>
+          <BookOpen className="w-3.5 h-3.5" />
+          <span>EXPLANATION</span>
         </button>
       </div>
 
@@ -847,91 +842,70 @@ export default function OrbitalWorkshopGamePage({ onExit }: OrbitalWorkshopGameP
         </div>
       )}
 
-      {/* ── VERTICAL STEPS TRACKER (RIGHT SIDE UNDER EXPLANATION) ── */}
-      <div className="absolute right-2.5 sm:right-3 top-12 sm:top-13 z-20 bg-white/95 border border-slate-200/90 rounded-xl p-1.5 sm:p-2 shadow-md backdrop-blur-md flex flex-col gap-1 w-32 sm:w-36 md:w-40 select-none animate-in fade-in slide-in-from-right-2 duration-300">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-0.5 px-0.5">
-          <span className="text-[9px] font-black uppercase tracking-wider text-slate-500">
-            Steps
-          </span>
-          <span className="text-[8.5px] font-mono font-bold bg-blue-50 text-blue-700 px-1 py-0.2 rounded border border-blue-200">
-            {step}/4
-          </span>
-        </div>
-
+      {/* ── TOP SINGLE-ROW STEPS TRACKER ── */}
+      <div className="absolute top-12 sm:top-3 left-1/2 -translate-x-1/2 z-20 bg-white/95 border border-slate-200/90 rounded-full px-2 py-1 shadow-md backdrop-blur-md flex items-center gap-1 sm:gap-1.5 select-none whitespace-nowrap max-w-[96%]">
         {/* Step 1: Atoms */}
-        <div className={`flex items-center gap-1.5 px-1.5 py-0.5 rounded-lg transition-all ${
+        <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full transition-all text-[10px] font-extrabold ${
           step > 1 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' :
-          step === 1 ? 'bg-blue-50 text-blue-900 border border-blue-300 shadow-xs ring-1 ring-blue-300/40' :
+          step === 1 ? 'bg-blue-50 text-blue-900 border border-blue-300 shadow-xs' :
           'bg-slate-50 text-slate-400 border border-slate-200'
         }`}>
-          <div className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] font-black shrink-0 ${
+          <span className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[8.5px] font-black shrink-0 ${
             step > 1 ? 'bg-emerald-600 text-white' :
-            step === 1 ? 'bg-blue-600 text-white animate-pulse' :
+            step === 1 ? 'bg-blue-600 text-white' :
             'bg-slate-300 text-slate-600'
           }`}>
             {step > 1 ? <CheckCircle2 className="w-2.5 h-2.5 text-white" /> : '1'}
-          </div>
-          <div className="min-w-0 text-left">
-            <div className="text-[9.5px] sm:text-[10px] font-extrabold leading-tight truncate">1. Atoms</div>
-            <div className="text-[7.5px] sm:text-[8px] text-slate-500 leading-tight">2 C & 4 H</div>
-          </div>
+          </span>
+          <span>Atoms</span>
         </div>
 
         {/* Step 2: C-C Sigma */}
-        <div className={`flex items-center gap-1.5 px-1.5 py-0.5 rounded-lg transition-all ${
+        <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full transition-all text-[10px] font-extrabold ${
           step > 2 || ccSigmaFormed ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' :
-          step === 2 ? 'bg-purple-50 text-purple-900 border border-purple-300 shadow-xs ring-1 ring-purple-300/40' :
+          step === 2 ? 'bg-purple-50 text-purple-900 border border-purple-300 shadow-xs' :
           'bg-slate-50 text-slate-400 border border-slate-200'
         }`}>
-          <div className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] font-black shrink-0 ${
+          <span className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[8.5px] font-black shrink-0 ${
             step > 2 || ccSigmaFormed ? 'bg-emerald-600 text-white' :
-            step === 2 ? 'bg-purple-600 text-white animate-pulse' :
+            step === 2 ? 'bg-purple-600 text-white' :
             'bg-slate-300 text-slate-600'
           }`}>
             {step > 2 || ccSigmaFormed ? <CheckCircle2 className="w-2.5 h-2.5 text-white" /> : '2'}
-          </div>
-          <div className="min-w-0 text-left">
-            <div className="text-[9.5px] sm:text-[10px] font-extrabold leading-tight truncate">2. C–C σ</div>
-            <div className="text-[7.5px] sm:text-[8px] text-slate-500 leading-tight">sp²–sp²</div>
-          </div>
+          </span>
+          <span>C–C σ</span>
         </div>
 
         {/* Step 3: C-H Sigma */}
-        <div className={`flex items-center gap-1.5 px-1.5 py-0.5 rounded-lg transition-all ${
+        <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full transition-all text-[10px] font-extrabold ${
           step > 3 || chSigmaFormed ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' :
-          step === 3 ? 'bg-sky-50 text-sky-900 border border-sky-300 shadow-xs ring-1 ring-sky-300/40' :
+          step === 3 ? 'bg-sky-50 text-sky-900 border border-sky-300 shadow-xs' :
           'bg-slate-50 text-slate-400 border border-slate-200'
         }`}>
-          <div className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] font-black shrink-0 ${
+          <span className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[8.5px] font-black shrink-0 ${
             step > 3 || chSigmaFormed ? 'bg-emerald-600 text-white' :
-            step === 3 ? 'bg-sky-600 text-white animate-pulse' :
+            step === 3 ? 'bg-sky-600 text-white' :
             'bg-slate-300 text-slate-600'
           }`}>
             {step > 3 || chSigmaFormed ? <CheckCircle2 className="w-2.5 h-2.5 text-white" /> : '3'}
-          </div>
-          <div className="min-w-0 text-left">
-            <div className="text-[9.5px] sm:text-[10px] font-extrabold leading-tight truncate">3. C–H σ</div>
-            <div className="text-[7.5px] sm:text-[8px] text-slate-500 leading-tight">4× (sp²–1s)</div>
-          </div>
+          </span>
+          <span>C–H σ</span>
         </div>
 
         {/* Step 4: C-C Pi */}
-        <div className={`flex items-center gap-1.5 px-1.5 py-0.5 rounded-lg transition-all ${
+        <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full transition-all text-[10px] font-extrabold ${
           piFormed ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' :
-          step === 4 ? 'bg-rose-50 text-rose-900 border border-rose-300 shadow-xs ring-1 ring-rose-300/40' :
+          step === 4 ? 'bg-rose-50 text-rose-900 border border-rose-300 shadow-xs' :
           'bg-slate-50 text-slate-400 border border-slate-200'
         }`}>
-          <div className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] font-black shrink-0 ${
+          <span className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[8.5px] font-black shrink-0 ${
             piFormed ? 'bg-emerald-600 text-white' :
-            step === 4 ? 'bg-rose-600 text-white animate-pulse' :
+            step === 4 ? 'bg-rose-600 text-white' :
             'bg-slate-300 text-slate-600'
           }`}>
             {piFormed ? <CheckCircle2 className="w-2.5 h-2.5 text-white" /> : '4'}
-          </div>
-          <div className="min-w-0 text-left">
-            <div className="text-[9.5px] sm:text-[10px] font-extrabold leading-tight truncate">4. C=C π</div>
-            <div className="text-[7.5px] sm:text-[8px] text-slate-500 leading-tight">p–p sidewise</div>
-          </div>
+          </span>
+          <span>C=C π</span>
         </div>
       </div>
 
@@ -954,96 +928,76 @@ export default function OrbitalWorkshopGamePage({ onExit }: OrbitalWorkshopGameP
         </div>
       )}
 
-      {/* ── BOTTOM DOCK (CENTERED ATOMS & ORBITALS, NO "ELEMENTS & ORBITALS" TEXT) ── */}
-      <footer className="absolute bottom-2.5 sm:bottom-3 left-1/2 -translate-x-1/2 max-w-[95%] bg-white/95 border border-slate-200 rounded-2xl p-1.5 sm:p-2 shadow-md flex items-center justify-center gap-1.5 sm:gap-2.5 backdrop-blur-xl shrink-0 z-20 select-none flex-wrap">
+      {/* ── BOTTOM DOCK (CENTERED ATOMS & ORBITALS, SINGLE ROW) ── */}
+      <footer className="absolute bottom-2.5 sm:bottom-3 left-1/2 -translate-x-1/2 max-w-[98%] bg-white/95 border border-slate-200 rounded-2xl p-1 sm:p-1.5 shadow-md flex items-center justify-center gap-1 sm:gap-1.5 backdrop-blur-xl shrink-0 z-20 select-none flex-nowrap">
         {/* Carbon Atom */}
         <div
-          draggable={step === 1 && placedCarbons < 2}
+          draggable
           onDragStart={(e) => handleDragStart(e, 'carbon-atom')}
           onClick={handlePlaceCarbon}
-          className={`px-3 py-1.5 rounded-xl border transition-all cursor-pointer flex items-center gap-1.5 shadow-xs active:scale-95 ${
-            step === 1 && placedCarbons < 2
-              ? 'bg-slate-800 hover:bg-slate-900 text-white border-slate-700'
-              : 'bg-slate-100 border-slate-200 text-slate-400 opacity-50 cursor-not-allowed'
-          }`}
+          className="px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl border transition-all flex items-center gap-1 shadow-xs shrink-0 bg-slate-800 hover:bg-slate-900 text-white border-slate-700 cursor-pointer active:scale-95"
           title="Place Carbon Atom (C)"
         >
           <div className="w-4 h-4 rounded-full bg-slate-700 text-white font-extrabold text-[9px] flex items-center justify-center shrink-0">
             C
           </div>
-          <span className="text-[11px] font-extrabold whitespace-nowrap">Carbon</span>
+          <span className="hidden sm:inline text-[11px] font-extrabold whitespace-nowrap">Carbon</span>
         </div>
 
         {/* Hydrogen Atom */}
         <div
-          draggable={step === 1 && placedCarbons === 2 && placedHydrogens < 4}
+          draggable
           onDragStart={(e) => handleDragStart(e, 'hydrogen-atom')}
           onClick={handlePlaceHydrogen}
-          className={`px-3 py-1.5 rounded-xl border transition-all cursor-pointer flex items-center gap-1.5 shadow-xs active:scale-95 ${
-            step === 1 && placedCarbons === 2 && placedHydrogens < 4
-              ? 'bg-blue-50 hover:bg-blue-100 border-blue-200 text-blue-900'
-              : 'bg-slate-100 border-slate-200 text-slate-400 opacity-50 cursor-not-allowed'
-          }`}
+          className="px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl border transition-all flex items-center gap-1 shadow-xs shrink-0 bg-blue-50 hover:bg-blue-100 border-blue-300 text-[#1E293B] cursor-pointer active:scale-95"
           title="Place Hydrogen Atom (H)"
         >
           <div className="w-4 h-4 rounded-full bg-blue-600 text-white font-extrabold text-[9px] flex items-center justify-center shrink-0">
             H
           </div>
-          <span className="text-[11px] font-extrabold text-[#1E293B] whitespace-nowrap">Hydrogen</span>
+          <span className="hidden sm:inline text-[11px] font-extrabold whitespace-nowrap">Hydrogen</span>
         </div>
 
         {/* Carbon sp² Orbital */}
         <div
-          draggable={(step === 2 && placedSp2Count < 2) || (step === 3 && placedSp2Count < 6)}
+          draggable
           onDragStart={(e) => handleDragStart(e, 'sp2-orbital')}
           onClick={handleAddSp2Orbital}
-          className={`px-3 py-1.5 rounded-xl border transition-all cursor-pointer flex items-center gap-1.5 shadow-xs active:scale-95 ${
-            ((step === 2 && placedSp2Count < 2) || (step === 3 && placedSp2Count < 6))
-              ? 'bg-cyan-50 hover:bg-cyan-100 border-cyan-200 text-cyan-900'
-              : 'bg-slate-100 border-slate-200 text-slate-400 opacity-50 cursor-not-allowed'
-          }`}
+          className="px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl border transition-all flex items-center gap-1 shadow-xs shrink-0 bg-cyan-50 hover:bg-cyan-100 border-cyan-300 text-[#1E293B] cursor-pointer active:scale-95"
           title="Carbon sp² Hybrid Orbital"
         >
           <div className="w-4 h-4 rounded-full bg-cyan-600 text-white font-bold text-[9px] flex items-center justify-center shrink-0">
             sp²
           </div>
-          <span className="text-[11px] font-extrabold text-[#1E293B] whitespace-nowrap">sp²</span>
+          <span className="text-[10.5px] sm:text-[11px] font-extrabold whitespace-nowrap">sp²</span>
         </div>
 
         {/* Hydrogen 1s Orbital */}
         <div
-          draggable={step === 3 && placedH1sCount < 4}
+          draggable
           onDragStart={(e) => handleDragStart(e, 'h1s-orbital')}
           onClick={handleAddH1sOrbital}
-          className={`px-3 py-1.5 rounded-xl border transition-all cursor-pointer flex items-center gap-1.5 shadow-xs active:scale-95 ${
-            step === 3 && placedH1sCount < 4
-              ? 'bg-purple-50 hover:bg-purple-100 border-purple-200 text-purple-900'
-              : 'bg-slate-100 border-slate-200 text-slate-400 opacity-50 cursor-not-allowed'
-          }`}
+          className="px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl border transition-all flex items-center gap-1 shadow-xs shrink-0 bg-purple-50 hover:bg-purple-100 border-purple-300 text-[#1E293B] cursor-pointer active:scale-95"
           title="Hydrogen 1s Orbital"
         >
           <div className="w-4 h-4 rounded-full bg-purple-600 text-white font-bold text-[9px] flex items-center justify-center shrink-0">
             1s
           </div>
-          <span className="text-[11px] font-extrabold text-[#1E293B] whitespace-nowrap">1s</span>
+          <span className="text-[10.5px] sm:text-[11px] font-extrabold whitespace-nowrap">1s</span>
         </div>
 
         {/* Carbon p Orbital */}
         <div
-          draggable={step === 4 && placedPCount < 2}
+          draggable
           onDragStart={(e) => handleDragStart(e, 'p-orbital')}
           onClick={handleAddPOrbital}
-          className={`px-3 py-1.5 rounded-xl border transition-all cursor-pointer flex items-center gap-1.5 shadow-xs active:scale-95 ${
-            step === 4 && placedPCount < 2
-              ? 'bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-900'
-              : 'bg-slate-100 border-slate-200 text-slate-400 opacity-50 cursor-not-allowed'
-          }`}
+          className="px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl border transition-all flex items-center gap-1 shadow-xs shrink-0 bg-rose-50 hover:bg-rose-100 border-rose-300 text-[#1E293B] cursor-pointer active:scale-95"
           title="Carbon unhybridized 2p Orbital"
         >
           <div className="w-4 h-4 rounded-full bg-rose-600 text-white font-bold text-[9px] flex items-center justify-center shrink-0">
             p
           </div>
-          <span className="text-[11px] font-extrabold text-[#1E293B] whitespace-nowrap">p</span>
+          <span className="text-[10.5px] sm:text-[11px] font-extrabold whitespace-nowrap">p</span>
         </div>
 
         {/* Action Trigger for Bond Creation (Rendered cleanly inline) */}
@@ -1051,10 +1005,10 @@ export default function OrbitalWorkshopGamePage({ onExit }: OrbitalWorkshopGameP
           <button
             type="button"
             onClick={handleFormBond}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] px-3 py-1 rounded-xl transition-all shadow-md animate-pulse flex items-center gap-1 cursor-pointer active:scale-95 shrink-0"
+            className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[10.5px] sm:text-[11px] px-2.5 py-1 sm:py-1.5 rounded-xl transition-all shadow-md animate-pulse flex items-center gap-1 cursor-pointer active:scale-95 shrink-0 whitespace-nowrap"
           >
-            <SparklesIcon className="w-3.5 h-3.5" />
-            <span>Form C–C σ Bond ✨</span>
+            <SparklesIcon className="w-3 h-3" />
+            <span>Form C–C σ</span>
           </button>
         )}
 
@@ -1062,10 +1016,10 @@ export default function OrbitalWorkshopGamePage({ onExit }: OrbitalWorkshopGameP
           <button
             type="button"
             onClick={handleFormBond}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] px-3 py-1 rounded-xl transition-all shadow-md animate-pulse flex items-center gap-1 cursor-pointer active:scale-95 shrink-0"
+            className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[10.5px] sm:text-[11px] px-2.5 py-1 sm:py-1.5 rounded-xl transition-all shadow-md animate-pulse flex items-center gap-1 cursor-pointer active:scale-95 shrink-0 whitespace-nowrap"
           >
-            <SparklesIcon className="w-3.5 h-3.5" />
-            <span>Form C–H σ Bonds ✨</span>
+            <SparklesIcon className="w-3 h-3" />
+            <span>Form C–H σ</span>
           </button>
         )}
 
@@ -1073,24 +1027,13 @@ export default function OrbitalWorkshopGamePage({ onExit }: OrbitalWorkshopGameP
           <button
             type="button"
             onClick={handleFormBond}
-            className="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-[11px] px-3 py-1 rounded-xl transition-all shadow-md animate-pulse flex items-center gap-1 cursor-pointer active:scale-95 shrink-0"
+            className="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-[10.5px] sm:text-[11px] px-2.5 py-1 sm:py-1.5 rounded-xl transition-all shadow-md animate-pulse flex items-center gap-1 cursor-pointer active:scale-95 shrink-0 whitespace-nowrap"
           >
-            <SparklesIcon className="w-3.5 h-3.5" />
-            <span>Form π Bond ✨</span>
+            <SparklesIcon className="w-3 h-3" />
+            <span>Form π Bond</span>
           </button>
         )}
 
-        {/* Revert One Step */}
-        {(placedCarbons > 0 || placedSp2Count > 0 || isBondFormed) && (
-          <button
-            type="button"
-            onClick={handleRevertStep}
-            className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 transition-all cursor-pointer shadow-xs active:scale-95 shrink-0"
-            title="Revert last action"
-          >
-            <RotateCcw className="w-3.5 h-3.5 text-slate-600" />
-          </button>
-        )}
       </footer>
 
       {/* ── THEORY / EXPLANATION PAGE (FULL CANVAS / WHOLE SCREEN) ─── */}
@@ -1118,8 +1061,8 @@ export default function OrbitalWorkshopGamePage({ onExit }: OrbitalWorkshopGameP
             </button>
           </div>
 
-          {/* Scrollable Content Body */}
-          <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-5 sm:py-7 space-y-6 sm:space-y-8 text-black text-xs sm:text-sm leading-relaxed max-w-3xl mx-auto w-full">
+          {/* Scrollable Content Body (Full Width) */}
+          <div className="flex-1 overflow-y-auto px-5 sm:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6 text-black text-xs sm:text-sm leading-relaxed w-full">
             
             {/* Section 1: Core Principles of Sigma and Pi Overlap */}
             <div className="space-y-3">
@@ -1269,13 +1212,13 @@ export default function OrbitalWorkshopGamePage({ onExit }: OrbitalWorkshopGameP
           </div>
 
           {/* Bottom Footer */}
-          <div className="p-3 border-t border-neutral-300 bg-white shrink-0 flex justify-center">
+          <div className="p-3.5 border-t border-neutral-300 bg-white shrink-0 flex items-center justify-center">
             <button
               type="button"
               onClick={() => setShowCompletionModal(false)}
-              className="w-full max-w-sm py-2.5 bg-[#2563EB] hover:bg-[#1d4ed8] text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md transition-all cursor-pointer active:scale-95"
+              className="px-8 py-2.5 rounded-full font-black text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer transform hover:scale-105 active:scale-95"
             >
-              Resume Challenge
+              RESUME CHALLENGE
             </button>
           </div>
         </div>

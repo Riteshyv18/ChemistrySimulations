@@ -1292,16 +1292,16 @@ const Level2CameraAndOrbit = ({
   const controlsRef = useRef<any>(null);
   const { camera } = useThree();
 
-  const targetX = completed ? (isPortrait ? 0 : -2.8) : 0;
-  const targetY = completed ? (isPortrait ? 0 : 0.25) : 0.35;
+  const targetX = 0;
+  const targetY = completed ? 0.15 : 0.35;
 
   useEffect(() => {
-    // When completed, focus the orientation directly on the central Oxygen (O) atom
+    // When completed, zoom in and focus directly on the central atom
     if (controlsRef.current) {
       controlsRef.current.target.set(targetX, targetY, 0);
       controlsRef.current.update();
     }
-    const camZ = isPortrait ? (completed ? 12 : 13) : 12;
+    const camZ = completed ? (isPortrait ? 8.6 : 8.2) : (isPortrait ? 14.8 : 12);
     camera.position.set(targetX, targetY, camZ);
     camera.lookAt(targetX, targetY, 0);
   }, [completed, targetX, targetY, isPortrait, camera]);
@@ -1313,6 +1313,8 @@ const Level2CameraAndOrbit = ({
       enablePan={false}
       enableZoom={true}
       enabled={!isDragging}
+      autoRotate={completed}
+      autoRotateSpeed={2.2}
       target={[targetX, targetY, 0]}
     />
   );
@@ -1338,13 +1340,29 @@ function Level2UI({
   const numLonePairs = question.targetLonePairs;
   const numBonds = idealVertices.length - numLonePairs;
 
-  // Start all items bunched up at top
+  // Start H atoms in front with short bonds, and LP lobes cleanly spaced above
+  const getInitialPositions = () => {
+    const portrait =
+      typeof window !== "undefined"
+        ? window.innerHeight > window.innerWidth
+        : false;
+    const hSpread = portrait ? 0.95 : 1.15;
+    const lpSpread = portrait ? 1.15 : 1.45;
+    return idealVertices.map((_, i) => {
+      if (i < numBonds) {
+        const offset = i - (numBonds - 1) / 2;
+        return new THREE.Vector3(offset * hSpread * 2, 1.15, 2.35)
+          .normalize()
+          .multiplyScalar(2.6);
+      }
+      const lpIdx = i - numBonds;
+      const lpOffset = lpIdx - (numLonePairs - 1) / 2;
+      return new THREE.Vector3(lpOffset * lpSpread * 2, 3.75, -0.2);
+    });
+  };
+
   const [positions, setPositions] = useState<THREE.Vector3[]>(() =>
-    idealVertices.map((_, i) => new THREE.Vector3(
-      (i - (idealVertices.length - 1) / 2) * 1.0,
-      2.6,
-      (i % 2 === 0 ? 0.3 : -0.3)
-    ).normalize().multiplyScalar(2.6))
+    getInitialPositions()
   );
 
   const [isSnapped, setIsSnapped] = useState<boolean[]>(idealVertices.map(() => false));
@@ -1353,13 +1371,7 @@ function Level2UI({
   const [completed, setCompleted] = useState(false);
 
   const resetBuild = () => {
-    setPositions(
-      idealVertices.map((_, i) => new THREE.Vector3(
-        (i - (idealVertices.length - 1) / 2) * 1.0,
-        2.6,
-        (i % 2 === 0 ? 0.3 : -0.3)
-      ).normalize().multiplyScalar(2.6))
-    );
+    setPositions(getInitialPositions());
     setIsSnapped(idealVertices.map(() => false));
     setIsRepelling(idealVertices.map(() => false));
     setSnappedSlots(idealVertices.map((_, i) => i));
@@ -1476,14 +1488,8 @@ function Level2UI({
 
   return (
     <div className="w-full h-full flex-1 flex flex-col relative overflow-hidden bg-[#F8FAFC]">
-      {/* 3D Canvas: In portrait when completed, occupies top 46vh so molecule sits cleanly above the properties card */}
-      <div
-        className={`w-full relative transition-all duration-500 ${
-          completed && isPortrait
-            ? 'h-[46vh] sm:h-[48vh] shrink-0'
-            : 'w-full h-full flex-1'
-        }`}
-      >
+      {/* 3D Canvas: fills remaining space cleanly above the bottom card */}
+      <div className="w-full flex-1 min-h-0 relative transition-all duration-500">
         <Canvas
           camera={{ position: [0, 0, isPortrait ? 13.5 : 12], fov: 45 }}
           className="w-full h-full touch-none"
@@ -1500,14 +1506,8 @@ function Level2UI({
               isPortrait={isPortrait}
             />
 
-            {/* Molecule Group: centered cleanly in top canvas when completed in portrait */}
-            <group
-              position={[
-                completed ? (isPortrait ? 0 : -2.8) : 0,
-                completed ? (isPortrait ? 0 : 0.25) : 0.25,
-                0,
-              ]}
-            >
+            {/* Molecule Group: centered cleanly */}
+            <group position={[0, completed ? 0.15 : 0.25, 0]}>
               {/* Target slot hollow 3D spheres (True 3D hollow spheres, clean, no text badges) */}
               {idealVertices.map((v, i) => (
                 <HollowSphereHole3D
@@ -1579,81 +1579,69 @@ function Level2UI({
         </Canvas>
       </div>
 
-      {/* ── COMPLETED SUCCESS CARD (PORTRAIT: BOTTOM BAR BELOW MOLECULE; LANDSCAPE: RIGHT-HAND SIDE) ── */}
+      {/* ── COMPLETED SUCCESS CARD (BIGGER BOTTOM CARD WITH ALWAYS-VISIBLE THEORY) ── */}
       {completed && (
-        <div
-          className={`z-30 bg-white/95 backdrop-blur-xl border border-slate-200/90 rounded-2xl sm:rounded-3xl p-3 sm:p-3.5 shadow-2xl flex flex-col animate-in fade-in zoom-in-95 ${
-            isPortrait
-              ? 'w-full max-w-[440px] mx-auto px-3.5 sm:px-4 mb-2 sm:mb-3 mt-auto shrink-0'
-              : 'absolute right-3 sm:right-5 md:right-7 top-1/2 -translate-y-1/2 w-[250px] sm:w-[270px] md:w-[280px] max-w-[calc(100vw-2rem)] max-h-[85vh]'
-          }`}
-        >
-          {/* Card Header (Pinned at top) */}
-          <div className="flex items-center justify-between pb-1.5 border-b border-slate-100 shrink-0">
-            <div className="flex items-center gap-1.5 text-emerald-700 font-extrabold text-xs sm:text-sm">
-              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+        <div className="z-30 w-[calc(100%-1.5rem)] max-w-[520px] mx-auto mb-2.5 sm:mb-3.5 shrink-0 bg-white/95 backdrop-blur-xl border border-slate-200/90 rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 shadow-2xl flex flex-col gap-2.5 animate-in fade-in zoom-in-95">
+          {/* Header */}
+          <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
+            <div className="flex items-center gap-1.5 text-emerald-700 font-extrabold text-sm sm:text-base">
+              <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-500 shrink-0" />
               <span>Geometry Unlocked!</span>
             </div>
-            <span className="text-[10px] sm:text-xs font-mono font-black px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200">
+            <span className="text-xs sm:text-sm font-mono font-black px-2.5 py-0.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200">
               {formula}
             </span>
           </div>
 
-          {/* Properties Badges & Concise Theory Content */}
-          <div className="my-2 space-y-2 text-left select-text">
-            {/* Quick Properties Badges */}
-            <div className={`grid ${isPortrait ? 'grid-cols-4' : 'grid-cols-2'} gap-1.5`}>
-              <div className="bg-slate-50 p-1.5 rounded-xl border border-slate-200 text-center shadow-xs">
-                <div className="text-[8px] sm:text-[9px] text-slate-400 font-bold uppercase tracking-wider">Shape</div>
-                <div className="text-xs sm:text-sm font-black text-slate-800 leading-tight">{question.targetShape}</div>
-              </div>
-              <div className="bg-slate-50 p-1.5 rounded-xl border border-slate-200 text-center shadow-xs">
-                <div className="text-[8px] sm:text-[9px] text-slate-400 font-bold uppercase tracking-wider">Lone Pairs</div>
-                <div className="text-xs sm:text-sm font-black text-blue-600 leading-tight">{question.targetLonePairs}</div>
-              </div>
-              <div className="bg-purple-50/80 p-1.5 rounded-xl border border-purple-200/80 text-center shadow-xs">
-                <div className="text-[8px] sm:text-[9px] text-purple-600 font-bold uppercase tracking-wider">Bond Angle</div>
-                <div className="text-xs sm:text-sm font-black text-purple-700 leading-tight">{l2_getTargetAngle(formula)}°</div>
-              </div>
-              <div className="bg-blue-50/80 p-1.5 rounded-xl border border-blue-200/80 text-center shadow-xs">
-                <div className="text-[8px] sm:text-[9px] text-blue-600 font-bold uppercase tracking-wider">Domains</div>
-                <div className="text-xs sm:text-sm font-black text-blue-700 leading-tight">4 (Tetrahedral)</div>
-              </div>
+          {/* 4 Property Boxes (Bigger font & spacing) */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="bg-slate-50 p-2 rounded-xl border border-slate-200 text-center shadow-xs">
+              <div className="text-[9px] sm:text-[10px] text-slate-500 font-bold uppercase tracking-wider">Shape</div>
+              <div className="text-sm sm:text-base font-black text-slate-800 leading-tight mt-0.5">{question.targetShape}</div>
             </div>
-
-            {/* Essential VSEPR Theory Card: High contrast, readable, concise */}
-            <div className="bg-gradient-to-br from-indigo-50/90 via-sky-50/60 to-blue-50/90 border border-indigo-200/90 rounded-xl sm:rounded-2xl p-2.5 sm:p-3 shadow-xs space-y-1.5">
-              <div className="flex items-center justify-between gap-1.5">
-                <div className="flex items-center gap-1.5 text-indigo-950 font-black text-xs sm:text-[13px]">
-                  <span className="w-2 h-2 rounded-full bg-indigo-600 shrink-0" />
-                  <span>Why is the Bond Angle 104.5°?</span>
-                </div>
-                <span className="text-[10px] sm:text-[11px] font-mono font-black px-2 py-0.5 rounded-md bg-white text-indigo-700 border border-indigo-200 shadow-2xs shrink-0">
-                  LP–LP &gt; LP–BP &gt; BP–BP
-                </span>
-              </div>
-
-              <div className="space-y-1.5 text-[11.5px] sm:text-xs text-slate-700 leading-snug">
-                <p>
-                  • <strong>Lone Pair Repulsion:</strong> Oxygen has <strong>2 lone pairs</strong> that occupy extra space and strongly repel the bonding electron pairs.
-                </p>
-                <p>
-                  • <strong>Angle Compression:</strong> Strong repulsion pushes the two O–H bonds closer together, compressing the ideal <strong>109.5°</strong> tetrahedral angle down to <strong>104.5°</strong> into a <strong>Bent</strong> shape.
-                </p>
-              </div>
+            <div className="bg-slate-50 p-2 rounded-xl border border-slate-200 text-center shadow-xs">
+              <div className="text-[9px] sm:text-[10px] text-slate-500 font-bold uppercase tracking-wider">Lone Pairs</div>
+              <div className="text-sm sm:text-base font-black text-blue-600 leading-tight mt-0.5">{question.targetLonePairs}</div>
+            </div>
+            <div className="bg-purple-50/80 p-2 rounded-xl border border-purple-200/80 text-center shadow-xs">
+              <div className="text-[9px] sm:text-[10px] text-purple-600 font-bold uppercase tracking-wider">Bond Angle</div>
+              <div className="text-sm sm:text-base font-black text-purple-700 leading-tight mt-0.5">{l2_getTargetAngle(formula)}°</div>
+            </div>
+            <div className="bg-blue-50/80 p-2 rounded-xl border border-blue-200/80 text-center shadow-xs">
+              <div className="text-[9px] sm:text-[10px] text-blue-600 font-bold uppercase tracking-wider">Domains</div>
+              <div className="text-sm sm:text-base font-black text-blue-700 leading-tight mt-0.5">4 (Tetrahedral)</div>
             </div>
           </div>
 
-          {/* Action Button (Pinned at bottom) */}
-          <div className="pt-2 border-t border-slate-100 shrink-0">
-            <button
-              onClick={handleNextQuestion}
-              className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-xs sm:text-sm uppercase tracking-wider shadow-md shadow-emerald-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 hover:shadow-lg"
-            >
-              <span>Continue</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+          {/* Always-Visible Theory Card (Bigger readable text) */}
+          <div className="bg-gradient-to-br from-indigo-50/90 via-sky-50/60 to-blue-50/90 border border-indigo-200/90 rounded-xl sm:rounded-2xl p-3 shadow-xs space-y-1.5 text-left select-text">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <div className="flex items-center gap-1.5 text-indigo-950 font-black text-xs sm:text-sm">
+                <span className="w-2 h-2 rounded-full bg-indigo-600 shrink-0" />
+                <span>Why is the Bond Angle {l2_getTargetAngle(formula)}°?</span>
+              </div>
+              <span className="text-[10.5px] sm:text-xs font-mono font-black px-2 py-0.5 rounded-md bg-white text-indigo-700 border border-indigo-200 shadow-2xs shrink-0">
+                LP–LP &gt; LP–BP &gt; BP–BP
+              </span>
+            </div>
+            <div className="space-y-1 text-xs sm:text-[13px] text-slate-700 leading-snug">
+              <p>
+                • <strong>Lone Pair Repulsion:</strong> Oxygen has <strong>{question.targetLonePairs} lone pairs</strong> that occupy extra space and strongly repel the bonding electron pairs.
+              </p>
+              <p>
+                • <strong>Angle Compression:</strong> Strong repulsion pushes the two O–H bonds closer together, compressing the ideal <strong>109.5°</strong> tetrahedral angle down to <strong>{l2_getTargetAngle(formula)}°</strong> into a <strong>{question.targetShape}</strong> shape.
+              </p>
+            </div>
           </div>
+
+          {/* Continue Button */}
+          <button
+            onClick={handleNextQuestion}
+            className="w-full py-2.5 sm:py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-xs sm:text-sm uppercase tracking-wider shadow-md shadow-emerald-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+          >
+            <span>Continue</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
         </div>
       )}
 
@@ -2479,12 +2467,8 @@ function VseprLegacyGamePage({
 
           {/* STEP 1: MISSION TARGET OVERVIEW (WITH PREVIEW SCREENSHOT REMOVED & NEXT BUTTON) */}
           {introStep === 'mission' && (
-            <div className="max-w-3xl mx-auto my-auto text-center space-y-2 sm:space-y-4 z-10 px-2 sm:px-4 py-2 w-full">
-              <div className="text-[#2563EB] text-[10px] sm:text-xs font-mono font-bold tracking-[0.25em] uppercase">
-                VSEPR THEORY &amp; MOLECULAR GEOMETRIES
-              </div>
-
-              <h1 className="text-xl sm:text-3xl md:text-5xl font-extrabold text-[#1E293B] tracking-tight leading-tight drop-shadow-sm">
+            <div className="max-w-3xl mx-auto my-auto text-center space-y-3 sm:space-y-5 z-10 px-2 sm:px-4 py-2 w-full">
+              <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold text-[#1E293B] tracking-tight leading-tight drop-shadow-sm">
                 <span className="text-[#2563EB]">MISSION:</span> {currentLevel === 1 ? 'Create Methane molecule Structure' : currentLevel === 2 ? 'Fill the target Holes & Unlock the Molecules properties' : 'Order Molecules by Decreasing Bond Angle'}
               </h1>
 
@@ -2494,10 +2478,10 @@ function VseprLegacyGamePage({
                   onClick={() => {
                     setIntroStep('instructions');
                   }}
-                  className="px-8 sm:px-10 py-2.5 sm:py-3 bg-gradient-to-r from-teal-800 to-cyan-900 hover:from-teal-700 hover:to-cyan-800 text-teal-200 hover:text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider rounded-full shadow-lg border border-teal-400/50 flex items-center gap-2 mx-auto cursor-pointer transition-all transform hover:scale-105 active:scale-95"
+                  className="px-6 sm:px-8 py-2 rounded-full font-extrabold text-xs sm:text-sm uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-lg shadow-sky-600/30 flex items-center gap-2 mx-auto cursor-pointer transition-all transform hover:scale-105 active:scale-95"
                 >
                   <span>NEXT</span>
-                  <ChevronRight className="w-4 h-4 text-teal-300" />
+                  <ChevronRight className="w-4 h-4 text-sky-200" />
                 </button>
               </div>
             </div>
@@ -2766,13 +2750,6 @@ function VseprLegacyGamePage({
               )}
             </>
           )}
-
-          {/* Bottom Footer Note (Only on mission step to preserve space) */}
-          {introStep === 'mission' && (
-            <div className="w-full text-center text-[10px] sm:text-xs text-[#64748B] font-mono z-10 shrink-0">
-              Click NEXT to view challenge instructions
-            </div>
-          )}
         </div>
       )}
 
@@ -2862,7 +2839,7 @@ function VseprLegacyGamePage({
 
       {/* ── THEORY / EXPLANATION PAGE (PURE TEXTBOOK STYLE - NO BOXES / NO COLORS - REFERENCE: MOT LEVEL 1) ── */}
       {showExplanationModal && (
-        <div className="fixed inset-0 z-[99999] bg-white flex flex-col overflow-hidden text-black animate-in fade-in duration-200 select-text">
+        <div className="fixed inset-0 z-[99999] bg-white flex flex-col overflow-hidden text-black animate-in fade-in duration-200 select-text rounded-3xl sm:rounded-[32px]">
           {/* Header Bar */}
           <div className="flex items-start sm:items-center justify-between px-4 sm:px-8 py-3 border-b border-neutral-300 bg-white shrink-0 gap-3">
             <div>
@@ -3013,13 +2990,13 @@ function VseprLegacyGamePage({
           </div>
 
           {/* Bottom Footer */}
-          <div className="p-3 border-t border-neutral-300 bg-white shrink-0 flex justify-center">
+          <div className="p-3.5 border-t border-neutral-300 bg-white shrink-0 flex items-center justify-center">
             <button
               type="button"
               onClick={() => setShowExplanationModal(false)}
-              className="w-full max-w-sm py-2.5 bg-[#2563EB] hover:bg-[#1d4ed8] text-white font-bold text-xs sm:text-sm uppercase tracking-wider rounded-lg shadow-md transition-all cursor-pointer active:scale-95"
+              className="px-8 py-2.5 rounded-full font-black text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer transform hover:scale-105 active:scale-95"
             >
-              Resume Challenge
+              RESUME CHALLENGE
             </button>
           </div>
         </div>

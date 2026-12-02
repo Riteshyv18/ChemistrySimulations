@@ -352,9 +352,7 @@ export default function HybridizationGamePage({
             </div>
           </div>
 
-          <div className="text-center text-[11px] text-slate-400 font-medium">
-            Click NEXT to view challenge instructions
-          </div>
+          <div className="h-2 shrink-0" />
         </div>
       )}
 
@@ -751,16 +749,16 @@ export default function HybridizationGamePage({
           <div className="flex-1 overflow-y-auto py-3 space-y-5 px-1 pr-1.5">
             {/* Section 1 */}
             <div className="space-y-2">
-              <h3 className="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
-                <span className="w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-[11px] shrink-0">
+              <h3 className="font-extrabold text-slate-900 text-base sm:text-lg flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0">
                   1
                 </span>
                 What is Orbital Hybridization?
               </h3>
-              <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
+              <p className="text-sm sm:text-base text-slate-700 leading-relaxed font-medium">
                 <strong>Hybridization</strong> is the concept of mixing atomic orbitals (s, p, d) on a central atom to form new equivalent <strong>hybrid orbitals</strong>. This process equalizes bond energies and maximizes spatial separation to minimize electron repulsion.
               </p>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-medium">
                 • <strong>Asymmetric Lobes:</strong> Hybrid orbitals have one large directional front lobe (ideal for strong coaxial σ-bonding) and a small back lobe.
               </p>
             </div>
@@ -769,19 +767,19 @@ export default function HybridizationGamePage({
 
             {/* Section 2: s Orbital */}
             <div className="space-y-2">
-              <h3 className="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
-                <span className="w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-[11px] shrink-0">
+              <h3 className="font-extrabold text-slate-900 text-base sm:text-lg flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0">
                   2
                 </span>
                 Unhybridized s Orbital (Spherical Symmetry)
               </h3>
-              <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
+              <p className="text-sm sm:text-base text-slate-700 leading-relaxed font-medium">
                 The pure <strong>s atomic orbital</strong> is completely spherical with uniform electron density in all directions. Because it is non-directional, it does not possess lobes or bond angles until it mixes with directional p or d orbitals.
               </p>
-              <div className="py-1 text-center font-mono font-black text-xs sm:text-sm text-slate-900 tracking-wide">
+              <div className="py-1 text-center font-mono font-black text-sm sm:text-base text-slate-900 tracking-wide">
                 Pure s orbital: 1 spherical lobe (l = 0, mₗ = 0)
               </div>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-medium">
                 • <strong>Examples:</strong> H (1s¹), He (1s²), Na (3s¹ valence).
               </p>
             </div>
@@ -790,19 +788,19 @@ export default function HybridizationGamePage({
 
             {/* Section 3: sp */}
             <div className="space-y-2">
-              <h3 className="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
-                <span className="w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-[11px] shrink-0">
+              <h3 className="font-extrabold text-slate-900 text-base sm:text-lg flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0">
                   3
                 </span>
                 sp Hybridization (Linear · 180°)
               </h3>
-              <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
+              <p className="text-sm sm:text-base text-slate-700 leading-relaxed font-medium">
                 Mixing <strong>1 s + 1 p</strong> orbital creates <strong>2 equivalent sp hybrid orbitals</strong> pointing in opposite directions along a straight line (180°).
               </p>
-              <div className="py-1 text-center font-mono font-black text-xs sm:text-sm text-slate-900 tracking-wide">
+              <div className="py-1 text-center font-mono font-black text-sm sm:text-base text-slate-900 tracking-wide">
                 1s + 1p → 2 sp hybrid orbitals (180°)
               </div>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-medium">
                 • <strong>Examples:</strong> BeCl₂, C₂H₂ (acetylene), CO₂.
               </p>
             </div>
@@ -811,19 +809,19 @@ export default function HybridizationGamePage({
 
             {/* Section 4: sp2 */}
             <div className="space-y-2">
-              <h3 className="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
-                <span className="w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-[11px] shrink-0">
+              <h3 className="font-extrabold text-slate-900 text-base sm:text-lg flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0">
                   4
                 </span>
                 sp² Hybridization (Trigonal Planar · 120°)
               </h3>
-              <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
+              <p className="text-sm sm:text-base text-slate-700 leading-relaxed font-medium">
                 Mixing <strong>1 s + 2 p</strong> orbitals creates <strong>3 equivalent sp² hybrid orbitals</strong> arranged in a flat 2D plane separated by 120°.
               </p>
-              <div className="py-1 text-center font-mono font-black text-xs sm:text-sm text-slate-900 tracking-wide">
+              <div className="py-1 text-center font-mono font-black text-sm sm:text-base text-slate-900 tracking-wide">
                 1s + 2p → 3 sp² hybrid orbitals (120°)
               </div>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-medium">
                 • <strong>Examples:</strong> BF₃, C₂H₄ (ethylene), SO₃.
               </p>
             </div>
@@ -832,19 +830,19 @@ export default function HybridizationGamePage({
 
             {/* Section 5: sp3 */}
             <div className="space-y-2">
-              <h3 className="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
-                <span className="w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-[11px] shrink-0">
+              <h3 className="font-extrabold text-slate-900 text-base sm:text-lg flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0">
                   5
                 </span>
                 sp³ Hybridization (Tetrahedral · 109.5°)
               </h3>
-              <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
+              <p className="text-sm sm:text-base text-slate-700 leading-relaxed font-medium">
                 Mixing <strong>1 s + 3 p</strong> orbitals creates <strong>4 equivalent sp³ hybrid orbitals</strong> directed toward the corners of a regular tetrahedron at 109.5°.
               </p>
-              <div className="py-1 text-center font-mono font-black text-xs sm:text-sm text-slate-900 tracking-wide">
+              <div className="py-1 text-center font-mono font-black text-sm sm:text-base text-slate-900 tracking-wide">
                 1s + 3p → 4 sp³ hybrid orbitals (109.5°)
               </div>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-medium">
                 • <strong>Examples:</strong> CH₄ (methane), NH₃, H₂O, CCl₄.
               </p>
             </div>
@@ -853,19 +851,19 @@ export default function HybridizationGamePage({
 
             {/* Section 6: sp3d */}
             <div className="space-y-2">
-              <h3 className="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
-                <span className="w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-[11px] shrink-0">
+              <h3 className="font-extrabold text-slate-900 text-base sm:text-lg flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0">
                   6
                 </span>
                 sp³d Hybridization (Trigonal Bipyramidal · 90° / 120°)
               </h3>
-              <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
+              <p className="text-sm sm:text-base text-slate-700 leading-relaxed font-medium">
                 Mixing <strong>1 s + 3 p + 1 d</strong> orbitals creates <strong>5 equivalent sp³d hybrid orbitals</strong> with 3 equatorial lobes at 120° and 2 axial lobes at 90°/180°.
               </p>
-              <div className="py-1 text-center font-mono font-black text-xs sm:text-sm text-slate-900 tracking-wide">
+              <div className="py-1 text-center font-mono font-black text-sm sm:text-base text-slate-900 tracking-wide">
                 1s + 3p + 1d → 5 sp³d hybrid orbitals (120° eq / 90° ax)
               </div>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-medium">
                 • <strong>Examples:</strong> PCl₅, SF₄ (seesaw), ClF₃ (T-shaped).
               </p>
             </div>
@@ -874,19 +872,19 @@ export default function HybridizationGamePage({
 
             {/* Section 7: sp3d2 */}
             <div className="space-y-2">
-              <h3 className="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
-                <span className="w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-[11px] shrink-0">
+              <h3 className="font-extrabold text-slate-900 text-base sm:text-lg flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0">
                   7
                 </span>
                 sp³d² Hybridization (Octahedral · 90°)
               </h3>
-              <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
+              <p className="text-sm sm:text-base text-slate-700 leading-relaxed font-medium">
                 Mixing <strong>1 s + 3 p + 2 d</strong> orbitals creates <strong>6 equivalent sp³d² hybrid orbitals</strong> pointing symmetrically along the Cartesian axes at 90°.
               </p>
-              <div className="py-1 text-center font-mono font-black text-xs sm:text-sm text-slate-900 tracking-wide">
+              <div className="py-1 text-center font-mono font-black text-sm sm:text-base text-slate-900 tracking-wide">
                 1s + 3p + 2d → 6 sp³d² hybrid orbitals (90°)
               </div>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-medium">
                 • <strong>Examples:</strong> SF₆, [Fe(CN)₆]³⁻, BrF₅.
               </p>
             </div>

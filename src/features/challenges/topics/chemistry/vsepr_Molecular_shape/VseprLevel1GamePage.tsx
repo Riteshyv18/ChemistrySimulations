@@ -434,47 +434,73 @@ export default function VseprLevel1GamePage({
           <div className="flex-1 overflow-y-auto px-5 sm:px-7 py-5 space-y-4 text-slate-700 text-xs sm:text-sm leading-relaxed w-full">
             <div className="space-y-2 pb-3.5 border-b border-slate-200">
               <h3 className="font-black text-slate-900 text-sm sm:text-base">
-                1. VSEPR Repulsion Order (Why Bond Angles Shrink!)
+                1. How to Count Bond Pairs (BP) &amp; Lone Pairs (LP)
               </h3>
               <div className="font-mono text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 font-bold text-center">
-                Lone Pair–Lone Pair (LP–LP) &gt; Lone Pair–Bond Pair (LP–BP) &gt; Bond Pair–Bond Pair (BP–BP)
+                Steric Number (SN) = Bond Pairs (BP) + Lone Pairs (LP)
+              </div>
+              <ul className="space-y-1.5 text-slate-600 list-disc pl-5">
+                <li>
+                  <strong className="text-slate-900">Step 1 (Valence Electrons):</strong> Check the central atom&apos;s group: <strong>Carbon (C) = 4 e⁻</strong>, <strong>Nitrogen (N) = 5 e⁻</strong>, <strong>Oxygen (O) = 6 e⁻</strong>.
+                </li>
+                <li>
+                  <strong className="text-slate-900">Step 2 (Bond Pairs):</strong> Each single bond to Hydrogen (H) uses <strong>1 valence e⁻</strong> from the central atom.
+                </li>
+                <li>
+                  <strong className="text-slate-900">Step 3 (Lone Pairs):</strong> Remaining unbonded electrons ÷ 2 = number of <strong>Lone Pairs (LP)</strong>.
+                </li>
+              </ul>
+            </div>
+
+            <div className="space-y-2 pb-3.5 border-b border-slate-200">
+              <h3 className="font-black text-slate-900 text-sm sm:text-base">
+                2. VSEPR Repulsion Order (Why Bond Angles Shrink!)
+              </h3>
+              <div className="font-mono text-xs bg-amber-50/70 border border-amber-200 rounded-xl p-2.5 text-amber-950 font-bold text-center">
+                LP–LP &gt; LP–BP &gt; BP–BP
               </div>
               <p className="text-slate-600">
-                A <strong>lone pair</strong> is held by only one nucleus, so its electron cloud is wider and pushes bonding pairs closer together, shrinking the bond angle!
+                A <strong>bond pair (BP)</strong> is pulled tightly between two nuclei, whereas a <strong>lone pair (LP)</strong> belongs to only one nucleus. Because a lone pair spreads out wider, it pushes adjacent bonds closer together and <strong>compresses the bond angle</strong> (~2.5° per lone pair in sp³!).
               </p>
             </div>
 
             <div className="space-y-2 pb-3.5 border-b border-slate-200">
               <h3 className="font-black text-slate-900 text-sm sm:text-base">
-                2. Electron Geometry vs Molecular Shape (sp³ Series)
+                3. Electron Geometry vs Molecular Shape (Classic JEE Trap!)
               </h3>
+              <p className="text-slate-600">
+                <strong>Electron Geometry</strong> counts both BP + LP (all 4 = Tetrahedral, sp³), while <strong>Molecular Shape</strong> only looks at the <strong>bonded atoms</strong> (ignoring lone pairs):
+              </p>
               <ul className="space-y-1.5 text-slate-600 list-disc pl-5">
                 <li>
-                  <strong>4 BP + 0 LP (CH₄):</strong> Tetrahedral, <strong>109.5°</strong>.
+                  <strong>3 BP + 0 LP (sp²):</strong> Trigonal Planar, <strong>120°</strong> (flat triangle).
                 </li>
                 <li>
-                  <strong>3 BP + 1 LP (NH₃):</strong> Electron geometry is Tetrahedral, but molecular shape (ignoring the LP) is <strong>Trigonal Pyramidal, 107°</strong>.
+                  <strong>4 BP + 0 LP (CH₄, sp³):</strong> Tetrahedral, <strong>109.5°</strong> (no lone-pair compression).
                 </li>
                 <li>
-                  <strong>2 BP + 2 LP (H₂O):</strong> Two lone pairs compress the angle even further to <strong>104.5° (Bent / V-Shape)</strong>.
+                  <strong>3 BP + 1 LP (NH₃, sp³):</strong> Trigonal Pyramidal, <strong>107°</strong> (1 LP pushes 3 N–H bonds down).
+                </li>
+                <li>
+                  <strong>2 BP + 2 LP (H₂O, sp³):</strong> Bent / V-Shape, <strong>104.5°</strong> (2 LPs compress angle even more).
                 </li>
               </ul>
             </div>
 
             <div className="space-y-2">
               <h3 className="font-black text-slate-900 text-sm sm:text-base">
-                3. Worked Examples (Stage 1 &amp; Stage 2)
+                4. Step-by-Step Guide to Play &amp; Win
               </h3>
-              <div className="font-mono text-[11px] sm:text-xs text-slate-700 bg-sky-50/70 border border-sky-200 rounded-xl p-3 space-y-1.5">
+              <div className="font-mono text-[11px] sm:text-xs text-slate-700 bg-sky-50/70 border border-sky-200 rounded-xl p-3 space-y-2">
                 <div>
-                  <strong className="text-sky-900 font-sans">Stage 1 (CH₄):</strong>{" "}
-                  Carbon has 4 valence e⁻ → <strong>4 BP + 0 LP</strong> (sp³) →{" "}
-                  <strong>Tetrahedral (109.5°)</strong>
+                  <strong className="text-sky-900 font-sans">Stage 1 (Build CH₄):</strong>{" "}
+                  Carbon (4 e⁻) + 4 H atoms → <strong>4 BP + 0 LP</strong> (sp³) +{" "}
+                  <strong>Tetrahedral</strong> (109.5°) → click <strong>LAUNCH</strong>.
                 </div>
                 <div>
-                  <strong className="text-sky-900 font-sans">Stage 2 (NH₃):</strong>{" "}
-                  Nitrogen has 5 valence e⁻ → <strong>3 BP + 1 LP</strong> (sp³) →{" "}
-                  <strong>Trigonal Pyramidal (107°)</strong>
+                  <strong className="text-sky-900 font-sans">Stage 2 (Build NH₃):</strong>{" "}
+                  Nitrogen (5 e⁻) uses 3 e⁻ for 3 H bonds and keeps 2 e⁻ (1 LP) →{" "}
+                  <strong>3 BP + 1 LP</strong> (sp³) + <strong>Trigonal Pyramidal</strong> (107°) → click <strong>LAUNCH</strong>.
                 </div>
               </div>
             </div>

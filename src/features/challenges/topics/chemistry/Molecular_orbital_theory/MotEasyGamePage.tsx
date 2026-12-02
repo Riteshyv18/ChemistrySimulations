@@ -390,10 +390,10 @@ export default function MotEasyGamePage({
             <button
               type="button"
               onClick={() => (onExit ? onExit() : exitSimulation())}
-              className="flex items-center gap-1.5 h-7 px-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-[10px] sm:text-xs shadow-sm transition-all cursor-pointer active:scale-95"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-mono font-bold text-xs uppercase tracking-wider hover:bg-slate-800 transition active:scale-95 shadow-md cursor-pointer"
               title="Exit Simulation (Back to App)"
             >
-              <ArrowLeft className="w-3 h-3 text-blue-600 shrink-0" />
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               <span>EXIT</span>
             </button>
           </div>
@@ -519,13 +519,6 @@ export default function MotEasyGamePage({
               </div>
             </div>
           )}
-
-          {/* Bottom Footer Note (Only on mission step) */}
-          {introStep === 'mission' && (
-            <div className="w-full text-center text-[9.5px] sm:text-xs text-[#64748B] font-mono z-10 shrink-0">
-              Click NEXT to view challenge instructions
-            </div>
-          )}
         </div>
       )}
 
@@ -539,10 +532,10 @@ export default function MotEasyGamePage({
             <button
               type="button"
               onClick={() => (onExit ? onExit() : exitSimulation())}
-              className="flex items-center gap-1.5 h-8 px-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs shadow-sm transition-all cursor-pointer active:scale-95 shrink-0"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-mono font-bold text-xs uppercase tracking-wider hover:bg-slate-800 transition active:scale-95 shadow-md cursor-pointer shrink-0"
               title="Exit Simulation (Back to App)"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               <span>EXIT</span>
             </button>
 
@@ -554,7 +547,7 @@ export default function MotEasyGamePage({
                 </div>
                 <div className="text-left">
                   <div className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-emerald-100 leading-tight">
-                    Target Completed (100%)
+                    Target Completed
                   </div>
                   <div className="text-[9px] sm:text-[10px] font-medium text-white/95 leading-tight hidden xs:block">
                     H₂ Molecular Orbitals Formed (σ₁s &amp; σ*₁s)!
@@ -569,10 +562,10 @@ export default function MotEasyGamePage({
             <button
               type="button"
               onClick={() => setShowConceptsModal(true)}
-              className="h-8 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 flex items-center gap-1.5 text-purple-700 text-xs font-bold transition-all shadow-sm cursor-pointer active:scale-95 shrink-0"
+              className="px-4 py-1.5 rounded-full bg-sky-600 hover:bg-sky-500 text-white font-mono font-bold text-xs uppercase tracking-wider transition active:scale-95 shadow-md shadow-sky-600/25 cursor-pointer flex items-center gap-1.5 shrink-0"
               title="View Theory & Explanation"
             >
-              <BookOpen className="w-3.5 h-3.5 text-purple-600" />
+              <BookOpen className="w-3.5 h-3.5" />
               <span>Explanation</span>
             </button>
           </div>
@@ -611,12 +604,10 @@ export default function MotEasyGamePage({
                 type="button"
                 onClick={handleBringTogether}
                 disabled={placedOrbitalCount < 2 || isCombining || targetCompleted}
-                className={`px-4 sm:px-5 py-2 font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center gap-2 uppercase tracking-wider select-none ${
+                className={`px-4 sm:px-5 py-2 font-extrabold text-xs rounded-xl transition-all flex items-center gap-2 uppercase tracking-wider select-none ${
                   placedOrbitalCount === 2 && !isCombining && !targetCompleted
-                    ? 'bg-[#2563EB] hover:bg-[#1d4ed8] text-white cursor-pointer transform hover:scale-105 active:scale-95 shadow-blue-500/25'
-                    : targetCompleted
-                      ? 'bg-emerald-600 text-white opacity-95 cursor-default'
-                      : 'bg-slate-200 text-[#64748B] border border-slate-300 cursor-not-allowed opacity-75'
+                    ? 'bg-[#2563EB] hover:bg-[#1d4ed8] text-white shadow-md cursor-pointer transform hover:scale-105 active:scale-95 shadow-blue-500/25'
+                    : 'bg-slate-200 text-[#64748B] border border-slate-300 cursor-not-allowed opacity-75 shadow-none'
                 }`}
               >
                 <MoveHorizontal className="w-4 h-4" />
@@ -655,151 +646,94 @@ export default function MotEasyGamePage({
             </button>
           </div>
 
-          {/* Scrollable Content Body (Pure Black Font, Generous Line Height, Mixed Paragraphs & Bullet Points) */}
-          <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-5 sm:py-7 space-y-6 sm:space-y-8 text-black text-xs sm:text-sm leading-relaxed max-w-3xl mx-auto w-full">
-            
-            {/* Section 1: Core Principles of MOT & LCAO */}
-            <div className="space-y-3">
-              <h3 className="text-base sm:text-lg font-bold text-black">
-                1. Core Principle of Molecular Orbital Theory (LCAO Principle)
+          {/* Scrollable Content Body (Clean Box-Free Style with Theory & Reference Points) */}
+          <div className="flex-1 overflow-y-auto px-5 sm:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5 text-slate-700 text-xs sm:text-sm leading-relaxed w-full">
+            {/* Section 1: Core Theory */}
+            <div className="space-y-2">
+              <h3 className="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-[11px] shrink-0">
+                  1
+                </span>
+                How Atomic Orbitals Combine
               </h3>
-              <p className="text-black leading-relaxed">
-                In classical Lewis and Valence Bond structures, valence electrons are viewed as localized between pairs of bonded atoms. However, Molecular Orbital Theory (MOT), developed by Robert Mulliken and Friedrich Hund, establishes that electrons in molecules occupy quantum wavefunctions known as Molecular Orbitals (MOs) that are polycentric and delocalized across the entire molecule.
+              <p className="text-slate-700 leading-relaxed">
+                When two atoms come close, their atomic orbitals mix together to form <strong>Molecular Orbitals (MOs)</strong> that belong to the whole molecule.
               </p>
-              <h4 className="text-xs sm:text-sm font-bold text-black underline underline-offset-4 pt-1">
-                Conservation of Orbitals Law:
-              </h4>
-              <ul className="list-disc pl-5 sm:pl-6 space-y-2 text-black leading-relaxed">
+              <p className="font-mono font-bold text-sky-700 text-xs sm:text-sm">
+                Simple Rule: 2 Atomic Orbitals (1s + 1s) → 2 Molecular Orbitals (σ₁s &amp; σ*₁s)
+              </p>
+            </div>
+
+            <div className="h-px bg-slate-100 w-full" />
+
+            {/* Section 2: Bonding vs Antibonding */}
+            <div className="space-y-2">
+              <h3 className="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-[11px] shrink-0">
+                  2
+                </span>
+                Bonding (σ₁s) vs. Antibonding (σ*₁s)
+              </h3>
+              <ul className="list-disc pl-5 space-y-1.5 text-slate-700">
                 <li>
-                  <strong>Fundamental rule:</strong> When atomic orbitals combine, the total number of molecular orbitals formed must always strictly equal the number of combining atomic orbitals.
+                  <strong className="text-emerald-700">Bonding (σ₁s) — Orbitals Add Together:</strong> Electrons gather <strong>between</strong> the two atoms, pulling them together and making the molecule <strong>stable (lower energy)</strong>.
                 </li>
                 <li>
-                  <strong>Linear combination for Hydrogen:</strong> 1s(A) + 1s(B) → 2 Molecular Orbitals: 1 Bonding (σ₁s) + 1 Antibonding (σ*₁s).
-                </li>
-                <li>
-                  <strong>Delocalization:</strong> Unlike atomic orbitals centered on single nuclei, molecular orbitals span multiple atomic nuclei across the entire molecular frame.
+                  <strong className="text-rose-700">Antibonding (σ*₁s) — Orbitals Cancel Out:</strong> Leaves an <strong>empty gap (nodal plane)</strong> between the atoms with no electrons, pushing them apart (<strong>higher energy</strong>).
                 </li>
               </ul>
             </div>
 
-            {/* Section 2: Bonding Molecular Orbital (sigma 1s) */}
-            <div className="space-y-3">
-              <h3 className="text-base sm:text-lg font-bold text-black">
-                2. In-Phase Wave Overlap → Bonding MO (σ₁s)
+            <div className="h-px bg-slate-100 w-full" />
+
+            {/* Section 3: H2 Reference Points & Bond Order */}
+            <div className="space-y-2">
+              <h3 className="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-[11px] shrink-0">
+                  3
+                </span>
+                H₂ Key Facts &amp; Bond Order
               </h3>
-              <p className="text-black leading-relaxed">
-                When two atomic wavefunctions overlap with the same sign/phase (+/+), they undergo constructive wave interference, creating a bonding molecular orbital.
+              <p className="font-mono font-bold text-indigo-700 text-xs sm:text-sm">
+                Bond Order = ½ × (Bonding Electrons − Antibonding Electrons)
               </p>
-              <h4 className="text-xs sm:text-sm font-bold text-black underline underline-offset-4 pt-1">
-                Mathematical Wave Addition &amp; Electrostatic Stabilization:
-              </h4>
-              <ul className="list-disc pl-5 sm:pl-6 space-y-2 text-black leading-relaxed">
+              <ul className="list-disc pl-5 space-y-1.5 text-slate-700">
                 <li>
-                  <strong>Wavefunction addition:</strong> ψ(bonding) = ψ_A + ψ_B.
+                  <strong className="text-cyan-700">H₂ Electron Setup — (σ₁s)² (σ*₁s)⁰:</strong> H₂ has 2 electrons, and both sit in the stable σ₁s orbital as a pair (↑↓), making it <strong>diamagnetic</strong>.
                 </li>
                 <li>
-                  <strong>Probability density accumulation:</strong> Squaring the wave equation yields electron probability density: |ψ_b|² = ψ_A² + ψ_B² + 2ψ_Aψ_B. The positive cross term (+2ψ_Aψ_B) represents an enhanced concentration of negative electron density accumulated directly in the internuclear region.
+                  <strong className="text-emerald-700">H₂ Bond Order:</strong> ½ × (2 − 0) = <strong>1</strong> → Forms a <strong>stable single bond</strong>.
                 </li>
                 <li>
-                  <strong>Nuclear shielding and attraction:</strong> This dense negative electron cloud shields the two positively charged Hydrogen nuclei from mutual electrostatic repulsion, while simultaneously attracting both nuclei inward.
-                </li>
-                <li>
-                  <strong>Energy lowering:</strong> This significantly lowers the potential energy of the molecule relative to isolated atoms, resulting in a stable σ₁s covalent bond.
+                  <strong className="text-amber-700">Why He₂ Doesn&apos;t Form — (σ₁s)² (σ*₁s)²:</strong> ½ × (2 − 2) = <strong>0</strong> → Bonding and antibonding cancel out, so no bond forms.
                 </li>
               </ul>
             </div>
 
-            {/* Section 3: Antibonding Molecular Orbital (sigma* 1s) */}
-            <div className="space-y-3">
-              <h3 className="text-base sm:text-lg font-bold text-black">
-                3. Out-of-Phase Wave Overlap → Antibonding MO (σ*₁s) &amp; Nodal Plane
-              </h3>
-              <p className="text-black leading-relaxed">
-                When two 1s atomic orbitals overlap with opposite phases (+/-), they undergo destructive wave interference, generating an antibonding molecular orbital.
-              </p>
-              <h4 className="text-xs sm:text-sm font-bold text-black underline underline-offset-4 pt-1">
-                Wave Subtraction &amp; Nodal Plane Formation:
-              </h4>
-              <ul className="list-disc pl-5 sm:pl-6 space-y-2 text-black leading-relaxed">
-                <li>
-                  <strong>Wavefunction subtraction:</strong> ψ(antibonding) = ψ_A - ψ_B.
-                </li>
-                <li>
-                  <strong>Probability density depletion:</strong> Probability density |ψ_a|² = ψ_A² + ψ_B² - 2ψ_Aψ_B. The negative cross term (-2ψ_Aψ_B) reduces electron probability between the two nuclei to exactly zero.
-                </li>
-                <li>
-                  <strong>Nodal plane:</strong> A planar boundary perpendicular to the internuclear axis where electron probability density is identically zero (ψ = 0).
-                </li>
-                <li>
-                  <strong>Destabilizing nuclear repulsion:</strong> Because zero electron density exists between the nuclei, the two positively charged protons experience direct, unshielded electrostatic repulsion. Consequently, the σ*₁s orbital has significantly higher energy than isolated 1s atomic orbitals.
-                </li>
-              </ul>
-            </div>
+            <div className="h-px bg-slate-100 w-full" />
 
-            {/* Section 4: Energy Level Diagram & Electron Configuration for H2 */}
-            <div className="space-y-3">
-              <h3 className="text-base sm:text-lg font-bold text-black">
-                4. Energy Level Diagram &amp; Electron Configuration for H₂
+            {/* Section 4: How to Play */}
+            <div className="space-y-1.5">
+              <h3 className="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-[11px] shrink-0">
+                  4
+                </span>
+                How to Play
               </h3>
-              <p className="text-black leading-relaxed">
-                Molecular orbitals are filled in accordance with the Aufbau Principle (lowest energy first), the Pauli Exclusion Principle (maximum 2 electrons with opposite spins per orbital), and Hund&apos;s Rule.
+              <p className="text-slate-700">
+                Tap <strong>1s Orbital</strong> twice to place two orbitals, then click <strong>Bring Orbitals Together</strong> to see the <strong>σ₁s</strong> bonding and <strong>σ*₁s</strong> antibonding orbitals form!
               </p>
-              <h4 className="text-xs sm:text-sm font-bold text-black underline underline-offset-4 pt-1">
-                Electronic Structure Breakdown:
-              </h4>
-              <ul className="list-disc pl-5 sm:pl-6 space-y-2 text-black leading-relaxed">
-                <li>
-                  <strong>Isolated atoms:</strong> Hydrogen atom A (1s¹) and Hydrogen atom B (1s¹) bring a combined total of 2 valence electrons.
-                </li>
-                <li>
-                  <strong>Ground state molecular configuration:</strong> (σ₁s)² (σ*₁s)⁰. Both electrons occupy the lower-energy bonding σ₁s orbital with paired, opposite spins (↑↓).
-                </li>
-                <li>
-                  <strong>Antibonding vacancy:</strong> The higher-energy antibonding σ*₁s orbital remains completely empty in the ground state.
-                </li>
-                <li>
-                  <strong>Magnetic properties:</strong> Because all electrons are paired (zero unpaired electrons), the H₂ molecule is diamagnetic and weakly repelled by magnetic fields.
-                </li>
-              </ul>
             </div>
-
-            {/* Section 5: Bond Order Formula & He2 Non-existence */}
-            <div className="space-y-3">
-              <h3 className="text-base sm:text-lg font-bold text-black">
-                5. Bond Order Formula &amp; The He₂ Non-existence Proof
-              </h3>
-              <p className="text-black leading-relaxed">
-                The stability of a diatomic molecule is quantitatively assessed using the concept of Bond Order, defined as half the difference between the number of bonding and antibonding electrons.
-              </p>
-              <h4 className="text-xs sm:text-sm font-bold text-black underline underline-offset-4 pt-1">
-                Formula &amp; Comparative Analysis:
-              </h4>
-              <ul className="list-disc pl-5 sm:pl-6 space-y-2 text-black leading-relaxed">
-                <li>
-                  <strong>Formula:</strong> Bond Order = ½ × (Nb - Na), where Nb is the number of electrons in bonding molecular orbitals and Na is the number of electrons in antibonding molecular orbitals.
-                </li>
-                <li>
-                  <strong>Hydrogen molecule (H₂):</strong> Nb = 2 (in σ₁s), Na = 0. Bond Order = ½ × (2 - 0) = 1.0. This corresponds to a stable single covalent bond with a bond dissociation energy of 436 kJ/mol and an equilibrium bond distance of 74 pm.
-                </li>
-                <li>
-                  <strong>Helium dimer (He₂):</strong> Each Helium atom brings 2 electrons, giving 4 total electrons with configuration (σ₁s)² (σ*₁s)². Here Nb = 2 and Na = 2.
-                </li>
-                <li>
-                  <strong>He₂ Bond Order:</strong> Bond Order = ½ × (2 - 2) = 0.0. Antibonding electron destabilization cancels out bonding stabilization, conclusively explaining why He₂ molecules cannot exist under standard conditions.
-                </li>
-              </ul>
-            </div>
-
           </div>
 
           {/* Bottom Footer */}
-          <div className="p-3 border-t border-neutral-300 bg-white shrink-0 flex justify-center">
+          <div className="p-3.5 border-t border-neutral-300 bg-white shrink-0 flex items-center justify-center">
             <button
               type="button"
               onClick={() => setShowConceptsModal(false)}
-              className="w-full max-w-sm py-2.5 bg-[#2563EB] hover:bg-[#1d4ed8] text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md transition-all cursor-pointer active:scale-95"
+              className="px-8 py-2.5 rounded-full font-black text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer transform hover:scale-105 active:scale-95"
             >
-              Resume Challenge
+              RESUME CHALLENGE
             </button>
           </div>
         </div>

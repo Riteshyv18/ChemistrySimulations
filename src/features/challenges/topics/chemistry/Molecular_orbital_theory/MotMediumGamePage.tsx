@@ -113,8 +113,7 @@ export default function MotMediumGamePage({
     if (targetMO.electrons.length >= 2) {
       setFeedback({
         ruleName: 'Pauli Exclusion Principle',
-        message: '✕ An orbital can hold a maximum of 2 electrons.',
-        suggestion: '💡 Pauli Exclusion Rule: No orbital can contain more than 2 electrons, and they must have opposite spins (↑↓).',
+        message: 'Max 2 electrons per orbital (opposite spins ↑↓).',
         targetId
       });
       return;
@@ -128,8 +127,7 @@ export default function MotMediumGamePage({
     if (lowerUnfilledMO) {
       setFeedback({
         ruleName: 'Aufbau Principle',
-        message: `✕ Fill lower-energy molecular orbitals (${lowerUnfilledMO.label}) before moving to higher energy.`,
-        suggestion: `💡 Aufbau Rule: Electrons must occupy lower-energy molecular orbitals (${lowerUnfilledMO.label}) before higher energy levels can be filled.`,
+        message: `Fill ${lowerUnfilledMO.label} first (lower energy).`,
         targetId
       });
       return;
@@ -143,8 +141,7 @@ export default function MotMediumGamePage({
         if (targetMO.electrons.length === 1 && pairMO.electrons.length === 0) {
           setFeedback({
             ruleName: "Hund's Rule",
-            message: `✕ Degenerate orbitals (${targetMO.label} & ${pairMO.label}) have equal energy. Fill one electron in each orbital first.`,
-            suggestion: `💡 Hund's Rule: When filling equal-energy (degenerate) orbitals, place one electron in each orbital with parallel spins before pairing up.`,
+            message: `Put 1 electron in ${pairMO.label} first before pairing.`,
             targetId
           });
           return;
@@ -178,10 +175,10 @@ export default function MotMediumGamePage({
             <button
               type="button"
               onClick={() => (onExit ? onExit() : exitSimulation())}
-              className="flex items-center gap-1.5 h-8 px-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs shadow-sm transition-all cursor-pointer active:scale-95"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-mono font-bold text-xs uppercase tracking-wider hover:bg-slate-800 transition active:scale-95 shadow-md cursor-pointer"
               title="Exit Simulation (Back to App)"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               <span>EXIT</span>
             </button>
           </div>
@@ -193,8 +190,8 @@ export default function MotMediumGamePage({
                 MOLECULAR ORBITAL THEORY
               </div>
 
-              <h1 className="text-xl sm:text-3xl md:text-5xl font-extrabold text-[#1E293B] tracking-tight leading-tight drop-shadow-sm">
-                <span className="text-[#2563EB]">MISSION:</span> Fill the Molecular Orbitals for B₂ to determine its electronic configuration
+              <h1 className="text-2xl sm:text-4xl md:text-[3.25rem] font-extrabold text-[#1E293B] tracking-tight leading-tight drop-shadow-sm">
+                <span className="text-[#2563EB]">MISSION:</span> Place the electrons into the B₂ molecular Orbital using Aufbau, Pauli, and Hund&apos;s rules!
               </h1>
 
               <div className="pt-2 sm:pt-4">
@@ -253,7 +250,7 @@ export default function MotMediumGamePage({
                   </div>
                 </div>
 
-                {/* 2. Tap revert button */}
+                {/* 2. Drag or tap electrons from tray */}
                 <div className="bg-white rounded-2xl p-3.5 sm:p-4 shadow-xl border border-slate-200 flex flex-col justify-between transition-all hover:shadow-2xl">
                   <div>
                     <div className="flex items-center gap-2.5">
@@ -261,26 +258,36 @@ export default function MotMediumGamePage({
                         2
                       </div>
                       <h3 className="font-extrabold text-sm sm:text-base text-slate-800 leading-tight">
-                        Revert Last Step
+                        Drag or Tap Electrons
                       </h3>
                     </div>
                     <div className="mt-2">
                       <span className="inline-block px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-800 font-bold text-[10px] sm:text-[11px] tracking-wide">
-                        Undo Action
+                        Electron Tray
                       </span>
                     </div>
                     <p className="text-slate-600 font-medium text-xs sm:text-sm leading-snug mt-1.5">
-                      Tap the Revert button to go step back.
+                      At the bottom, you can see the remaining electrons (e⁻) to fill into the orbitals.
                     </p>
                   </div>
 
-                  {/* Big Visible Image Box */}
+                  {/* Big Visible Visual Box matching Electron Tray */}
                   <div className="w-full h-32 sm:h-40 md:h-44 rounded-xl overflow-hidden bg-slate-950 border border-slate-800 shadow-inner flex items-center justify-center p-2 mt-3">
-                    <img
-                      src="/images/mot/l2_step2_revert.svg"
-                      alt="Step 2: Tap revert"
-                      className="w-full h-full object-contain"
-                    />
+                    <div className="bg-white rounded-xl px-4 py-3 shadow-md flex flex-col items-center gap-2 max-w-[220px] w-full">
+                      <span className="text-[11px] font-bold text-slate-700 font-mono">
+                        B₂ Electrons (0/10):
+                      </span>
+                      <div className="flex flex-wrap justify-center gap-1.5">
+                        {Array.from({ length: 10 }).map((_, idx) => (
+                          <div
+                            key={idx}
+                            className="w-6 h-6 rounded-full bg-rose-50 border-2 border-rose-400 text-[#EF4444] font-black text-[10px] flex items-center justify-center shadow-2xs"
+                          >
+                            e⁻
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -307,13 +314,6 @@ export default function MotMediumGamePage({
               </div>
             </div>
           )}
-
-          {/* Bottom Footer Note (Only on mission step) */}
-          {introStep === 'mission' && (
-            <div className="w-full text-center text-[9.5px] sm:text-xs text-[#64748B] font-mono z-10 shrink-0">
-              Click NEXT to view challenge instructions
-            </div>
-          )}
         </div>
       )}
 
@@ -327,10 +327,10 @@ export default function MotMediumGamePage({
             <button
               type="button"
               onClick={() => (onExit ? onExit() : exitSimulation())}
-              className="flex items-center gap-1.5 h-8 px-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs shadow-sm transition-all cursor-pointer active:scale-95 shrink-0"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-mono font-bold text-xs uppercase tracking-wider hover:bg-slate-800 transition active:scale-95 shadow-md cursor-pointer shrink-0"
               title="Exit Simulation (Back to App)"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               <span>EXIT</span>
             </button>
 
@@ -339,7 +339,7 @@ export default function MotMediumGamePage({
               <div className="bg-emerald-600/90 border border-emerald-400 text-white px-3 sm:px-4 py-1 rounded-xl shadow-md flex items-center gap-1.5 select-none animate-in fade-in zoom-in-95 duration-300">
                 <CheckCircle2 className="w-3.5 h-3.5 text-white shrink-0" />
                 <span className="text-[10px] sm:text-xs font-black uppercase tracking-wider">
-                  Target Completed (100%)
+                  Target Completed
                 </span>
               </div>
             ) : (
@@ -350,10 +350,10 @@ export default function MotMediumGamePage({
             <button
               type="button"
               onClick={() => setShowConceptsModal(true)}
-              className="h-8 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 flex items-center gap-1.5 text-purple-700 text-xs font-bold transition-all shadow-sm cursor-pointer active:scale-95 shrink-0"
+              className="px-4 py-1.5 rounded-full bg-sky-600 hover:bg-sky-500 text-white font-mono font-bold text-xs uppercase tracking-wider transition active:scale-95 shadow-md shadow-sky-600/25 cursor-pointer flex items-center gap-1.5 shrink-0"
               title="View Theory & Explanation"
             >
-              <BookOpen className="w-3.5 h-3.5 text-purple-600" />
+              <BookOpen className="w-3.5 h-3.5" />
               <span>Explanation</span>
             </button>
           </header>
@@ -378,7 +378,7 @@ export default function MotMediumGamePage({
               </div>
 
               {/* Stack of 8 MO Energy Levels */}
-              <div className="flex-1 h-full flex flex-col justify-between py-1.5 max-w-[290px] sm:max-w-[320px]">
+              <div className="flex-1 h-full flex flex-col justify-between py-1.5 max-w-[330px] sm:max-w-[380px]">
                 {[
                   { id: 'sigma_star_2p', label: 'σ*2p', type: 'single' },
                   { id: 'pi_star_2p', label: 'π*2pₓ, π*2pᵧ', type: 'double', ids: ['pi_star_2px', 'pi_star_2py'] },
@@ -423,7 +423,7 @@ export default function MotMediumGamePage({
                           ))}
                         </button>
                         <div className="w-4 sm:w-6 h-0.5 bg-slate-300" />
-                        <span className="text-[11px] sm:text-xs font-mono font-bold text-[#2563EB] w-14 sm:w-16 text-left shrink-0">
+                        <span className="text-xs sm:text-sm md:text-base font-mono font-extrabold text-[#2563EB] w-20 sm:w-24 text-left shrink-0 whitespace-nowrap">
                           {mo.label}
                         </span>
                       </div>
@@ -495,7 +495,7 @@ export default function MotMediumGamePage({
                         </button>
 
                         <div className="w-2 sm:w-4 h-0.5 bg-slate-300" />
-                        <span className="text-[10px] sm:text-xs font-mono font-bold text-[#2563EB] w-14 sm:w-16 text-left shrink-0">
+                        <span className="text-xs sm:text-sm md:text-base font-mono font-extrabold text-[#2563EB] w-20 sm:w-24 text-left shrink-0 leading-tight">
                           {lvl.label}
                         </span>
                       </div>
@@ -529,37 +529,19 @@ export default function MotMediumGamePage({
                   </div>
 
                   {/* Violation Message */}
-                  <div className="text-xs sm:text-sm font-black text-rose-800 leading-snug">
+                  <div className="text-xs sm:text-sm font-bold text-rose-800 leading-snug text-center">
                     {feedback.message}
                   </div>
 
-                  {/* Suggestion Card */}
-                  {feedback.suggestion && (
-                    <div className="text-[10.5px] sm:text-xs text-amber-900 bg-amber-50/90 border border-amber-200 p-2 rounded-xl font-medium leading-relaxed flex items-start gap-1.5 shadow-2xs">
-                      <Lightbulb className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
-                      <span>{feedback.suggestion}</span>
-                    </div>
-                  )}
-
-                  {/* Action Buttons: Revert & Dismiss */}
-                  <div className="flex items-center gap-2 pt-1">
-                    {historyStack.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={handleRevert}
-                        className="flex-1 py-1.5 px-3 bg-[#2563EB] hover:bg-[#1d4ed8] text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
-                      >
-                        <Undo2 className="w-3.5 h-3.5" />
-                        <span>Revert Step</span>
-                      </button>
-                    )}
-
+                  {/* Action Button: Centered Retry */}
+                  <div className="flex justify-center pt-1">
                     <button
                       type="button"
                       onClick={() => setFeedback(null)}
-                      className="flex-1 py-1.5 px-3 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer active:scale-95 text-center"
+                      className="px-8 py-2 bg-slate-900 hover:bg-slate-800 text-white font-mono font-bold text-xs uppercase tracking-wider rounded-full shadow-md flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
                     >
-                      Try Again
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Retry</span>
                     </button>
                   </div>
                 </div>
@@ -658,148 +640,94 @@ export default function MotMediumGamePage({
             </button>
           </div>
 
-          {/* Scrollable Content Body (Pure Black Font, Generous Line Height, Mixed Paragraphs & Bullet Points) */}
-          <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 sm:py-8 space-y-7 sm:space-y-9 text-black text-base sm:text-lg leading-relaxed max-w-3xl mx-auto w-full">
-            
-            {/* Section 1: Molecular Orbital Configuration of B2 */}
-            <div className="space-y-3.5">
-              <h3 className="text-xl sm:text-2xl font-bold text-black">
-                1. Molecular Orbital Configuration of Boron (B₂)
+          {/* Scrollable Content Body (Clean Box-Free Style with Easy Theory & Reference Points) */}
+          <div className="flex-1 overflow-y-auto px-5 sm:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5 text-slate-700 text-sm sm:text-base leading-relaxed w-full">
+            {/* Section 1: B2 Electron Setup */}
+            <div className="space-y-2">
+              <h3 className="font-extrabold text-slate-900 text-base sm:text-lg flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0">
+                  1
+                </span>
+                B₂ Electron Setup (10 Electrons Total)
               </h3>
-              <p className="text-black text-base sm:text-lg leading-relaxed">
-                Each Boron atom has atomic number Z = 5 with atomic electronic configuration 1s² 2s² 2p¹. In diatomic Boron (B₂), there are a total of 10 electrons (4 core electrons and 6 valence electrons) distributed across bonding and antibonding molecular orbitals.
+              <p className="text-slate-700 leading-relaxed">
+                Each Boron atom brings 5 electrons, so <strong>B₂ has 10 electrons</strong>. They fill molecular orbitals from lowest to highest energy.
               </p>
-              <ul className="list-disc pl-5 sm:pl-7 space-y-3 sm:space-y-3.5 text-black text-base sm:text-lg leading-relaxed">
+              <p className="font-mono font-bold text-sky-700 text-sm sm:text-base">
+                B₂ Order: σ1s² → σ*1s² → σ2s² → σ*2s² → π2pₓ¹ π2pᵧ¹
+              </p>
+            </div>
+
+            <div className="h-px bg-slate-100 w-full" />
+
+            {/* Section 2: 3 Simple Rules for Filling */}
+            <div className="space-y-2">
+              <h3 className="font-extrabold text-slate-900 text-base sm:text-lg flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0">
+                  2
+                </span>
+                3 Rules for Filling Orbitals
+              </h3>
+              <ul className="list-disc pl-5 space-y-1.5 text-slate-700">
                 <li>
-                  <strong>Core electrons configuration:</strong> σ1s² σ*1s² (4 electrons occupying the lowest energy core molecular orbitals).
+                  <strong className="text-indigo-700">Aufbau Rule (Bottom to Top):</strong> Fill lower-energy orbitals first. In lighter molecules like B₂, <strong>π2p sits below σ2p</strong>.
                 </li>
                 <li>
-                  <strong>Valence electrons configuration:</strong> σ2s² σ*2s² (π2pₓ¹ = π2pᵧ¹) (6 electrons occupying valence molecular orbitals).
+                  <strong className="text-emerald-700">Pauli Rule (Max 2 per Orbital):</strong> Each orbital holds at most <strong>2 electrons</strong> with opposite spins (↑↓).
                 </li>
                 <li>
-                  <strong>Complete molecular orbital configuration:</strong> σ1s² σ*1s² σ2s² σ*2s² π2pₓ¹ π2pᵧ¹.
-                </li>
-                <li>
-                  <strong>Total number of electrons:</strong> 10 electrons.
+                  <strong className="text-amber-700">Hund&apos;s Rule (Spread Out First):</strong> Equal-energy orbitals (<strong>π2pₓ</strong> and <strong>π2pᵧ</strong>) each get 1 electron with the same spin (↑) before pairing up.
                 </li>
               </ul>
             </div>
 
-            {/* Section 2: Aufbau Principle & Energy Ordering */}
-            <div className="space-y-3.5">
-              <h3 className="text-xl sm:text-2xl font-bold text-black">
-                2. The Aufbau Principle &amp; Energy Ordering (Z &lt; 8)
+            <div className="h-px bg-slate-100 w-full" />
+
+            {/* Section 3: Key Facts & Bond Order */}
+            <div className="space-y-2">
+              <h3 className="font-extrabold text-slate-900 text-base sm:text-lg flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0">
+                  3
+                </span>
+                B₂ Key Facts &amp; Bond Order
               </h3>
-              <p className="text-black text-base sm:text-lg leading-relaxed">
-                According to the Aufbau Principle, electrons occupy the lowest available energy levels first before filling higher energy molecular orbitals.
+              <p className="font-mono font-bold text-indigo-700 text-sm sm:text-base">
+                Bond Order = ½ × (Bonding Electrons − Antibonding Electrons)
               </p>
-              <h4 className="text-base sm:text-lg font-bold text-black underline underline-offset-4 pt-1">
-                Effect of 2s–2p Orbital Mixing in Lighter Diatomics:
-              </h4>
-              <ul className="list-disc pl-5 sm:pl-7 space-y-3 sm:space-y-3.5 text-black text-base sm:text-lg leading-relaxed">
+              <ul className="list-disc pl-5 space-y-1.5 text-slate-700">
                 <li>
-                  <strong>Orbital mixing phenomenon:</strong> In homonuclear diatomic molecules of lighter elements (Z &lt; 8, such as B₂, C₂, and N₂), the energy difference between 2s and 2p atomic orbitals is small, allowing significant 2s–2p mixing.
+                  <strong className="text-emerald-700">B₂ Bond Order:</strong> ½ × (6 − 4) = <strong>1</strong> → Forms a <strong>stable single bond</strong>.
                 </li>
                 <li>
-                  <strong>Energy level inversion:</strong> This mixing repels the σ2s orbital downward and raises the σ2p orbital in energy, placing π2pₓ and π2pᵧ lower in energy than σ2p.
-                </li>
-                <li>
-                  <strong>Complete energy order for B₂:</strong> σ1s &lt; σ*1s &lt; σ2s &lt; σ*2s &lt; (π2pₓ = π2pᵧ) &lt; σ2p &lt; (π*2pₓ = π*2pᵧ) &lt; σ*2p.
-                </li>
-                <li>
-                  <strong>Filling sequence for 10 electrons:</strong> Electrons fill σ1s (2), σ*1s (2), σ2s (2), σ*2s (2), and the final 2 electrons enter the degenerate π2p orbitals.
+                  <strong className="text-rose-700">Paramagnetic:</strong> Because B₂ has <strong>2 unpaired electrons</strong> (one in π2pₓ and one in π2pᵧ), it is attracted to magnets!
                 </li>
               </ul>
             </div>
 
-            {/* Section 3: Pauli Exclusion Principle */}
-            <div className="space-y-3.5">
-              <h3 className="text-xl sm:text-2xl font-bold text-black">
-                3. Pauli Exclusion Principle
-              </h3>
-              <p className="text-black text-base sm:text-lg leading-relaxed">
-                Formulated by Wolfgang Pauli in 1925, this fundamental quantum mechanical principle governs electron spin and orbital occupancy.
-              </p>
-              <ul className="list-disc pl-5 sm:pl-7 space-y-3 sm:space-y-3.5 text-black text-base sm:text-lg leading-relaxed">
-                <li>
-                  <strong>Maximum capacity:</strong> A single molecular orbital can accommodate a maximum of 2 electrons.
-                </li>
-                <li>
-                  <strong>Spin requirement:</strong> When two electrons occupy the same orbital, they must have opposite spins (represented as ↑↓, with spin quantum numbers +1/2 and -1/2).
-                </li>
-                <li>
-                  <strong>Application in B₂:</strong> The σ1s, σ*1s, σ2s, and σ*2s molecular orbitals each hold 2 paired electrons with antiparallel spins.
-                </li>
-              </ul>
-            </div>
+            <div className="h-px bg-slate-100 w-full" />
 
-            {/* Section 4: Hund's Rule of Maximum Multiplicity & Paramagnetism */}
-            <div className="space-y-3.5">
-              <h3 className="text-xl sm:text-2xl font-bold text-black">
-                4. Hund&apos;s Rule of Maximum Multiplicity &amp; Paramagnetism
+            {/* Section 4: How to Play */}
+            <div className="space-y-1.5">
+              <h3 className="font-extrabold text-slate-900 text-base sm:text-lg flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-[#0284C7] text-white flex items-center justify-center font-black text-xs shrink-0">
+                  4
+                </span>
+                How to Play
               </h3>
-              <p className="text-black text-base sm:text-lg leading-relaxed">
-                Hund&apos;s Rule states that when degenerate (equal energy) molecular orbitals are available, electrons occupy them singly with parallel spins before pairing occurs.
+              <p className="text-slate-700">
+                Tap or drag electrons into the energy levels from <strong>bottom to top</strong>, following the Aufbau, Pauli, and Hund&apos;s rules!
               </p>
-              <h4 className="text-base sm:text-lg font-bold text-black underline underline-offset-4 pt-1">
-                Consequences for the B₂ Molecule:
-              </h4>
-              <ul className="list-disc pl-5 sm:pl-7 space-y-3 sm:space-y-3.5 text-black text-base sm:text-lg leading-relaxed">
-                <li>
-                  <strong>Degenerate π2p orbitals:</strong> The π2pₓ and π2pᵧ molecular orbitals possess identical energy.
-                </li>
-                <li>
-                  <strong>Unpaired electron distribution:</strong> The 9th electron enters π2pₓ with spin-up (↑), and the 10th electron enters π2pᵧ with parallel spin-up (↑), rather than pairing in a single orbital.
-                </li>
-                <li>
-                  <strong>Paramagnetic character:</strong> Because B₂ possesses 2 unpaired electrons, it has a net magnetic dipole moment and is attracted into external magnetic fields (paramagnetic).
-                </li>
-                <li>
-                  <strong>Decisive triumph of MOT:</strong> Valence Bond Theory predicted B₂ to have all electrons paired (diamagnetic). Experimental verification of paramagnetism was landmark proof supporting Molecular Orbital Theory.
-                </li>
-              </ul>
             </div>
-
-            {/* Section 5: Bond Order Calculation and Stability */}
-            <div className="space-y-3.5">
-              <h3 className="text-xl sm:text-2xl font-bold text-black">
-                5. Bond Order Calculation &amp; Molecular Stability
-              </h3>
-              <p className="text-black text-base sm:text-lg leading-relaxed">
-                The bond order provides a quantitative measure of covalent bond strength and net molecular stability between the two Boron nuclei.
-              </p>
-              <h4 className="text-base sm:text-lg font-bold text-black underline underline-offset-4 pt-1">
-                Mathematical Formula &amp; Step-by-Step Values:
-              </h4>
-              <ul className="list-disc pl-5 sm:pl-7 space-y-3 sm:space-y-3.5 text-black text-base sm:text-lg leading-relaxed">
-                <li>
-                  <strong>Formula:</strong> Bond Order = (Nb - Na) / 2.
-                </li>
-                <li>
-                  <strong>Bonding electrons (Nb):</strong> 6 electrons (2 in σ1s, 2 in σ2s, 1 in π2pₓ, 1 in π2pᵧ).
-                </li>
-                <li>
-                  <strong>Antibonding electrons (Na):</strong> 4 electrons (2 in σ*1s, 2 in σ*2s).
-                </li>
-                <li>
-                  <strong>Calculation:</strong> Bond Order = (6 - 4) / 2 = 1.0.
-                </li>
-                <li>
-                  <strong>Interpretation:</strong> A positive bond order of 1.0 indicates that diatomic Boron is a stable molecule held together by a net single bond formed by the two half-filled π molecular orbitals.
-                </li>
-              </ul>
-            </div>
-
           </div>
 
           {/* Bottom Footer */}
-          <div className="p-3 border-t border-neutral-300 bg-white shrink-0 flex justify-center">
+          <div className="p-3.5 border-t border-neutral-300 bg-white shrink-0 flex items-center justify-center">
             <button
               type="button"
               onClick={() => setShowConceptsModal(false)}
-              className="w-full max-w-sm py-2.5 bg-[#2563EB] hover:bg-[#1d4ed8] text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md transition-all cursor-pointer active:scale-95"
+              className="px-8 py-2.5 rounded-full font-black text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer transform hover:scale-105 active:scale-95"
             >
-              Resume Challenge
+              RESUME CHALLENGE
             </button>
           </div>
         </div>

@@ -2755,6 +2755,31 @@
       "moduleName": "Solutions",
       "topics": [
         {
+          "topicId": "101",
+          "topicName": "Introduction To Solution",
+          "coreConcept": "Homogeneous binary mixtures, identifying Solvent vs. Solute by majority quantity and physical state, and real-world solid, liquid, and gaseous solutions.",
+          "keyFormulas": [
+            {
+              "formula": "Solvent = Component present in larger quantity (determines physical state)",
+              "label": "Solvent Definition"
+            },
+            {
+              "formula": "Solute = Component present in smaller quantity (dissolved phase)",
+              "label": "Solute Definition"
+            }
+          ],
+          "theory": {
+            "basics": "A **solution** is a homogeneous mixture of two or more chemically non-reacting substances whose composition can vary within certain limits.\n\n- **Solvent:** The component present in the **largest quantity**, which usually determines the physical state of the solution.\n- **Solute:** One or more components present in **smaller quantities**.",
+            "fullConcept": "## Identifying Solute & Solvent in Tricky Mixtures\n\nWater is not always the solvent! For example, in an **80% Ethanol + 20% Water** mixture, Ethanol is in larger quantity and acts as the **solvent**, while Water is the **solute**. Similarly, in **Brass (70% Cu + 30% Zn)** Copper is the solvent, and in **Sodium Amalgam (30% Na + 70% Hg)** liquid Mercury is the solvent."
+          },
+          "challenges": {
+            "easy": {
+              "title": "3D Solute vs. Solvent Ratio Lab — Level 1",
+              "description": "Inspect 3D particle ratios in binary mixtures and identify the true Solvent and Solute."
+            }
+          }
+        },
+        {
           "topicId": "9",
           "topicName": "Concentration Terms",
           "coreConcept": "Quantitative expressions of solution composition: Molarity, Molality, Mole Fraction, ppm, and Mass percentage.",

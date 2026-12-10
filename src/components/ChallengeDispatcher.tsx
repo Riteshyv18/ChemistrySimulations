@@ -174,6 +174,14 @@ const SolutionsWorkshopGamePage = dynamic<{ module?: string; topic?: string; dif
   { ssr: false, loading: LoadingFallback }
 );
 
+const IntroductionToSolutionLevel1GamePage = dynamic<{ difficulty?: string; onExit?: () => void }>(
+  () =>
+    import(
+      "@/features/challenges/topics/chemistry/solutions/introduction_to_solution/IntroductionToSolutionLevel1GamePage"
+    ).then((mod) => mod.default),
+  { ssr: false, loading: LoadingFallback }
+);
+
 const ConcentrationTermsLevel1GamePage = dynamic<{ difficulty?: string; onExit?: () => void }>(
   () =>
     import(
@@ -731,7 +739,14 @@ export function ChallengeDispatcher({
       ((normModule.includes("metallurgy") || normModule === "m8") &&
         (normTopic === "2" || normTopic.includes("roast") || normTopic.includes("calcin") || normTopic.includes("crush"))));
 
+  const isIntroductionToSolution =
+    normTopic === "101" ||
+    normTopic === "introduction-to-solution" ||
+    normTopic === "introduction_to_solution" ||
+    normTopic.includes("introduction-to-solution");
+
   const isConcentrationTerms =
+    !isIntroductionToSolution &&
     (normTopic === "9" ||
       normTopic === "concentration-terms" ||
       normTopic === "concentration_terms" ||
@@ -1012,6 +1027,8 @@ export function ChallengeDispatcher({
     content = <ElectronIonFlowLevel1GamePage difficulty={normDifficulty} onExit={onExit} />;
   } else if (isElectrodePotential) {
     content = <ElectrodePotentialLevel1GamePage difficulty={normDifficulty} onExit={onExit} />;
+  } else if (isIntroductionToSolution) {
+    content = <IntroductionToSolutionLevel1GamePage difficulty={normDifficulty} onExit={onExit} />;
   } else if (isConcentrationTerms) {
     content = <ConcentrationTermsLevel1GamePage difficulty={normDifficulty} onExit={onExit} />;
   } else if (isRaoultsLaw) {

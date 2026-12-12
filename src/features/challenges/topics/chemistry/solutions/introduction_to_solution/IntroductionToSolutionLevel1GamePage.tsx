@@ -169,11 +169,13 @@ const RatioVessel3D = ({
   showRatio,
   isVerified,
   stageIndex,
+  showLabels,
 }: {
   mixture: BinaryMixture;
   showRatio: boolean;
   isVerified: boolean;
   stageIndex: number;
+  showLabels: boolean;
 }) => {
   const slideGroupRef = useRef<THREE.Group>(null);
   const vesselRef = useRef<THREE.Group>(null);
@@ -275,20 +277,40 @@ const RatioVessel3D = ({
         })}
       </group>
 
-      {/* Ratio Badges when Highlight 3D Ratio is ON */}
-      {showRatio && (
-        <>
-          <Html position={[0, 1.55, 0]} center>
-            <div className="px-2.5 py-0.5 rounded-full bg-white/95 border border-slate-300 shadow-md text-[11px] font-mono font-black text-slate-800 whitespace-nowrap pointer-events-none">
-              {topComponent.name}: {topComponent.pct}%{isVerified ? ' (Solute)' : ''}
-            </div>
-          </Html>
-          <Html position={[0, -1.58, 0]} center>
-            <div className="px-2.5 py-0.5 rounded-full bg-white/95 border border-slate-300 shadow-md text-[11px] font-mono font-black text-[#0284C7] whitespace-nowrap pointer-events-none">
-              {bottomComponent.name}: {bottomComponent.pct}%{isVerified ? ' (Solvent)' : ''}
-            </div>
-          </Html>
-        </>
+      {/* Component Percentages Pill right at the bottom of the 3D glass */}
+      {showLabels && (
+        <Html position={[0, -1.62, 0]} center>
+          <div className="px-3.5 py-1 rounded-full bg-white/95 border border-slate-200 shadow-md flex items-center gap-2.5 text-xs font-extrabold text-slate-700 whitespace-nowrap pointer-events-none">
+            <span className="flex items-center gap-1.5">
+              <span
+                className="w-3 h-3 rounded-full ring-1 ring-black/10 shrink-0"
+                style={{ backgroundColor: mixture.compA.color }}
+              />
+              <span>
+                {mixture.compA.name} ({mixture.compA.pct}%)
+              </span>
+            </span>
+            <span className="text-slate-300">•</span>
+            <span className="flex items-center gap-1.5">
+              <span
+                className="w-3 h-3 rounded-full ring-1 ring-black/10 shrink-0"
+                style={{ backgroundColor: mixture.compB.color }}
+              />
+              <span>
+                {mixture.compB.name} ({mixture.compB.pct}%)
+              </span>
+            </span>
+          </div>
+        </Html>
+      )}
+
+      {/* Top Solute Badge when separated */}
+      {showLabels && showRatio && (
+        <Html position={[0, 1.55, 0]} center>
+          <div className="px-2.5 py-0.5 rounded-full bg-white/95 border border-slate-300 shadow-md text-[11px] font-mono font-black text-slate-800 whitespace-nowrap pointer-events-none">
+            {topComponent.name}: {topComponent.pct}%{isVerified ? ' (Solute)' : ''}
+          </div>
+        </Html>
       )}
     </group>
   );
@@ -296,7 +318,7 @@ const RatioVessel3D = ({
 
 interface StageEntry {
   id: BinaryMixture['id'];
-  askFor: 'solvent' | 'solute';
+  askComp: ComponentChoice;
 }
 
 function buildRandomizedStages(): StageEntry[] {
@@ -305,19 +327,12 @@ function buildRandomizedStages(): StageEntry[] {
     const j = Math.floor(Math.random() * (i + 1));
     [ids[i], ids[j]] = [ids[j], ids[i]];
   }
-  const roles: Array<'solvent' | 'solute'> = [
-    'solvent',
-    'solute',
-    'solvent',
-    'solute',
-    'solvent',
-    'solute',
-  ];
-  for (let i = roles.length - 1; i > 0; i--) {
+  const comps: ComponentChoice[] = ['A', 'B', 'A', 'B', 'A', 'B'];
+  for (let i = comps.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [roles[i], roles[j]] = [roles[j], roles[i]];
+    [comps[i], comps[j]] = [comps[j], comps[i]];
   }
-  return ids.map((id, idx) => ({ id, askFor: roles[idx] }));
+  return ids.map((id, idx) => ({ id, askComp: comps[idx] }));
 }
 
 export default function IntroductionToSolutionLevel1GamePage({
@@ -333,7 +348,7 @@ export default function IntroductionToSolutionLevel1GamePage({
   const [stages, setStages] = useState<StageEntry[]>(() =>
     SOLUTE_SOLVENT_MIXTURES.map((m, i) => ({
       id: m.id,
-      askFor: i % 2 === 0 ? 'solvent' : 'solute',
+      askComp: i % 2 === 0 ? 'A' : 'B',
     }))
   );
   const [stageIndex, setStageIndex] = useState(0);
@@ -354,13 +369,10 @@ export default function IntroductionToSolutionLevel1GamePage({
   const currentStage = stages[stageIndex] || stages[0];
   const activeMixture =
     SOLUTE_SOLVENT_MIXTURES.find((m) => m.id === currentStage.id) || SOLUTE_SOLVENT_MIXTURES[0];
-  const expectedChoice: ComponentChoice =
-    currentStage.askFor === 'solvent'
-      ? activeMixture.solvent
-      : activeMixture.solvent === 'A'
-      ? 'B'
-      : 'A';
-  const roleLabel = currentStage.askFor === 'solvent' ? 'Solvent' : 'Solute';
+  const targetComp =
+    currentStage.askComp === 'A' ? activeMixture.compA : activeMixture.compB;
+  const expectedRole: 'solvent' | 'solute' =
+    currentStage.askComp === activeMixture.solvent ? 'solvent' : 'solute';
   const isVerified = verifiedIds.includes(activeMixture.id);
   const isCompleted = verifiedIds.length === SOLUTE_SOLVENT_MIXTURES.length;
 
@@ -371,18 +383,18 @@ export default function IntroductionToSolutionLevel1GamePage({
     }
   };
 
-  const handlePredict = (choice: ComponentChoice) => {
+  const handlePredict = (guessRole: 'solvent' | 'solute') => {
     clearAutoAdvance();
-    if (expectedChoice !== choice) {
+    if (expectedRole !== guessRole) {
       setCorrectBadge(null);
       setErrorFeedback({ reason: activeMixture.reason });
       return;
     }
 
-    const chosenComp = choice === 'A' ? activeMixture.compA : activeMixture.compB;
+    const roleLabel = expectedRole === 'solvent' ? 'Solvent' : 'Solute';
     setErrorFeedback(null);
     setShowRatio(true);
-    setCorrectBadge(`Correct! ${chosenComp.name} (${chosenComp.pct}%) is ${roleLabel}`);
+    setCorrectBadge(`Correct! ${targetComp.name} (${targetComp.pct}%) is ${roleLabel}`);
 
     const nextVerified = verifiedIds.includes(activeMixture.id)
       ? verifiedIds
@@ -429,6 +441,7 @@ export default function IntroductionToSolutionLevel1GamePage({
             showRatio={showRatio}
             isVerified={isVerified}
             stageIndex={stageIndex}
+            showLabels={gameStarted}
           />
 
           <OrbitControls
@@ -496,38 +509,22 @@ export default function IntroductionToSolutionLevel1GamePage({
                         1
                       </div>
                       <h3 className="font-extrabold text-sm sm:text-base text-slate-800 leading-tight">
-                        Pick Solvent or Solute
+                        Check Target &amp; Percentages
                       </h3>
                     </div>
                     <p className="text-slate-600 font-medium text-xs sm:text-sm leading-snug mt-2.5">
-                      Inspect the mixture at the top and choose the requested Solvent or Solute component.
+                      Look at the Target component at the top and check both percentages in the mixture.
                     </p>
                   </div>
 
                   <div className="w-full h-32 sm:h-40 rounded-xl overflow-hidden bg-slate-950 border border-slate-800 shadow-inner flex items-center justify-center p-3 mt-3">
                     <div className="bg-white rounded-xl p-3 shadow-md flex flex-col items-center gap-2 w-full max-w-[220px]">
-                      <div className="flex items-center gap-1.5">
-                        {['80% EtOH', 'Brass', 'Air'].map((m, idx) => (
-                          <span
-                            key={m}
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${
-                              idx === 0
-                                ? 'bg-[#0284C7] text-white border-[#0284C7]'
-                                : 'bg-slate-50 text-slate-700 border-slate-200'
-                            }`}
-                          >
-                            {m}
-                          </span>
-                        ))}
-                      </div>
-                      <div className="grid grid-cols-2 gap-1.5 w-full">
-                        <span className="py-1 rounded-full bg-indigo-600 text-white text-[9.5px] font-bold text-center">
-                          Ethanol is Solvent
-                        </span>
-                        <span className="py-1 rounded-full bg-emerald-600 text-white text-[9.5px] font-bold text-center">
-                          Water is Solvent
-                        </span>
-                      </div>
+                      <span className="text-[10px] font-black text-[#0284C7] bg-sky-50 border border-sky-200 px-2.5 py-1 rounded-full">
+                        Target: Copper → Solute or Solvent?
+                      </span>
+                      <span className="text-[10px] font-mono font-bold text-slate-700">
+                        Copper (70%) + Zinc (30%)
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -540,22 +537,21 @@ export default function IntroductionToSolutionLevel1GamePage({
                         2
                       </div>
                       <h3 className="font-extrabold text-sm sm:text-base text-slate-800 leading-tight">
-                        Highlight 3D Ratio
+                        Choose Solute or Solvent
                       </h3>
                     </div>
                     <p className="text-slate-600 font-medium text-xs sm:text-sm leading-snug mt-2.5">
-                      Tap Highlight 3D Ratio to separate the two components inside the 3D glass.
+                      Tap Solute or Solvent at the bottom for the Target component!
                     </p>
                   </div>
 
                   <div className="w-full h-32 sm:h-40 rounded-xl overflow-hidden bg-slate-950 border border-slate-800 shadow-inner flex items-center justify-center p-3 mt-3">
-                    <div className="bg-white rounded-xl p-3 shadow-md flex flex-col items-center gap-2.5 w-full max-w-[220px]">
-                      <div className="flex items-center gap-2 text-[#0284C7] font-black text-xs">
-                        <Layers className="w-5 h-5" />
-                        <span>80% vs 20%</span>
-                      </div>
-                      <span className="px-4 py-1 rounded-full bg-[#0284C7] text-white text-[10px] font-mono font-bold uppercase">
-                        Highlight 3D Ratio
+                    <div className="bg-white rounded-xl p-3 shadow-md flex items-center justify-center gap-2 w-full max-w-[220px]">
+                      <span className="flex-1 py-1.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold text-center">
+                        Solute
+                      </span>
+                      <span className="flex-1 py-1.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold text-center">
+                        Solvent
                       </span>
                     </div>
                   </div>
@@ -615,29 +611,18 @@ export default function IntroductionToSolutionLevel1GamePage({
               </button>
             </header>
 
-            {/* Single Active Mixture Tab on top of the 3D Glass */}
-            <div className="flex flex-col items-center gap-1.5 pt-1">
-              <div className="px-3.5 py-1.5 rounded-full bg-sky-50/95 border border-sky-200 text-slate-800 shadow-sm flex items-center gap-2 flex-wrap justify-center select-none">
-                <span className="flex items-center gap-1.5 text-xs font-extrabold">
-                  <span
-                    className="w-3.5 h-3.5 rounded-full shadow-inner ring-1 ring-black/10 shrink-0"
-                    style={{ backgroundColor: activeMixture.compA.color }}
-                  />
-                  <span>
-                    {activeMixture.compA.name} ({activeMixture.compA.pct}%)
-                  </span>
+            {/* Compact Single-Line Target Prompt on top of the 3D Glass */}
+            <div className="flex flex-col items-center gap-1.5 pt-0.5">
+              <div className="px-3 py-1 rounded-full bg-sky-50/95 border border-sky-200 text-slate-800 shadow-xs flex items-center gap-1.5 whitespace-nowrap select-none">
+                <span className="text-[11px] sm:text-xs font-black text-[#0284C7]">Target:</span>
+                <span
+                  className="w-3 h-3 rounded-full shadow-inner ring-1 ring-black/10 shrink-0"
+                  style={{ backgroundColor: targetComp.color }}
+                />
+                <span className="text-[11px] sm:text-xs font-extrabold text-slate-900">
+                  {targetComp.name} — Solute or Solvent?
                 </span>
-                <span className="text-slate-400 font-bold text-xs">+</span>
-                <span className="flex items-center gap-1.5 text-xs font-extrabold">
-                  <span
-                    className="w-3.5 h-3.5 rounded-full shadow-inner ring-1 ring-black/10 shrink-0"
-                    style={{ backgroundColor: activeMixture.compB.color }}
-                  />
-                  <span>
-                    {activeMixture.compB.name} ({activeMixture.compB.pct}%)
-                  </span>
-                </span>
-                <span className="text-[10px] font-mono font-bold bg-sky-100 text-sky-700 px-2 py-0.5 rounded-full">
+                <span className="text-[10px] font-mono font-bold bg-sky-100 text-sky-700 px-1.5 py-0.5 rounded-full">
                   {verifiedIds.length + (isVerified ? 0 : 1)}/{SOLUTE_SOLVENT_MIXTURES.length}
                 </span>
               </div>
@@ -651,49 +636,32 @@ export default function IntroductionToSolutionLevel1GamePage({
             </div>
           </div>
 
-          {/* Bottom Real 3D Simulation Control Dock */}
+          {/* Bottom Solute / Solvent Buttons */}
           <div className="w-full max-w-md mx-auto pointer-events-auto">
-            <div className="bg-white/95 backdrop-blur-xl border border-slate-200 rounded-2xl p-2.5 sm:p-3 shadow-xl space-y-2.5">
-              {/* Row 1: Predict Component A vs Component B as Solvent or Solute */}
-              <div className="grid grid-cols-2 gap-2">
+            <div className="bg-white/95 backdrop-blur-xl border border-slate-200 rounded-2xl p-2.5 sm:p-3 shadow-xl">
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
-                  onClick={() => handlePredict('A')}
-                  className={`py-2 px-2 rounded-full font-bold text-[11px] sm:text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 ${
-                    isVerified && expectedChoice === 'A'
+                  onClick={() => handlePredict('solute')}
+                  className={`py-2.5 px-3 rounded-full font-bold text-xs sm:text-sm transition-all cursor-pointer flex items-center justify-center active:scale-95 ${
+                    isVerified && expectedRole === 'solute'
                       ? 'bg-emerald-600 text-white shadow-md ring-2 ring-emerald-300'
                       : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200'
                   }`}
                 >
-                  <span>{activeMixture.compA.name} is {roleLabel}</span>
+                  <span>Solute</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => handlePredict('B')}
-                  className={`py-2 px-2 rounded-full font-bold text-[11px] sm:text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 ${
-                    isVerified && expectedChoice === 'B'
+                  onClick={() => handlePredict('solvent')}
+                  className={`py-2.5 px-3 rounded-full font-bold text-xs sm:text-sm transition-all cursor-pointer flex items-center justify-center active:scale-95 ${
+                    isVerified && expectedRole === 'solvent'
                       ? 'bg-emerald-600 text-white shadow-md ring-2 ring-emerald-300'
                       : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200'
                   }`}
                 >
-                  <span>{activeMixture.compB.name} is {roleLabel}</span>
-                </button>
-              </div>
-
-              {/* Row 3: Toggle Highlight 3D Ratio */}
-              <div className="flex items-center justify-center pt-0.5 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setShowRatio((prev) => !prev)}
-                  className={`w-full py-2 rounded-full font-mono font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 ${
-                    showRatio
-                      ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-md shadow-rose-600/25'
-                      : 'bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-sm shadow-sky-600/25'
-                  }`}
-                >
-                  {showRatio ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  <span>{showRatio ? 'Hide 3D Ratio' : 'Highlight 3D Ratio'}</span>
+                  <span>Solvent</span>
                 </button>
               </div>
             </div>
@@ -723,14 +691,26 @@ export default function IntroductionToSolutionLevel1GamePage({
                   {errorFeedback.reason}
                 </div>
 
-                <div className="flex justify-center pt-1">
+                <div className="flex items-center gap-2.5 pt-1">
                   <button
                     type="button"
                     onClick={() => setErrorFeedback(null)}
-                    className="px-8 py-2 bg-slate-900 hover:bg-slate-800 text-white font-mono font-bold text-xs uppercase tracking-wider rounded-full shadow-md flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                    className="flex-1 py-2 px-3 bg-slate-900 hover:bg-slate-800 text-white font-mono font-bold text-xs uppercase tracking-wider rounded-full shadow-md flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>Retry</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setErrorFeedback(null);
+                      setShowConceptsModal(true);
+                    }}
+                    className="flex-1 py-2 px-3 bg-sky-600 hover:bg-sky-500 text-white font-mono font-bold text-xs uppercase tracking-wider rounded-full shadow-md shadow-sky-600/25 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                  >
+                    <BookOpen className="w-3.5 h-3.5" />
+                    <span>Explanation</span>
                   </button>
                 </div>
               </div>

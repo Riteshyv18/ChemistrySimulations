@@ -2780,6 +2780,35 @@
           }
         },
         {
+          "topicId": "102",
+          "topicName": "Types of Solutions",
+          "coreConcept": "Classification of solutions into Solid, Liquid, and Gaseous solutions based on the physical state of the solvent and solute (NCERT Table 1.1).",
+          "keyFormulas": [
+            {
+              "formula": "Gaseous Solution: Gas, Liquid, or Solid solute in Gas solvent",
+              "label": "Gaseous Solution"
+            },
+            {
+              "formula": "Liquid Solution: Gas, Liquid, or Solid solute in Liquid solvent",
+              "label": "Liquid Solution"
+            },
+            {
+              "formula": "Solid Solution: Gas, Liquid, or Solid solute in Solid solvent",
+              "label": "Solid Solution"
+            }
+          ],
+          "theory": {
+            "basics": "Solutions are classified into **three main types** — **Gaseous**, **Liquid**, and **Solid** — depending on the physical state of the solvent.\n\n- **Gaseous Solutions:** Camphor in N₂ (Solid in Gas), Chloroform in N₂ (Liquid in Gas), Air (Gas in Gas).\n- **Liquid Solutions:** O₂ in Water (Gas in Liquid), Ethanol in Water (Liquid in Liquid), Sugar in Water (Solid in Liquid).\n- **Solid Solutions:** H₂ in Palladium (Gas in Solid), Amalgam of Hg with Na (Liquid in Solid), Copper in Gold (Solid in Solid).",
+            "fullConcept": "## Nine Types of Solutions\n\nEvery combination of Gas, Liquid, and Solid solute with Gas, Liquid, and Solid solvent forms 9 possible types of solutions, grouped by the solvent's physical state."
+          },
+          "challenges": {
+            "easy": {
+              "title": "3D Physical-State Phase Lab — Level 1",
+              "description": "Observe 3D lattice, liquid, and gas particle behavior to classify Solid, Liquid, and Gaseous solutions."
+            }
+          }
+        },
+        {
           "topicId": "9",
           "topicName": "Concentration Terms",
           "coreConcept": "Quantitative expressions of solution composition: Molarity, Molality, Mole Fraction, ppm, and Mass percentage.",

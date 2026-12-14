@@ -182,6 +182,14 @@ const IntroductionToSolutionLevel1GamePage = dynamic<{ difficulty?: string; onEx
   { ssr: false, loading: LoadingFallback }
 );
 
+const TypesOfSolutionsLevel1GamePage = dynamic<{ difficulty?: string; onExit?: () => void }>(
+  () =>
+    import(
+      "@/features/challenges/topics/chemistry/solutions/types_of_solutions/TypesOfSolutionsLevel1GamePage"
+    ).then((mod) => mod.default),
+  { ssr: false, loading: LoadingFallback }
+);
+
 const ConcentrationTermsLevel1GamePage = dynamic<{ difficulty?: string; onExit?: () => void }>(
   () =>
     import(
@@ -745,8 +753,15 @@ export function ChallengeDispatcher({
     normTopic === "introduction_to_solution" ||
     normTopic.includes("introduction-to-solution");
 
+  const isTypesOfSolutions =
+    normTopic === "102" ||
+    normTopic === "types-of-solutions" ||
+    normTopic === "types_of_solutions" ||
+    normTopic.includes("types-of-solution");
+
   const isConcentrationTerms =
     !isIntroductionToSolution &&
+    !isTypesOfSolutions &&
     (normTopic === "9" ||
       normTopic === "concentration-terms" ||
       normTopic === "concentration_terms" ||
@@ -1029,6 +1044,8 @@ export function ChallengeDispatcher({
     content = <ElectrodePotentialLevel1GamePage difficulty={normDifficulty} onExit={onExit} />;
   } else if (isIntroductionToSolution) {
     content = <IntroductionToSolutionLevel1GamePage difficulty={normDifficulty} onExit={onExit} />;
+  } else if (isTypesOfSolutions) {
+    content = <TypesOfSolutionsLevel1GamePage difficulty={normDifficulty} onExit={onExit} />;
   } else if (isConcentrationTerms) {
     content = <ConcentrationTermsLevel1GamePage difficulty={normDifficulty} onExit={onExit} />;
   } else if (isRaoultsLaw) {

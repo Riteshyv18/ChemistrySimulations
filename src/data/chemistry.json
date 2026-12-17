@@ -2809,6 +2809,35 @@
           }
         },
         {
+          "topicId": "103",
+          "topicName": "Solubility",
+          "coreConcept": "Like Dissolves Like, Lattice Energy vs. Hydration Energy, and Temperature effects (endothermic vs. exothermic solid & gas dissolution).",
+          "keyFormulas": [
+            {
+              "formula": "ΔH_sol = ΔH_lattice + ΔH_hydration",
+              "label": "Enthalpy of Solution"
+            },
+            {
+              "formula": "Dissolution favored when |ΔH_hydration| > ΔH_lattice",
+              "label": "Ionic Solubility Rule"
+            },
+            {
+              "formula": "Gas + Liquid ⇌ Solution (ΔH < 0); Cooling ↑ Solubility",
+              "label": "Gas Solubility & Temperature"
+            }
+          ],
+          "theory": {
+            "basics": "**Solubility** is the maximum amount of solute that can dissolve in a given amount of solvent at a specific temperature.\n\n- **Like Dissolves Like:** Polar/ionic solutes dissolve in polar solvents (H₂O), while non-polar solutes dissolve in non-polar solvents (C₆H₆).\n- **Hydration vs. Lattice Energy:** Ionic salts dissolve when hydration energy overcomes lattice energy.",
+            "fullConcept": "## Factors Affecting Solubility\n\n1. **Nature of Solute & Solvent:** Ion-dipole interactions stabilize ions in water; London dispersion forces stabilize non-polar molecules in benzene.\n2. **Effect of Temperature on Solids:** Endothermic dissolution (ΔH_sol > 0, e.g., KNO₃) increases with temperature; exothermic dissolution (ΔH_sol < 0, e.g., Li₂SO₄) decreases with heating.\n3. **Effect of Temperature on Gases:** Gas dissolution in liquids is always exothermic (ΔH < 0), so heating expels gas and cooling increases solubility."
+          },
+          "challenges": {
+            "easy": {
+              "title": "3D Ion-Dipole Dissolution & Hydration Lab — Level 1",
+              "description": "Select the right solvent and temperature condition to test dissolution, hydration shells, precipitation, and gas solubility in 3D."
+            }
+          }
+        },
+        {
           "topicId": "9",
           "topicName": "Concentration Terms",
           "coreConcept": "Quantitative expressions of solution composition: Molarity, Molality, Mole Fraction, ppm, and Mass percentage.",

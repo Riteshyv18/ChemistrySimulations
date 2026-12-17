@@ -190,6 +190,14 @@ const TypesOfSolutionsLevel1GamePage = dynamic<{ difficulty?: string; onExit?: (
   { ssr: false, loading: LoadingFallback }
 );
 
+const SolubilityLevel1GamePage = dynamic<{ difficulty?: string; onExit?: () => void }>(
+  () =>
+    import(
+      "@/features/challenges/topics/chemistry/solutions/solubility/SolubilityLevel1GamePage"
+    ).then((mod) => mod.default),
+  { ssr: false, loading: LoadingFallback }
+);
+
 const ConcentrationTermsLevel1GamePage = dynamic<{ difficulty?: string; onExit?: () => void }>(
   () =>
     import(
@@ -595,14 +603,15 @@ export function ChallengeDispatcher({
       (normTopic === "4" || normTopic.includes("ionic") || normTopic.includes("ph")));
 
   const isSolubilityProduct =
-    normTopic === "25" ||
-    normTopic === "solubility-product" ||
-    normTopic.includes("solubility-product") ||
-    normTopic.includes("solubility") ||
-    normTopic.includes("ksp") ||
-    normTopic.includes("common-ion") ||
-    ((normModule.includes("equilibrium") || normModule === "m6") &&
-      (normTopic === "5" || normTopic.includes("solubility") || normTopic.includes("common")));
+    !(normModule.includes("solution") || normModule === "m3") &&
+    normTopic !== "103" &&
+    (normTopic === "25" ||
+      normTopic === "solubility-product" ||
+      normTopic.includes("solubility-product") ||
+      normTopic.includes("ksp") ||
+      normTopic.includes("common-ion") ||
+      ((normModule.includes("equilibrium") || normModule === "m6") &&
+        (normTopic === "5" || normTopic.includes("solubility") || normTopic.includes("common"))));
 
   const isFirstLawThermodynamics =
     normTopic === "26" ||
@@ -759,9 +768,17 @@ export function ChallengeDispatcher({
     normTopic === "types_of_solutions" ||
     normTopic.includes("types-of-solution");
 
+  const isSolubility =
+    !isSolubilityProduct &&
+    (normTopic === "103" ||
+      normTopic === "solubility" ||
+      ((normModule.includes("solution") || normModule === "m3") &&
+        normTopic.includes("solubility")));
+
   const isConcentrationTerms =
     !isIntroductionToSolution &&
     !isTypesOfSolutions &&
+    !isSolubility &&
     (normTopic === "9" ||
       normTopic === "concentration-terms" ||
       normTopic === "concentration_terms" ||
@@ -1046,6 +1063,8 @@ export function ChallengeDispatcher({
     content = <IntroductionToSolutionLevel1GamePage difficulty={normDifficulty} onExit={onExit} />;
   } else if (isTypesOfSolutions) {
     content = <TypesOfSolutionsLevel1GamePage difficulty={normDifficulty} onExit={onExit} />;
+  } else if (isSolubility) {
+    content = <SolubilityLevel1GamePage difficulty={normDifficulty} onExit={onExit} />;
   } else if (isConcentrationTerms) {
     content = <ConcentrationTermsLevel1GamePage difficulty={normDifficulty} onExit={onExit} />;
   } else if (isRaoultsLaw) {
@@ -1130,7 +1149,7 @@ export function ChallengeDispatcher({
     <CanvasErrorBoundary>
       <div className="w-full h-screen h-[100dvh] overflow-hidden bg-[#070D1E] select-none relative">
         {/* ─── TOP LEFT CANVAS: EXIT BUTTON (For full-screen canvases without integrated header) ─── */}
-        {showExitButton && !isAromaticEas && !isAlkyneReactions && !isAlkeneAddition && !isAlkaneHalogenation && !isCarboxylicAcidityHvz && !isAldolCannizzaro && !isQualitativeTests && !isCarbonylStructureDimerization && !isNucleophilicAddition && !isCrystalPacking && !isUnitCellBuilder && !isSolidStateClassification && !isRefiningOfMetals && !isReductionExtraction && !isCrushingRoastingCalcination && !isOreConcentration && !isGibbsFreeEnergy && !isEntropy && !isHesssLaw && !isEnthalpyHeatCapacity && !isFirstLawThermodynamics && !isSolubilityProduct && !isIonicEquilibrium && !isLeChatelier && !isEquilibriumConstant && !isChemicalEquilibrium && !isCollisionTheory && !isReactionRateControl && !isActivationEnergy && !isRateLawHalfLife && !isConcentrationTerms && !isRaoultsLaw && !isColligativeProperties && !isOsmoticPressure && !isSolutions && !isGalvanicCell && !isElectronIonFlow && !isElectrodePotential && !isElectrolysis && !isDualNature && !isAtomicOrbitals && !isElectronicConfig && !isBohr && !isVsepr && !isQuantumNumbers && !isHybridizationLevel1 && !isHybridizationLevel2 && !isHybridizationLevel3 && !isMotLevel1 && !isMotLevel2 && !isMotLevel3 && (
+        {showExitButton && !isAromaticEas && !isAlkyneReactions && !isAlkeneAddition && !isAlkaneHalogenation && !isCarboxylicAcidityHvz && !isAldolCannizzaro && !isQualitativeTests && !isCarbonylStructureDimerization && !isNucleophilicAddition && !isCrystalPacking && !isUnitCellBuilder && !isSolidStateClassification && !isRefiningOfMetals && !isReductionExtraction && !isCrushingRoastingCalcination && !isOreConcentration && !isGibbsFreeEnergy && !isEntropy && !isHesssLaw && !isEnthalpyHeatCapacity && !isFirstLawThermodynamics && !isSolubilityProduct && !isIonicEquilibrium && !isLeChatelier && !isEquilibriumConstant && !isChemicalEquilibrium && !isCollisionTheory && !isReactionRateControl && !isActivationEnergy && !isRateLawHalfLife && !isIntroductionToSolution && !isTypesOfSolutions && !isSolubility && !isConcentrationTerms && !isRaoultsLaw && !isColligativeProperties && !isOsmoticPressure && !isSolutions && !isGalvanicCell && !isElectronIonFlow && !isElectrodePotential && !isElectrolysis && !isDualNature && !isAtomicOrbitals && !isElectronicConfig && !isBohr && !isVsepr && !isQuantumNumbers && !isHybridizationLevel1 && !isHybridizationLevel2 && !isHybridizationLevel3 && !isMotLevel1 && !isMotLevel2 && !isMotLevel3 && (
           <div className="absolute top-0.9 sm:top-1.6 left-2 sm:left-3.5 z-[60] pointer-events-auto">
             <button
               type="button"

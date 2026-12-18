@@ -124,6 +124,14 @@ export function findTopic(
         t.topicId === "103"
       )
         return true;
+      if (
+        (norm === "henrys-law" ||
+          norm === "henry-law" ||
+          norm === "henry-laws" ||
+          norm.includes("henry")) &&
+        t.topicId === "104"
+      )
+        return true;
       if ((norm.includes("concentration") || norm === "concentration-terms") && t.topicId === "9") return true;
       if ((norm.includes("raoult") || norm === "raoults-law") && t.topicId === "10") return true;
       if ((norm.includes("colligative") || norm === "colligative-properties") && t.topicId === "11") return true;

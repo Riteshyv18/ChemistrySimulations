@@ -2838,6 +2838,35 @@
           }
         },
         {
+          "topicId": "104",
+          "topicName": "Henry's Law",
+          "coreConcept": "Partial pressure vs. dissolved gas mole fraction (p = K_H · χ), inverse K_H solubility comparison, temperature effects, scuba decompression, and chemical deviations.",
+          "keyFormulas": [
+            {
+              "formula": "p = K_H · χ_gas",
+              "label": "Henry's Law"
+            },
+            {
+              "formula": "C = k · p  (C₁ / P₁ = C₂ / P₂)",
+              "label": "Molar Solubility Scaling"
+            },
+            {
+              "formula": "Higher K_H ⇒ Lower Gas Solubility at fixed P",
+              "label": "Inverse K_H Rule"
+            }
+          ],
+          "theory": {
+            "basics": "**Henry's Law** states that at constant temperature, the solubility of a gas in a liquid is directly proportional to the partial pressure of the gas above the liquid: **p = K_H · χ_gas**.\n\n- **Pressure Effect:** Increasing pressure pushes more gas into solution.\n- **K_H Comparison:** Higher K_H means lower solubility.\n- **Temperature Effect:** Heating increases K_H and lowers gas solubility.",
+            "fullConcept": "## Henry's Law & Applications\n\n1. **Pressure & Mole Fraction:** χ_gas = p / K_H.\n2. **Scuba Diving (The Bends):** Helium has a very high K_H (very low solubility in blood), reducing dangerous N₂ bubble formation during ascent.\n3. **Deviations:** Gases that react or ionize in water (like NH₃ or HCl) do not obey Henry's law."
+          },
+          "challenges": {
+            "easy": {
+              "title": "3D Piston Gas-Solubility Lab — Level 1",
+              "description": "Compress gas with a 3D piston, compare K_H values, and observe temperature & chemical deviation effects."
+            }
+          }
+        },
+        {
           "topicId": "9",
           "topicName": "Concentration Terms",
           "coreConcept": "Quantitative expressions of solution composition: Molarity, Molality, Mole Fraction, ppm, and Mass percentage.",

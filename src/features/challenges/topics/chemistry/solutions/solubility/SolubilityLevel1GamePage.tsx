@@ -793,6 +793,13 @@ export default function SolubilityLevel1GamePage({
                 given temperature. When no more solute can dissolve, the
                 solution is called <strong>saturated</strong>.
               </p>
+              <div className="pt-2">
+                <img
+                  src="/images/solutions/solubility/concept-of-solubility.webp"
+                  alt="Unsaturated, Saturated, and Supersaturated Solutions"
+                  className="w-full max-w-md mx-auto rounded-xl border border-slate-200 shadow-xs bg-white"
+                />
+              </div>
             </div>
 
             <div className="h-px bg-slate-100 w-full" />
@@ -818,9 +825,10 @@ export default function SolubilityLevel1GamePage({
                   <strong className="text-amber-700">
                     Non-Polar Solutes → Non-Polar Solvents:
                   </strong>{" "}
-                  Molecules without charges, like <strong>Naphthalene (C₁₀H₈)</strong>,
-                  do not mix with water. Instead, they dissolve easily in
-                  non-polar solvents like <strong>Benzene (C₆H₆)</strong>.
+                  Molecules without charges, like{" "}
+                  <strong>Naphthalene (C₁₀H₈)</strong>, do not mix with water.
+                  Instead, they dissolve easily in non-polar solvents like{" "}
+                  <strong>Benzene (C₆H₆)</strong>.
                 </li>
               </ul>
             </div>
@@ -894,6 +902,13 @@ export default function SolubilityLevel1GamePage({
                   while <strong>cooling (↓T) keeps more gas dissolved</strong>!
                 </li>
               </ul>
+              <div className="pt-2">
+                <img
+                  src="/images/solutions/solubility/temperature-solubility.webp"
+                  alt="Endothermic vs Exothermic Temperature Effects on Solubility"
+                  className="w-full max-w-md mx-auto rounded-xl border border-slate-200 shadow-xs bg-white"
+                />
+              </div>
             </div>
           </div>
 

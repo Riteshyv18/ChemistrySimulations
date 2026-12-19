@@ -729,6 +729,13 @@ export default function HenrysLawLevel1GamePage({
                 passing through the origin whose slope equals{" "}
                 <strong>K_H</strong>.
               </p>
+              <div className="pt-2">
+                <img
+                  src="/images/solutions/henrys_law/pressure-piston.webp"
+                  alt="Effect of Low Pressure vs High Pressure on Gas Solubility"
+                  className="w-full max-w-md mx-auto rounded-xl border border-slate-200 shadow-xs bg-white"
+                />
+              </div>
             </div>
 
             <div className="h-px bg-slate-100 w-full" />
@@ -813,6 +820,13 @@ export default function HenrysLawLevel1GamePage({
                   <strong>HCl</strong> in water).
                 </li>
               </ul>
+              <div className="pt-2">
+                <img
+                  src="/images/solutions/henrys_law/temperature-gas.webp"
+                  alt="Effect of Cold vs Warm Temperature on Gas Solubility"
+                  className="w-full max-w-md mx-auto rounded-xl border border-slate-200 shadow-xs bg-white"
+                />
+              </div>
             </div>
           </div>
 

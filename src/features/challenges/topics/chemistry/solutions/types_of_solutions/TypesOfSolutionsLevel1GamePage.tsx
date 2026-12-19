@@ -791,6 +791,13 @@ export default function TypesOfSolutionsLevel1GamePage({
                   <strong className="text-amber-700">Solid Solutions:</strong> Solvent is a <strong>Solid</strong> (e.g., <strong>H₂ in Palladium</strong> = Gas in Solid; <strong>Hg in Na Amalgam</strong> = Liquid in Solid; <strong>Copper in Gold</strong> = Solid in Solid).
                 </li>
               </ul>
+              <div className="pt-2">
+                <img
+                  src="/images/solutions/types_of_solutions/liquid-solid-solutions.webp"
+                  alt="Liquid and Solid Solutions"
+                  className="w-full max-w-md mx-auto rounded-xl border border-slate-200 shadow-xs bg-white"
+                />
+              </div>
             </div>
 
             <div className="h-px bg-slate-100 w-full" />
@@ -810,6 +817,13 @@ export default function TypesOfSolutionsLevel1GamePage({
                   <strong className="text-indigo-700">Camphor in N₂ Gas:</strong> Camphor is a solid that sublimes into N₂ gas, making it a <strong>Gaseous Solution</strong>!
                 </li>
               </ul>
+              <div className="pt-2">
+                <img
+                  src="/images/solutions/types_of_solutions/solid-solutions-alloy.webp"
+                  alt="Brass Substitutional Alloy vs H2 in Palladium Interstitial"
+                  className="w-full max-w-md mx-auto rounded-xl border border-slate-200 shadow-xs bg-white"
+                />
+              </div>
             </div>
 
             <div className="h-px bg-slate-100 w-full" />

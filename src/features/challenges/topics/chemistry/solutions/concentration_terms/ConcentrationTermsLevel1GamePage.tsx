@@ -1294,6 +1294,18 @@ export default function ConcentrationTermsLevel1GamePage({
               <p className="whitespace-pre-line leading-relaxed text-slate-600 font-medium">
                 {STAGE_EXPLANATIONS[currentStage.id]?.concept}
               </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                <img
+                  src="/images/solutions/concentration_terms/mass-based-molality.webp"
+                  alt="Mass-Based Concentration (Molality and Mole Fraction)"
+                  className="w-full rounded-xl border border-slate-200 shadow-xs bg-white"
+                />
+                <img
+                  src="/images/solutions/concentration_terms/volume-temperature-molarity.webp"
+                  alt="Volume Expansion and Molarity Change with Temperature"
+                  className="w-full rounded-xl border border-slate-200 shadow-xs bg-white"
+                />
+              </div>
             </div>
 
             {/* Formulas Cards Grid */}
@@ -1356,7 +1368,31 @@ export default function ConcentrationTermsLevel1GamePage({
                   <span className="w-2.5 h-2.5 rounded-full bg-purple-600" />
                   Key Concentration Terms Comparison
                 </h3>
-                <div className="overflow-x-auto rounded-xl border border-slate-200 shadow-2xs">
+                {/* Mobile Portrait Stacked Cards (prevents horizontal clipping) */}
+                <div className="sm:hidden space-y-2.5">
+                  {STAGE_EXPLANATIONS[currentStage.id]?.comparison?.map((row, rIdx) => (
+                    <div
+                      key={`comp-card-${rIdx}`}
+                      className="rounded-xl border border-slate-200 bg-white p-3 space-y-1.5 shadow-2xs"
+                    >
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="font-bold text-slate-900 text-xs">{row.term}</span>
+                        <span className="font-mono text-[11px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200">
+                          {row.formula}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-700">
+                        <strong className="text-slate-900">Temperature:</strong> {row.tempDependence}
+                      </p>
+                      <p className="text-[11px] text-slate-600 leading-snug">
+                        <strong className="text-slate-800">Context:</strong> {row.keyFeature}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop / Tablet Table */}
+                <div className="hidden sm:block overflow-x-auto rounded-xl border border-slate-200 shadow-2xs">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-100 text-slate-700 font-bold uppercase text-[10px] border-b border-slate-200">
                       <tr>

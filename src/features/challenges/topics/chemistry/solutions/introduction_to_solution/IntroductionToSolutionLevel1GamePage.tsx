@@ -825,6 +825,13 @@ export default function IntroductionToSolutionLevel1GamePage({
                   <strong className="text-indigo-700">Solute:</strong> The component present in the <strong>smaller quantity</strong> that dissolves into the solvent.
                 </li>
               </ul>
+              <div className="pt-2">
+                <img
+                  src="/images/solutions/introduction_to_solution/solute-solvent.webp"
+                  alt="Solute and Solvent forming a Homogeneous Solution"
+                  className="w-full max-w-md mx-auto rounded-xl border border-slate-200 shadow-xs bg-white"
+                />
+              </div>
             </div>
 
             <div className="h-px bg-slate-100 w-full" />
@@ -847,6 +854,13 @@ export default function IntroductionToSolutionLevel1GamePage({
                   <strong className="text-violet-700">Solid &amp; Gas Solutions:</strong> Alloys like <strong>Brass</strong> (70% Cu + 30% Zn) are solid solutions; <strong>Air</strong> (78% N₂ + 22% O₂) is a gas solution.
                 </li>
               </ul>
+              <div className="pt-2">
+                <img
+                  src="/images/solutions/introduction_to_solution/tricky-mixtures.webp"
+                  alt="Tricky Mixtures: 80% Ethanol + 20% Water and Brass Alloy"
+                  className="w-full max-w-md mx-auto rounded-xl border border-slate-200 shadow-xs bg-white"
+                />
+              </div>
             </div>
 
             <div className="h-px bg-slate-100 w-full" />

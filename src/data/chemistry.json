@@ -2867,6 +2867,35 @@
           }
         },
         {
+          "topicId": "105",
+          "topicName": "Ideal and Non-Ideal Solutions",
+          "coreConcept": "Raoult's law ideality (ΔH_mix = 0, ΔV_mix = 0), positive & negative deviations, intermolecular forces, and minimum/maximum-boiling azeotropes.",
+          "keyFormulas": [
+            {
+              "formula": "Ideal: ΔH_mix = 0, ΔV_mix = 0, P_obs = P_ideal",
+              "label": "Ideal Solution"
+            },
+            {
+              "formula": "Positive Deviation: P_obs > P_ideal, ΔH_mix > 0, ΔV_mix > 0",
+              "label": "Positive Deviation"
+            },
+            {
+              "formula": "Negative Deviation: P_obs < P_ideal, ΔH_mix < 0, ΔV_mix < 0",
+              "label": "Negative Deviation"
+            }
+          ],
+          "theory": {
+            "basics": "**Ideal Solutions** obey Raoult's law across all compositions (ΔH_mix = 0, ΔV_mix = 0).\n\n- **Positive Deviation:** Weakened A–B forces (ΔH_mix > 0, ΔV_mix > 0, P_obs > P_ideal, minimum-boiling azeotropes).\n- **Negative Deviation:** Stronger A–B forces (ΔH_mix < 0, ΔV_mix < 0, P_obs < P_ideal, maximum-boiling azeotropes).",
+            "fullConcept": "## Ideal & Non-Ideal Behaviour\n\n1. **Ideal:** Benzene + Toluene, n-Hexane + n-Heptane.\n2. **Positive:** Ethanol + Cyclohexane, Ethanol + Water (95.6% azeotrope), Acetone + CS₂.\n3. **Negative:** Chloroform + Acetone (H-bond), HNO₃ + Water (68% azeotrope)."
+          },
+          "challenges": {
+            "easy": {
+              "title": "3D Mixing & Deviation Chamber — Level 1",
+              "description": "Mix liquid pairs in 3D to observe volume expansion/contraction, ΔH_mix temperature shifts, and vapour pressure deviations."
+            }
+          }
+        },
+        {
           "topicId": "9",
           "topicName": "Concentration Terms",
           "coreConcept": "Quantitative expressions of solution composition: Molarity, Molality, Mole Fraction, ppm, and Mass percentage.",

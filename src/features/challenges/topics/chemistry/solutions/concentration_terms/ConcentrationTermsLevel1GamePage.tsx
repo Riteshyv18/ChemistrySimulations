@@ -276,8 +276,8 @@ const BeakerCamera = () => {
     const requiredDistByWidth = 3.10 / (2 * Math.tan(fovRad / 2) * aspect);
     const finalDist = Math.max(6.2, requiredDistByWidth);
 
-    // Looking at y = -0.55 centers the enlarged beaker cleanly between header and controls
-    camera.position.set(0, -0.55, finalDist);
+    // Slightly elevated camera (y = 1.15) looking at y = -0.55 gives a clean forward-tilted view of the meniscus
+    camera.position.set(0, 1.15, finalDist);
     camera.lookAt(0, -0.55, 0);
     camera.updateProjectionMatrix();
   }, [size.width, size.height, camera]);
@@ -864,10 +864,10 @@ export default function ConcentrationTermsLevel1GamePage({
   };
 
   return (
-    <div className="w-full h-full min-h-0 bg-white text-[#1E293B] relative overflow-hidden select-none font-sans">
+    <div className="w-full h-full min-h-0 bg-white text-[#1E293B] relative overflow-hidden select-none font-sans rounded-3xl border border-slate-200 shadow-xl">
       {/* ── STEP 1: MISSION SCREEN (EXACTLY MATCHING IMAGE 1) ───────────────── */}
       {introStep === 'mission' && (
-        <div className="absolute inset-0 z-40 flex flex-col justify-between p-4 sm:p-5 bg-white/98 backdrop-blur-md">
+        <div className="absolute inset-0 z-40 flex flex-col justify-between p-4 sm:p-5 bg-white/98 backdrop-blur-md rounded-3xl">
           {/* Top Exit */}
           <div className="w-full flex items-center justify-between z-10 shrink-0">
             <button
@@ -911,7 +911,7 @@ export default function ConcentrationTermsLevel1GamePage({
 
       {/* ── STEP 2: INSTRUCTIONS SCREEN (EXACTLY MATCHING IMAGE 2) ───────────── */}
       {introStep === 'instructions' && (
-        <div className="absolute inset-0 z-40 flex flex-col justify-between p-3 sm:p-4 bg-white/98 backdrop-blur-md overflow-y-auto">
+        <div className="absolute inset-0 z-40 flex flex-col justify-between p-3 sm:p-4 bg-white/98 backdrop-blur-md overflow-y-auto rounded-3xl">
           {/* Header */}
           <div className="w-full flex items-center justify-between shrink-0">
             <button
@@ -1064,8 +1064,8 @@ export default function ConcentrationTermsLevel1GamePage({
             makeDefault
             enableZoom={false}
             enablePan={false}
-            minPolarAngle={Math.PI / 2.14}
-            maxPolarAngle={Math.PI / 1.88}
+            minPolarAngle={Math.PI / 2.6}
+            maxPolarAngle={Math.PI / 2.05}
             rotateSpeed={1.1}
             enableDamping
             dampingFactor={0.06}
@@ -1112,8 +1112,8 @@ export default function ConcentrationTermsLevel1GamePage({
 
       {/* Stage Completion Banner Overlay */}
       {isStageCompleted && (
-        <div className="pointer-events-auto bg-slate-900/60 backdrop-blur-xs absolute inset-0 flex items-center justify-center p-4 z-40 animate-in fade-in zoom-in-95 duration-200">
-          <div className="bg-white rounded-2xl p-4 text-center max-w-xs shadow-2xl border border-emerald-300">
+        <div className="pointer-events-auto bg-slate-900/60 backdrop-blur-xs absolute inset-0 flex items-center justify-center p-4 z-40 animate-in fade-in zoom-in-95 duration-200 rounded-3xl">
+          <div className="bg-white rounded-3xl p-4 text-center max-w-xs shadow-2xl border border-emerald-300">
             <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-2 shadow-inner">
               <Trophy className="w-6 h-6" />
             </div>
@@ -1157,8 +1157,8 @@ export default function ConcentrationTermsLevel1GamePage({
 
       {/* ── Incorrect Submission Dialog Box Overlay (Matching Winning Dialog) ── */}
       {submitResult && !submitResult.isCorrect && (
-        <div className="pointer-events-auto bg-slate-900/60 backdrop-blur-xs absolute inset-0 flex items-center justify-center p-4 z-40 animate-in fade-in zoom-in-95 duration-200">
-          <div className="bg-white rounded-2xl p-5 text-center max-w-xs w-full shadow-2xl border border-rose-200">
+        <div className="pointer-events-auto bg-slate-900/60 backdrop-blur-xs absolute inset-0 flex items-center justify-center p-4 z-40 animate-in fade-in zoom-in-95 duration-200 rounded-3xl">
+          <div className="bg-white rounded-3xl p-5 text-center max-w-xs w-full shadow-2xl border border-rose-200">
             <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-2.5 shadow-inner">
               <RotateCcw className="w-6 h-6" />
             </div>
@@ -1259,7 +1259,7 @@ export default function ConcentrationTermsLevel1GamePage({
 
       {/* ── STEP 4: EXPLANATION MODAL / SCREEN (STANDARD RICH PEDAGOGICAL TEMPLATE) ── */}
       {showExplanation && (
-        <div className="absolute inset-0 z-50 flex flex-col justify-between bg-white overflow-hidden animate-in fade-in duration-200">
+        <div className="absolute inset-0 z-50 flex flex-col justify-between bg-white overflow-hidden animate-in fade-in duration-200 rounded-3xl">
           {/* Top Sticky Header */}
           <div className="w-full flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-200 bg-white/95 backdrop-blur-md shrink-0">
             <div>

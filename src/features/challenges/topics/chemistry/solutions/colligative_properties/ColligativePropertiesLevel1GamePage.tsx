@@ -86,8 +86,8 @@ const BeakerCamera = () => {
     const requiredDistByWidth = 3.10 / (2 * Math.tan(fovRad / 2) * aspect);
     const finalDist = Math.max(6.2, requiredDistByWidth);
 
-    // Looking at y = -0.55 centers the enlarged beaker cleanly between header and controls
-    camera.position.set(0, -0.55, finalDist);
+    // Slightly elevated camera (y = 1.15) looking at y = -0.55 gives a clean forward-tilted view of the meniscus
+    camera.position.set(0, 1.15, finalDist);
     camera.lookAt(0, -0.55, 0);
     camera.updateProjectionMatrix();
   }, [size.width, size.height, camera]);
@@ -766,8 +766,8 @@ export default function ColligativePropertiesLevel1GamePage({
             makeDefault
             enableZoom={false}
             enablePan={false}
-            minPolarAngle={Math.PI / 2.14}
-            maxPolarAngle={Math.PI / 1.88}
+            minPolarAngle={Math.PI / 2.6}
+            maxPolarAngle={Math.PI / 2.05}
             rotateSpeed={1.1}
             enableDamping
             dampingFactor={0.06}

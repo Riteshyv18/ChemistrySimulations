@@ -58,16 +58,26 @@ export default async function TopicPage({ params }: PageProps) {
         }
       />
 
-      {topic.topicId === "11" ? (
+      {topic.topicId === "11" || topic.topicId === "106" ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 mb-8">
-          {[
-            {
-              slug: "boiling-and-freezing-point",
-              title: "Boiling & Freezing Point Shift",
-              description:
-                "Adjust non-electrolyte solute (glucose) and water mass to observe Freezing Point Depression (ΔTf) and Boiling Point Elevation (ΔTb) in 3D.",
-            },
-          ].map((sim) => (
+          {(topic.topicId === "106"
+            ? [
+                {
+                  slug: "vant-hoff-balance",
+                  title: "Molar Mass Balance & van't Hoff (i)",
+                  description:
+                    "Weigh calculated vs. observed molar mass on a 3D dual-pan scale as solutes dissociate into ions or dimerize in solution.",
+                },
+              ]
+            : [
+                {
+                  slug: "boiling-and-freezing-point",
+                  title: "Boiling & Freezing Point Shift",
+                  description:
+                    "Adjust non-electrolyte solute (glucose) and water mass to observe Freezing Point Depression (ΔTf) and Boiling Point Elevation (ΔTb) in 3D.",
+                },
+              ]
+          ).map((sim) => (
             <div
               key={sim.slug}
               className="glass-card rounded-3xl p-6 border-2 border-cyan-400/50 shadow-[0_0_30px_rgba(0,240,255,0.14)] flex flex-col justify-between gap-5"
@@ -149,8 +159,14 @@ export default async function TopicPage({ params }: PageProps) {
           { icon: Target, label: "Interactive 3D", value: "Ready", accent: "emerald" },
           {
             icon: ClipboardList,
-            label: topic.topicId === "11" ? "Simulations" : "Tiers",
-            value: topic.topicId === "11" ? "1 Concept" : "3 Levels",
+            label:
+              topic.topicId === "11" || topic.topicId === "106"
+                ? "Simulations"
+                : "Tiers",
+            value:
+              topic.topicId === "11" || topic.topicId === "106"
+                ? "1 Concept"
+                : "3 Levels",
             accent: "cyan",
           },
           { icon: Star, label: "Simulation Engine", value: "WebGL", accent: "yellow" },

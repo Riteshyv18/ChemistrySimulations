@@ -155,11 +155,13 @@ const GlucoseMolecule3D = ({
 const ColligativeBeaker3D = ({
   soluteMoles,
   solventKg,
-  stage
+  stage,
+  isAutoplay = false
 }: {
   soluteMoles: number;
   solventKg: number;
   stage: StageConfig;
+  isAutoplay?: boolean;
 }) => {
   const beakerRadius = 1.15;
   const beakerHeight = 2.85;
@@ -293,7 +295,7 @@ const ColligativeBeaker3D = ({
         <meshStandardMaterial color="#FFFFFF" roughness={0.08} metalness={0.08} />
       </mesh>
 
-      {/* ── Floating Target Badge over Glass Top Rim (Spacing = beakerHeight/2 + 0.56) ── */}
+      {/* ── Floating Target / Live Temp Badge over Glass Top Rim ── */}
       <Html
         position={[0, beakerHeight / 2 + 0.56, 0]}
         center
@@ -302,10 +304,16 @@ const ColligativeBeaker3D = ({
       >
         <div className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#0F172A] text-white border border-slate-700/90 shadow-xl select-none whitespace-nowrap">
           <span className="text-[11px] sm:text-xs font-black tracking-wider text-emerald-400 uppercase">
-            TARGET:
+            {isAutoplay
+              ? stage.type === 'freezing'
+                ? 'Tf ='
+                : 'Tb ='
+              : 'TARGET:'}
           </span>
           <span className="text-xs sm:text-sm font-mono font-black text-white">
-            {stage.targetTemp > 0 ? `+${stage.targetTemp.toFixed(2)}` : stage.targetTemp.toFixed(2)} °C
+            {isAutoplay
+              ? `${currentTemp > 0 ? `+${currentTemp.toFixed(2)}` : currentTemp.toFixed(2)} °C`
+              : `${stage.targetTemp > 0 ? `+${stage.targetTemp.toFixed(2)}` : stage.targetTemp.toFixed(2)} °C`}
           </span>
         </div>
       </Html>
@@ -496,11 +504,6 @@ export default function ColligativePropertiesLevel1GamePage({
     isAutoplay ? 'playing' : 'mission'
   );
 
-  // Autoplay 9-second one-shot state + replay trigger
-  const [autoplayProgress, setAutoplayProgress] = useState(0);
-  const [autoplayFinished, setAutoplayFinished] = useState(false);
-  const [autoplayRunKey, setAutoplayRunKey] = useState(0);
-
   // Stages State
   const [currentStageIdx, setCurrentStageIdx] = useState(0);
   const currentStage = STAGES[currentStageIdx];
@@ -508,46 +511,6 @@ export default function ColligativePropertiesLevel1GamePage({
   // Sliders State (Solute in mol, Solvent in kg)
   const [soluteMoles, setSoluteMoles] = useState(currentStage.initialSoluteMoles);
   const [solventKg, setSolventKg] = useState(currentStage.initialSolventKg);
-
-  useEffect(() => {
-    if (!isAutoplay) return;
-    const DURATION_MS = 9000;
-    const start = performance.now();
-    let rafId = 0;
-
-    setAutoplayFinished(false);
-    setAutoplayProgress(0);
-
-    const tick = (now: number) => {
-      const elapsed = now - start;
-      const clamped = Math.min(elapsed, DURATION_MS);
-      const tSec = clamped / 1000;
-      setAutoplayProgress(clamped / DURATION_MS);
-      setSolventKg(1.0);
-
-      if (tSec < 4.5) {
-        // Phase 1 (0–4.5s): Freezing Point Depression (0 -> 3.00 mol)
-        setCurrentStageIdx(0);
-        const frac = tSec < 1.0 ? 0 : Math.min(1, (tSec - 1.0) / 2.6);
-        setSoluteMoles(Number((frac * 3.0).toFixed(2)));
-      } else {
-        // Phase 2 (4.5–9.0s): Boiling Point Elevation (0 -> 3.00 mol)
-        setCurrentStageIdx(1);
-        const frac = tSec < 5.2 ? 0 : Math.min(1, (tSec - 5.2) / 2.6);
-        setSoluteMoles(Number((frac * 3.0).toFixed(2)));
-      }
-
-      if (elapsed >= DURATION_MS) {
-        setAutoplayFinished(true);
-        return;
-      }
-
-      rafId = requestAnimationFrame(tick);
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [isAutoplay, autoplayRunKey]);
 
   // Modals & Completion State
   const [isStageCompleted, setIsStageCompleted] = useState(false);
@@ -815,9 +778,6 @@ export default function ColligativePropertiesLevel1GamePage({
             makeDefault
             enableZoom={false}
             enablePan={false}
-            enableRotate={!isAutoplay}
-            autoRotate={isAutoplay && !autoplayFinished}
-            autoRotateSpeed={0.9}
             minPolarAngle={Math.PI / 2.6}
             maxPolarAngle={Math.PI / 2.05}
             rotateSpeed={1.1}
@@ -834,6 +794,7 @@ export default function ColligativePropertiesLevel1GamePage({
             soluteMoles={soluteMoles}
             solventKg={solventKg}
             stage={currentStage}
+            isAutoplay={isAutoplay}
           />
         </Canvas>
       </div>
@@ -862,14 +823,30 @@ export default function ColligativePropertiesLevel1GamePage({
           </button>
         </header>
       ) : (
-        <header className="absolute top-3 left-0 right-0 z-20 px-3 flex justify-center pointer-events-none">
-          <div className="px-4 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-sky-200 shadow-sm flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-sky-500 animate-pulse" />
-            <span className="text-xs font-black text-slate-800">
-              {currentStage.type === 'freezing'
-                ? 'Freezing Point Depression (ΔTf = Kf · m)'
-                : 'Boiling Point Elevation (ΔTb = Kb · m)'}
-            </span>
+        <header className="absolute top-3 left-0 right-0 z-20 px-3 flex items-center justify-center gap-2 pointer-events-auto">
+          <div className="inline-flex items-center p-1 rounded-full bg-white/95 backdrop-blur-md border border-slate-200 shadow-sm gap-1">
+            <button
+              type="button"
+              onClick={() => setCurrentStageIdx(0)}
+              className={`px-3 py-1 rounded-full text-xs font-extrabold transition-all cursor-pointer ${
+                currentStageIdx === 0
+                  ? 'bg-[#0284C7] text-white shadow-xs'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              Freezing (ΔTf)
+            </button>
+            <button
+              type="button"
+              onClick={() => setCurrentStageIdx(1)}
+              className={`px-3 py-1 rounded-full text-xs font-extrabold transition-all cursor-pointer ${
+                currentStageIdx === 1
+                  ? 'bg-[#0284C7] text-white shadow-xs'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              Boiling (ΔTb)
+            </button>
           </div>
         </header>
       )}
@@ -965,9 +942,8 @@ export default function ColligativePropertiesLevel1GamePage({
         </div>
       )}
 
-      {/* ── Bottom Minimalist Floating Dock (or Autoplay Readout) ── */}
-      {!isAutoplay ? (
-        <footer className="absolute bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-20 pointer-events-auto w-[94%] max-w-2xl">
+      {/* ── Bottom Minimalist Floating Dock (2 Sliders; Submit hidden in Autoplay) ── */}
+      <footer className="absolute bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-20 pointer-events-auto w-[94%] max-w-2xl">
         <div className="bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-xl rounded-3xl px-4 sm:px-6 py-3.5 sm:py-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
           {/* Solute (Glucose, mol) */}
           <div className="flex-1 flex flex-col gap-1.5 min-w-0">
@@ -1019,49 +995,17 @@ export default function ColligativePropertiesLevel1GamePage({
             />
           </div>
 
-          <button
-            type="button"
-            onClick={handleSubmit}
-            className="px-5 sm:px-6 py-2.5 rounded-full bg-[#0284C7] hover:bg-[#0369A1] active:scale-95 text-white font-extrabold text-xs uppercase tracking-wider shadow-md transition-all cursor-pointer shrink-0"
-          >
-            Submit
-          </button>
+          {!isAutoplay && (
+            <button
+              type="button"
+              onClick={handleSubmit}
+              className="px-5 sm:px-6 py-2.5 rounded-full bg-[#0284C7] hover:bg-[#0369A1] active:scale-95 text-white font-extrabold text-xs uppercase tracking-wider shadow-md transition-all cursor-pointer shrink-0"
+            >
+              Submit
+            </button>
+          )}
         </div>
       </footer>
-      ) : (
-        <footer className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 pointer-events-auto w-[92%] max-w-md space-y-1.5">
-          <div className="bg-white/95 backdrop-blur-md border border-slate-200 shadow-lg rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-bold text-slate-700">
-            <span>
-              Solute: <strong className="font-mono text-purple-700">{soluteMoles.toFixed(2)} mol</strong>
-            </span>
-            <span>
-              m = <strong className="font-mono text-sky-700">{molality.toFixed(2)}</strong>
-            </span>
-            <span>
-              {currentStage.type === 'freezing' ? 'Tf' : 'Tb'}:{' '}
-              <strong className="font-mono text-slate-900">
-                {calculatedTemp > 0 ? `+${calculatedTemp.toFixed(2)}` : calculatedTemp.toFixed(2)} °C
-              </strong>
-            </span>
-            {autoplayFinished && (
-              <button
-                type="button"
-                onClick={() => setAutoplayRunKey((k) => k + 1)}
-                className="ml-1 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold text-[11px] uppercase tracking-wider shadow-sm transition-all cursor-pointer active:scale-95 shrink-0"
-              >
-                <RotateCcw className="w-3 h-3" />
-                <span>Replay</span>
-              </button>
-            )}
-          </div>
-          <div className="w-full h-1 bg-slate-200/80 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-sky-500 transition-none"
-              style={{ width: `${Math.round(autoplayProgress * 100)}%` }}
-            />
-          </div>
-        </footer>
-      )}
 
       {/* ── STEP 4: FULL-SCREEN EXPLANATION MODAL ─────────── */}
       {showExplanation && (

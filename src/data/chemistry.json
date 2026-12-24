@@ -2896,6 +2896,35 @@
           }
         },
         {
+          "topicId": "106",
+          "topicName": "Abnormal Molar Masses & van't Hoff Factor (i)",
+          "coreConcept": "Dissociation (i > 1) and association/dimerization (i < 1) in solution, observed vs. calculated molar mass (i = M_calc / M_obs), and degree of dissociation/association (α, β).",
+          "keyFormulas": [
+            {
+              "formula": "i = M_calc / M_obs = (1 + (n - 1)α)",
+              "label": "Dissociation (i > 1)"
+            },
+            {
+              "formula": "i = 1 - (1 - 1/n)β",
+              "label": "Association (i < 1)"
+            },
+            {
+              "formula": "ΔTb = i·Kb·m,  ΔTf = i·Kf·m,  Π = i·C·R·T",
+              "label": "Modified Colligative Equations"
+            }
+          ],
+          "theory": {
+            "basics": "**Abnormal Molar Mass** occurs when a solute dissociates into ions ($i > 1$, $M_{\\text{obs}} < M_{\\text{calc}}$) or associates into dimers/oligomers ($i < 1$, $M_{\\text{obs}} > M_{\\text{calc}}$).",
+            "fullConcept": "## van't Hoff Factor (i)\n\n1. **Dissociation:** $\\text{NaCl}$ ($n=2$), $\\text{CaCl}_2$ ($n=3$), $\\text{K}_4[\\text{Fe(CN)}_6]$ ($n=5$).\n2. **Association:** $\\text{CH}_3\\text{COOH}$ in Benzene dimerizes ($i \\approx 0.5$, $M_{\\text{obs}} \\approx 120\\text{ g/mol}$)."
+          },
+          "challenges": {
+            "easy": {
+              "title": "3D Dual-Pan Molar Mass Balance Scale",
+              "description": "Weigh calculated vs. observed molar mass in 3D as solutes dissociate into ions or dimerize in solution."
+            }
+          }
+        },
+        {
           "topicId": "9",
           "topicName": "Concentration Terms",
           "coreConcept": "Quantitative expressions of solution composition: Molarity, Molality, Mole Fraction, ppm, and Mass percentage.",

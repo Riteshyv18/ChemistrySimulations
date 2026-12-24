@@ -489,8 +489,17 @@ export default function ColligativePropertiesLevel1GamePage({
   difficulty = 'level1',
   onExit
 }: ColligativePropertiesLevel1GamePageProps) {
+  const isAutoplay = difficulty === 'autoplay';
+
   // Step Flow: 'mission' -> 'instructions' -> 'playing'
-  const [introStep, setIntroStep] = useState<'mission' | 'instructions' | 'playing'>('mission');
+  const [introStep, setIntroStep] = useState<'mission' | 'instructions' | 'playing'>(
+    isAutoplay ? 'playing' : 'mission'
+  );
+
+  // Autoplay 9-second one-shot state + replay trigger
+  const [autoplayProgress, setAutoplayProgress] = useState(0);
+  const [autoplayFinished, setAutoplayFinished] = useState(false);
+  const [autoplayRunKey, setAutoplayRunKey] = useState(0);
 
   // Stages State
   const [currentStageIdx, setCurrentStageIdx] = useState(0);
@@ -499,6 +508,46 @@ export default function ColligativePropertiesLevel1GamePage({
   // Sliders State (Solute in mol, Solvent in kg)
   const [soluteMoles, setSoluteMoles] = useState(currentStage.initialSoluteMoles);
   const [solventKg, setSolventKg] = useState(currentStage.initialSolventKg);
+
+  useEffect(() => {
+    if (!isAutoplay) return;
+    const DURATION_MS = 9000;
+    const start = performance.now();
+    let rafId = 0;
+
+    setAutoplayFinished(false);
+    setAutoplayProgress(0);
+
+    const tick = (now: number) => {
+      const elapsed = now - start;
+      const clamped = Math.min(elapsed, DURATION_MS);
+      const tSec = clamped / 1000;
+      setAutoplayProgress(clamped / DURATION_MS);
+      setSolventKg(1.0);
+
+      if (tSec < 4.5) {
+        // Phase 1 (0–4.5s): Freezing Point Depression (0 -> 3.00 mol)
+        setCurrentStageIdx(0);
+        const frac = tSec < 1.0 ? 0 : Math.min(1, (tSec - 1.0) / 2.6);
+        setSoluteMoles(Number((frac * 3.0).toFixed(2)));
+      } else {
+        // Phase 2 (4.5–9.0s): Boiling Point Elevation (0 -> 3.00 mol)
+        setCurrentStageIdx(1);
+        const frac = tSec < 5.2 ? 0 : Math.min(1, (tSec - 5.2) / 2.6);
+        setSoluteMoles(Number((frac * 3.0).toFixed(2)));
+      }
+
+      if (elapsed >= DURATION_MS) {
+        setAutoplayFinished(true);
+        return;
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [isAutoplay, autoplayRunKey]);
 
   // Modals & Completion State
   const [isStageCompleted, setIsStageCompleted] = useState(false);
@@ -569,7 +618,7 @@ export default function ColligativePropertiesLevel1GamePage({
   return (
     <div className="w-full h-full min-h-0 bg-white text-[#1E293B] relative overflow-hidden select-none font-sans rounded-3xl border border-slate-200 shadow-xl">
       {/* ── STEP 1: MISSION SCREEN (MATCHING IMAGE 1) ───────────────────────── */}
-      {introStep === 'mission' && (
+      {!isAutoplay && introStep === 'mission' && (
         <div className="absolute inset-0 z-40 flex flex-col justify-between p-4 sm:p-5 bg-white/98 backdrop-blur-md rounded-3xl">
           {/* Top Exit */}
           <div className="w-full flex items-center justify-between z-10 shrink-0">
@@ -613,7 +662,7 @@ export default function ColligativePropertiesLevel1GamePage({
       )}
 
       {/* ── STEP 2: INSTRUCTIONS SCREEN (MATCHING IMAGE 2) ───────────────────── */}
-      {introStep === 'instructions' && (
+      {!isAutoplay && introStep === 'instructions' && (
         <div className="absolute inset-0 z-40 flex flex-col justify-between p-3 sm:p-4 bg-white/98 backdrop-blur-md overflow-y-auto rounded-3xl">
           {/* Header */}
           <div className="w-full flex items-center justify-between shrink-0">
@@ -766,6 +815,9 @@ export default function ColligativePropertiesLevel1GamePage({
             makeDefault
             enableZoom={false}
             enablePan={false}
+            enableRotate={!isAutoplay}
+            autoRotate={isAutoplay && !autoplayFinished}
+            autoRotateSpeed={0.9}
             minPolarAngle={Math.PI / 2.6}
             maxPolarAngle={Math.PI / 2.05}
             rotateSpeed={1.1}
@@ -786,28 +838,41 @@ export default function ColligativePropertiesLevel1GamePage({
         </Canvas>
       </div>
 
-      {/* ── Top Floating Header (Exit on left, Explanation on right) ────────── */}
-      <header className="absolute top-0 left-0 right-0 z-20 p-2.5 sm:p-3 flex items-center justify-between pointer-events-none">
-        <button
-          type="button"
-          onClick={handleExit}
-          className="pointer-events-auto flex items-center gap-1 px-3.5 sm:px-4 py-1.5 rounded-full font-extrabold text-xs uppercase tracking-wider bg-slate-800 hover:bg-slate-900 text-white border border-slate-700 shadow-md transition-all cursor-pointer active:scale-95"
-          title="Exit Simulation"
-        >
-          <ChevronLeft className="w-4 h-4 text-slate-300 shrink-0" />
-          <span>EXIT</span>
-        </button>
+      {/* ── Top Floating Header (Hidden in Autoplay) ────────── */}
+      {!isAutoplay ? (
+        <header className="absolute top-0 left-0 right-0 z-20 p-2.5 sm:p-3 flex items-center justify-between pointer-events-none">
+          <button
+            type="button"
+            onClick={handleExit}
+            className="pointer-events-auto flex items-center gap-1 px-3.5 sm:px-4 py-1.5 rounded-full font-extrabold text-xs uppercase tracking-wider bg-slate-800 hover:bg-slate-900 text-white border border-slate-700 shadow-md transition-all cursor-pointer active:scale-95"
+            title="Exit Simulation"
+          >
+            <ChevronLeft className="w-4 h-4 text-slate-300 shrink-0" />
+            <span>EXIT</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setShowExplanation(true)}
-          className="pointer-events-auto flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-full font-extrabold text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer active:scale-95"
-          title="View Explanation"
-        >
-          <BookOpen className="w-4 h-4 text-white shrink-0" />
-          <span>EXPLANATION</span>
-        </button>
-      </header>
+          <button
+            type="button"
+            onClick={() => setShowExplanation(true)}
+            className="pointer-events-auto flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-full font-extrabold text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer active:scale-95"
+            title="View Explanation"
+          >
+            <BookOpen className="w-4 h-4 text-white shrink-0" />
+            <span>EXPLANATION</span>
+          </button>
+        </header>
+      ) : (
+        <header className="absolute top-3 left-0 right-0 z-20 px-3 flex justify-center pointer-events-none">
+          <div className="px-4 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-sky-200 shadow-sm flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-sky-500 animate-pulse" />
+            <span className="text-xs font-black text-slate-800">
+              {currentStage.type === 'freezing'
+                ? 'Freezing Point Depression (ΔTf = Kf · m)'
+                : 'Boiling Point Elevation (ΔTb = Kb · m)'}
+            </span>
+          </div>
+        </header>
+      )}
 
       {/* ── Target Achieved (Success) Dialog Overlay (Matching Image 5) ──────── */}
       {isStageCompleted && (
@@ -900,8 +965,9 @@ export default function ColligativePropertiesLevel1GamePage({
         </div>
       )}
 
-      {/* ── Bottom Minimalist Floating Dock (Module 11 Style) ── */}
-      <footer className="absolute bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-20 pointer-events-auto w-[94%] max-w-2xl">
+      {/* ── Bottom Minimalist Floating Dock (or Autoplay Readout) ── */}
+      {!isAutoplay ? (
+        <footer className="absolute bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-20 pointer-events-auto w-[94%] max-w-2xl">
         <div className="bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-xl rounded-3xl px-4 sm:px-6 py-3.5 sm:py-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
           {/* Solute (Glucose, mol) */}
           <div className="flex-1 flex flex-col gap-1.5 min-w-0">
@@ -962,6 +1028,40 @@ export default function ColligativePropertiesLevel1GamePage({
           </button>
         </div>
       </footer>
+      ) : (
+        <footer className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 pointer-events-auto w-[92%] max-w-md space-y-1.5">
+          <div className="bg-white/95 backdrop-blur-md border border-slate-200 shadow-lg rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-bold text-slate-700">
+            <span>
+              Solute: <strong className="font-mono text-purple-700">{soluteMoles.toFixed(2)} mol</strong>
+            </span>
+            <span>
+              m = <strong className="font-mono text-sky-700">{molality.toFixed(2)}</strong>
+            </span>
+            <span>
+              {currentStage.type === 'freezing' ? 'Tf' : 'Tb'}:{' '}
+              <strong className="font-mono text-slate-900">
+                {calculatedTemp > 0 ? `+${calculatedTemp.toFixed(2)}` : calculatedTemp.toFixed(2)} °C
+              </strong>
+            </span>
+            {autoplayFinished && (
+              <button
+                type="button"
+                onClick={() => setAutoplayRunKey((k) => k + 1)}
+                className="ml-1 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold text-[11px] uppercase tracking-wider shadow-sm transition-all cursor-pointer active:scale-95 shrink-0"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Replay</span>
+              </button>
+            )}
+          </div>
+          <div className="w-full h-1 bg-slate-200/80 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-sky-500 transition-none"
+              style={{ width: `${Math.round(autoplayProgress * 100)}%` }}
+            />
+          </div>
+        </footer>
+      )}
 
       {/* ── STEP 4: FULL-SCREEN EXPLANATION MODAL ─────────── */}
       {showExplanation && (

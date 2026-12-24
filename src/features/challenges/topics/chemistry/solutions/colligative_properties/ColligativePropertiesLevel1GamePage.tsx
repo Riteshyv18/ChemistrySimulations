@@ -567,10 +567,10 @@ export default function ColligativePropertiesLevel1GamePage({
   };
 
   return (
-    <div className="w-full h-full min-h-0 bg-white text-[#1E293B] relative overflow-hidden select-none font-sans">
+    <div className="w-full h-full min-h-0 bg-white text-[#1E293B] relative overflow-hidden select-none font-sans rounded-3xl border border-slate-200 shadow-xl">
       {/* ── STEP 1: MISSION SCREEN (MATCHING IMAGE 1) ───────────────────────── */}
       {introStep === 'mission' && (
-        <div className="absolute inset-0 z-40 flex flex-col justify-between p-4 sm:p-5 bg-white/98 backdrop-blur-md">
+        <div className="absolute inset-0 z-40 flex flex-col justify-between p-4 sm:p-5 bg-white/98 backdrop-blur-md rounded-3xl">
           {/* Top Exit */}
           <div className="w-full flex items-center justify-between z-10 shrink-0">
             <button
@@ -614,7 +614,7 @@ export default function ColligativePropertiesLevel1GamePage({
 
       {/* ── STEP 2: INSTRUCTIONS SCREEN (MATCHING IMAGE 2) ───────────────────── */}
       {introStep === 'instructions' && (
-        <div className="absolute inset-0 z-40 flex flex-col justify-between p-3 sm:p-4 bg-white/98 backdrop-blur-md overflow-y-auto">
+        <div className="absolute inset-0 z-40 flex flex-col justify-between p-3 sm:p-4 bg-white/98 backdrop-blur-md overflow-y-auto rounded-3xl">
           {/* Header */}
           <div className="w-full flex items-center justify-between shrink-0">
             <button
@@ -811,8 +811,8 @@ export default function ColligativePropertiesLevel1GamePage({
 
       {/* ── Target Achieved (Success) Dialog Overlay (Matching Image 5) ──────── */}
       {isStageCompleted && (
-        <div className="pointer-events-auto bg-slate-900/60 backdrop-blur-xs absolute inset-0 flex items-center justify-center p-4 z-40 animate-in fade-in zoom-in-95 duration-200">
-          <div className="bg-white rounded-2xl p-5 text-center max-w-xs shadow-2xl border border-emerald-300">
+        <div className="pointer-events-auto bg-slate-900/60 backdrop-blur-xs absolute inset-0 flex items-center justify-center p-4 z-40 animate-in fade-in zoom-in-95 duration-200 rounded-3xl">
+          <div className="bg-white rounded-3xl p-5 text-center max-w-xs shadow-2xl border border-emerald-300">
             <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-2 shadow-inner">
               <Trophy className="w-6 h-6" />
             </div>
@@ -855,8 +855,8 @@ export default function ColligativePropertiesLevel1GamePage({
 
       {/* ── Incorrect Submission Dialog Overlay (Matching Previous Topic) ───── */}
       {submitResult && !submitResult.isCorrect && (
-        <div className="pointer-events-auto bg-slate-900/60 backdrop-blur-xs absolute inset-0 flex items-center justify-center p-4 z-40 animate-in fade-in zoom-in-95 duration-200">
-          <div className="bg-white rounded-2xl p-5 text-center max-w-xs w-full shadow-2xl border border-rose-200">
+        <div className="pointer-events-auto bg-slate-900/60 backdrop-blur-xs absolute inset-0 flex items-center justify-center p-4 z-40 animate-in fade-in zoom-in-95 duration-200 rounded-3xl">
+          <div className="bg-white rounded-3xl p-5 text-center max-w-xs w-full shadow-2xl border border-rose-200">
             <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-2.5 shadow-inner">
               <RotateCcw className="w-6 h-6" />
             </div>
@@ -965,7 +965,7 @@ export default function ColligativePropertiesLevel1GamePage({
 
       {/* ── STEP 4: FULL-SCREEN EXPLANATION MODAL ─────────── */}
       {showExplanation && (
-        <div className="absolute inset-0 z-50 bg-white flex flex-col justify-between overflow-hidden animate-in fade-in duration-200">
+        <div className="absolute inset-0 z-50 bg-white flex flex-col justify-between overflow-hidden animate-in fade-in duration-200 rounded-3xl">
           {/* Header */}
           <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-200 bg-white/95 backdrop-blur-md shrink-0">
             <div>
@@ -1039,6 +1039,28 @@ export default function ColligativePropertiesLevel1GamePage({
                     {currentStage.type === 'freezing'
                       ? 'ΔT_f = i · K_f · m   (K_f = 1.86 °C·kg/mol)'
                       : 'ΔT_b = i · K_b · m   (K_b = 0.512 °C·kg/mol)'}
+                  </div>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                <div className="rounded-2xl border border-slate-200 bg-white p-2.5 shadow-xs space-y-1.5">
+                  <img
+                    src="/images/solutions/colligative_properties/freezing-point-depression.webp"
+                    alt="Freezing Point Depression Graph"
+                    className="w-full h-auto rounded-xl object-contain bg-white"
+                  />
+                  <div className="text-[11px] font-bold text-slate-600 text-center">
+                    Freezing Point Depression (ΔT_f = K_f · m)
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-slate-200 bg-white p-2.5 shadow-xs space-y-1.5">
+                  <img
+                    src="/images/solutions/colligative_properties/boiling-point-elevation.webp"
+                    alt="Boiling Point Elevation Graph"
+                    className="w-full h-auto rounded-xl object-contain bg-white"
+                  />
+                  <div className="text-[11px] font-bold text-slate-600 text-center">
+                    Boiling Point Elevation (ΔT_b = K_b · m)
                   </div>
                 </div>
               </div>

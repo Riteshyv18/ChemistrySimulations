@@ -26,6 +26,7 @@ import VantHoffBalance3D, {
   VantHoffStage,
   computeActualI,
 } from "./VantHoffBalance3D";
+import VantHoffReactionArena3D from "./VantHoffReactionArena3D";
 
 export interface VantHoffBalanceLevel1GamePageProps {
   difficulty?: string;
@@ -49,7 +50,7 @@ const CONDITION_OPTIONS: { id: ConditionChoice; label: string }[] = [
 const VANT_HOFF_STAGES: VantHoffStage[] = [
   {
     id: 1,
-    targetLabel: "Balanced Scale (i = 1.0, M_obs = 60 g/mol)",
+    targetLabel: "i = 1.0",
     conceptTag: "Non-Electrolyte (i = 1)",
     correctSolute: "Urea",
     correctCondition: "water_100",
@@ -62,7 +63,7 @@ const VANT_HOFF_STAGES: VantHoffStage[] = [
   },
   {
     id: 2,
-    targetLabel: "Dissociation (i = 2.0, M_obs = 29.3 g/mol)",
+    targetLabel: "i = 2.0",
     conceptTag: "1:1 Electrolyte (i = 2)",
     correctSolute: "NaCl",
     correctCondition: "water_100",
@@ -75,7 +76,7 @@ const VANT_HOFF_STAGES: VantHoffStage[] = [
   },
   {
     id: 3,
-    targetLabel: "Complex Salt (i = 5.0, M_obs = 73.6 g/mol)",
+    targetLabel: "i = 5.0",
     conceptTag: "Coordination Complex (i = 5)",
     correctSolute: "K4[Fe(CN)6]",
     correctCondition: "water_100",
@@ -88,7 +89,7 @@ const VANT_HOFF_STAGES: VantHoffStage[] = [
   },
   {
     id: 4,
-    targetLabel: "Dimerization (i = 0.5, M_obs = 120 g/mol)",
+    targetLabel: "i = 0.5",
     conceptTag: "Association in Benzene (i = 0.5)",
     correctSolute: "CH3COOH",
     correctCondition: "benzene_dimer",
@@ -101,7 +102,7 @@ const VANT_HOFF_STAGES: VantHoffStage[] = [
   },
   {
     id: 5,
-    targetLabel: "Partial Dissociation (i = 1.5, NaCl)",
+    targetLabel: "i = 1.5",
     conceptTag: "Degree of Dissociation (α = 50%)",
     correctSolute: "NaCl",
     correctCondition: "water_50",
@@ -114,7 +115,7 @@ const VANT_HOFF_STAGES: VantHoffStage[] = [
   },
   {
     id: 6,
-    targetLabel: "Tri-Ion Salt (i = 3.0, M_obs = 37.0 g/mol)",
+    targetLabel: "i = 3.0",
     conceptTag: "1:2 Electrolyte (i = 3)",
     correctSolute: "CaCl2",
     correctCondition: "water_100",
@@ -158,54 +159,36 @@ export default function VantHoffBalanceLevel1GamePage({
   const [showConceptsModal, setShowConceptsModal] = useState(false);
   const [showCompletionModal, setShowCompletionModal] = useState(false);
 
-  // Autoplay 9-second one-shot state
-  const [autoplayProgress, setAutoplayProgress] = useState(0);
-  const [autoplayFinished, setAutoplayFinished] = useState(false);
-  const [autoplayRunKey, setAutoplayRunKey] = useState(0);
+  // Interactive Slider Sandbox state (used when isAutoplay is true)
+  const [autoMode, setAutoMode] = useState<"dissociation" | "dimerization">(
+    "dissociation"
+  );
+  const [ionCountN, setIonCountN] = useState<number>(2);
+  const [alphaPct, setAlphaPct] = useState<number>(0);
+  const [betaPct, setBetaPct] = useState<number>(0);
 
   const autoAdvanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const stage = VANT_HOFF_STAGES[stageIndex] || VANT_HOFF_STAGES[0];
   const isFinalStage = stageIndex === VANT_HOFF_STAGES.length - 1;
 
-  useEffect(() => {
-    if (!isAutoplay) return;
-    const DURATION_MS = 9000;
-    const start = performance.now();
-    let rafId = 0;
-
-    setAutoplayFinished(false);
-    setAutoplayProgress(0);
-
-    const tick = (now: number) => {
-      const elapsed = now - start;
-      const clamped = Math.min(elapsed, DURATION_MS);
-      const tSec = clamped / 1000;
-      setAutoplayProgress(clamped / DURATION_MS);
-
-      if (tSec < 4.5) {
-        // Phase 1 (0–4.5s): Dissociation (NaCl in Water -> i = 2.0, Right pan lighter)
-        setSolute("NaCl");
-        setCondition("water_100");
-        setObservedI(tSec < 0.8 ? null : 2.0);
-      } else {
-        // Phase 2 (4.5–9.0s): Dimerization (CH3COOH in Benzene -> i = 0.5, Right pan heavier)
-        setSolute("CH3COOH");
-        setCondition("benzene_dimer");
-        setObservedI(tSec < 5.2 ? null : 0.5);
-      }
-
-      if (elapsed >= DURATION_MS) {
-        setAutoplayFinished(true);
-        return;
-      }
-
-      rafId = requestAnimationFrame(tick);
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [isAutoplay, autoplayRunKey]);
+  // Compute live values for Option 1 Slider Sandbox
+  const autoSolute: SoluteChoice =
+    autoMode === "dimerization"
+      ? "CH3COOH"
+      : ionCountN === 2
+        ? "NaCl"
+        : ionCountN === 3
+          ? "CaCl2"
+          : "K4[Fe(CN)6]";
+  const autoCondition: ConditionChoice =
+    autoMode === "dimerization" ? "benzene_dimer" : "water_100";
+  const autoI =
+    autoMode === "dissociation"
+      ? 1 + (ionCountN - 1) * (alphaPct / 100)
+      : 1 - 0.5 * (betaPct / 100);
+  const autoFraction =
+    autoMode === "dissociation" ? alphaPct / 100 : betaPct / 100;
 
   const clearAutoAdvance = () => {
     if (autoAdvanceTimerRef.current) {
@@ -297,14 +280,23 @@ export default function VantHoffBalanceLevel1GamePage({
     <div className="w-full h-full min-h-0 bg-[#F8FAFC] text-[#1E293B] relative overflow-hidden select-none font-sans rounded-3xl border border-slate-200 shadow-xl flex flex-col">
       {/* ── FULL-SCREEN 3D CANVAS ─────────────────────────────────────────────── */}
       <div className="absolute inset-0 z-0 bg-[#F8FAFC]">
-        <VantHoffBalance3D
-          stage={stage}
-          solute={solute}
-          condition={condition}
-          observedI={observedI}
-          isAnimating={isAnimating}
-          showLabels={show3DLabels}
-        />
+        {isAutoplay ? (
+          <VantHoffReactionArena3D
+            mode={autoMode}
+            ionCountN={ionCountN}
+            alphaPct={alphaPct}
+            betaPct={betaPct}
+          />
+        ) : (
+          <VantHoffBalance3D
+            stage={stage}
+            solute={solute}
+            condition={condition}
+            observedI={observedI}
+            isAnimating={isAnimating}
+            showLabels={show3DLabels}
+          />
+        )}
       </div>
 
       {/* ── SCREEN 1: INTRO MISSION & INSTRUCTIONS OVERLAY ───────────────────── */}
@@ -467,17 +459,21 @@ export default function VantHoffBalanceLevel1GamePage({
             </header>
 
             <div className="flex flex-col items-center gap-1.5 pt-0.5">
-              <div className="px-3 py-1 rounded-full bg-sky-50/95 border border-sky-200 text-slate-800 shadow-xs flex items-center gap-1.5 whitespace-nowrap select-none max-w-full overflow-hidden">
-                <span className="text-[11px] sm:text-xs font-black text-[#0284C7]">
+              <div className="px-3 py-1 rounded-2xl bg-sky-50/95 border border-sky-200 text-slate-800 shadow-xs flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 select-none max-w-full text-center">
+                <span className="text-[11px] sm:text-xs font-black text-[#0284C7] shrink-0">
                   Target:
                 </span>
-                <span className="text-[11px] sm:text-xs font-extrabold text-slate-900 truncate">
+                <span className="text-[11px] sm:text-xs font-extrabold text-slate-900">
                   {stage.targetLabel}
                 </span>
                 <span className="text-[10px] font-mono font-bold bg-sky-100 text-sky-700 px-1.5 py-0.5 rounded-full shrink-0">
                   {stage.id}/{VANT_HOFF_STAGES.length}
                 </span>
               </div>
+
+              <p className="text-[11px] font-medium text-slate-500 text-center px-2 select-none">
+                Pick the matching Solute &amp; Condition, then tap Weigh &amp; Observe
+              </p>
 
               {correctBadge && !showCompletionModal && (
                 <div className="bg-emerald-600/95 border border-emerald-400 text-white px-3.5 py-1 rounded-full shadow-md flex items-center gap-1.5 select-none whitespace-nowrap animate-in fade-in zoom-in-95 duration-200">
@@ -679,50 +675,117 @@ export default function VantHoffBalanceLevel1GamePage({
         </div>
       )}
 
-      {/* ── AUTOPLAY HUD (9s One-Shot + Replay) ───────────────────────────────── */}
+      {/* ── INTERACTIVE SLIDER SANDBOX (/auto) ───────────────────────────────── */}
       {isAutoplay && (
         <>
-          <header className="absolute top-3 left-0 right-0 z-20 px-3 flex justify-center pointer-events-none">
-            <div className="px-4 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-sky-200 shadow-sm flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-sky-500 animate-pulse" />
-              <span className="text-xs font-black text-slate-800">
-                {solute === "NaCl"
-                  ? "Dissociation (i > 1): M_obs < M_calc"
-                  : "Dimerization (i < 1): M_obs > M_calc"}
-              </span>
+          <header className="absolute top-3 left-0 right-0 z-20 px-3 flex justify-center pointer-events-auto">
+            <div className="inline-flex items-center p-1 rounded-full bg-white/95 backdrop-blur-md border border-slate-200 shadow-sm gap-1">
+              <button
+                type="button"
+                onClick={() => setAutoMode("dissociation")}
+                className={`px-3 py-1 rounded-full text-xs font-extrabold transition-all cursor-pointer ${
+                  autoMode === "dissociation"
+                    ? "bg-[#0284C7] text-white shadow-xs"
+                    : "text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                Dissociation (Water)
+              </button>
+              <button
+                type="button"
+                onClick={() => setAutoMode("dimerization")}
+                className={`px-3 py-1 rounded-full text-xs font-extrabold transition-all cursor-pointer ${
+                  autoMode === "dimerization"
+                    ? "bg-violet-600 text-white shadow-xs"
+                    : "text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                Dimerization (Benzene)
+              </button>
             </div>
           </header>
 
-          <footer className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 pointer-events-auto w-[92%] max-w-md space-y-1.5">
-            <div className="bg-white/95 backdrop-blur-md border border-slate-200 shadow-lg rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-bold text-slate-700">
-              <span>
-                i ={" "}
-                <strong className="font-mono text-sky-700">
-                  {(observedI ?? 1).toFixed(1)}
-                </strong>
-              </span>
-              <span>
-                M_obs ={" "}
-                <strong className="font-mono text-slate-900">
-                  {(SOLUTE_MCALC[solute] / (observedI ?? 1)).toFixed(1)} g/mol
-                </strong>
-              </span>
-              {autoplayFinished && (
-                <button
-                  type="button"
-                  onClick={() => setAutoplayRunKey((k) => k + 1)}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold text-[11px] uppercase tracking-wider shadow-sm transition-all cursor-pointer active:scale-95 shrink-0"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  <span>Replay</span>
-                </button>
+          <footer className="absolute bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-20 pointer-events-auto w-[94%] max-w-2xl">
+            <div className="bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-xl rounded-3xl px-4 sm:px-6 py-3.5 sm:py-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
+              {autoMode === "dissociation" ? (
+                <>
+                  {/* Slider 1: Ions (n = 2..5) */}
+                  <div className="flex-1 flex flex-col gap-1.5 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-black tracking-wider text-sky-700 whitespace-nowrap">
+                        IONS (n)
+                      </span>
+                      <span className="text-xs font-mono font-black text-sky-900 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md whitespace-nowrap">
+                        n = {ionCountN} (
+                        {ionCountN === 2
+                          ? "NaCl"
+                          : ionCountN === 3
+                            ? "CaCl₂"
+                            : ionCountN === 4
+                              ? "AlCl₃"
+                              : "K₄[Fe(CN)₆]"}
+                        )
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min="2"
+                      max="5"
+                      step="1"
+                      value={ionCountN}
+                      onChange={(e) => {
+                        setIonCountN(parseInt(e.target.value, 10));
+                        setAlphaPct(0);
+                      }}
+                      className="w-full h-2 bg-sky-100 accent-[#0284C7] rounded-lg appearance-none cursor-pointer"
+                    />
+                  </div>
+
+                  <div className="hidden sm:block h-8 w-px bg-slate-200 shrink-0" />
+
+                  {/* Slider 2: Degree of Dissociation α */}
+                  <div className="flex-1 flex flex-col gap-1.5 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-black tracking-wider text-emerald-700 whitespace-nowrap">
+                        DISSOCIATION (α)
+                      </span>
+                      <span className="text-xs font-mono font-black text-emerald-900 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md whitespace-nowrap">
+                        {alphaPct}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      step="5"
+                      value={alphaPct}
+                      onChange={(e) => setAlphaPct(parseInt(e.target.value, 10))}
+                      className="w-full h-2 bg-emerald-100 accent-emerald-600 rounded-lg appearance-none cursor-pointer"
+                    />
+                  </div>
+                </>
+              ) : (
+                /* Dimerization Mode: 1 Slider (β = 0% -> 100%) */
+                <div className="flex-1 flex flex-col gap-1.5 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-black tracking-wider text-violet-700 whitespace-nowrap">
+                      ASSOCIATION (β)
+                    </span>
+                    <span className="text-xs font-mono font-black text-violet-900 bg-violet-50 border border-violet-200 px-2 py-0.5 rounded-md whitespace-nowrap">
+                      {betaPct}% (CH₃COOH)
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="5"
+                    value={betaPct}
+                    onChange={(e) => setBetaPct(parseInt(e.target.value, 10))}
+                    className="w-full h-2 bg-violet-100 accent-violet-600 rounded-lg appearance-none cursor-pointer"
+                  />
+                </div>
               )}
-            </div>
-            <div className="w-full h-1 bg-slate-200/80 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-sky-500 transition-none"
-                style={{ width: `${Math.round(autoplayProgress * 100)}%` }}
-              />
             </div>
           </footer>
         </>

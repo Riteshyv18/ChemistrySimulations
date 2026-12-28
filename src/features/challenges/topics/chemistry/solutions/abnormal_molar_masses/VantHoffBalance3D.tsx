@@ -62,6 +62,7 @@ interface VantHoffBalance3DProps {
   observedI: number | null;
   isAnimating: boolean;
   showLabels?: boolean;
+  activeFraction?: number; // 0..1 fraction of particles split/dimerized for slider mode
 }
 
 function BalanceScene({
@@ -71,6 +72,7 @@ function BalanceScene({
   observedI,
   isAnimating,
   showLabels = true,
+  activeFraction,
 }: VantHoffBalance3DProps) {
   const rootRef = useRef<THREE.Group>(null);
   const beamRef = useRef<THREE.Group>(null);
@@ -179,6 +181,10 @@ function BalanceScene({
 
   const isDissociated = observedI !== null && observedI > 1.02;
   const isDimerized = observedI !== null && observedI < 0.95;
+  const activeParticleCount =
+    activeFraction !== undefined
+      ? Math.round(activeFraction * seeds.length)
+      : seeds.length;
 
   const badgeTone = isDissociated
     ? "bg-sky-50 text-sky-800 border-sky-200"
@@ -330,55 +336,59 @@ function BalanceScene({
 
           {/* 3D Solute Particles on Dish */}
           <group position={[0, -1.42, 0]}>
-            {seeds.map((s, i) => (
-              <group
-                key={s.id}
-                ref={(el) => {
-                  particleRefs.current[i] = el;
-                }}
-                position={[s.x, 0.13, s.z]}
-              >
-                {isDissociated ? (
-                  // Split into Cation (orange/blue) + Anion (green/cyan)
-                  <group>
-                    <mesh position={[-0.075, 0.03, 0]}>
-                      <sphereGeometry args={[0.055, 14, 14]} />
-                      <meshStandardMaterial
-                        color="#0284c7"
-                        emissive="#0ea5e9"
-                        emissiveIntensity={0.35}
-                      />
-                    </mesh>
-                    <mesh position={[0.075, -0.02, 0]}>
-                      <sphereGeometry args={[0.065, 14, 14]} />
-                      <meshStandardMaterial
-                        color="#10b981"
-                        emissive="#34d399"
-                        emissiveIntensity={0.35}
-                      />
-                    </mesh>
-                  </group>
-                ) : isDimerized ? (
-                  // H-bonded dimer pair
-                  <group>
+            {seeds.map((s, i) => {
+              const splitThis = isDissociated && i < activeParticleCount;
+              const dimerThis = isDimerized && i < activeParticleCount;
+              return (
+                <group
+                  key={s.id}
+                  ref={(el) => {
+                    particleRefs.current[i] = el;
+                  }}
+                  position={[s.x, 0.13, s.z]}
+                >
+                  {splitThis ? (
+                    // Split into Cation (blue) + Anion (green)
+                    <group>
+                      <mesh position={[-0.075, 0.03, 0]}>
+                        <sphereGeometry args={[0.055, 14, 14]} />
+                        <meshStandardMaterial
+                          color="#0284c7"
+                          emissive="#0ea5e9"
+                          emissiveIntensity={0.35}
+                        />
+                      </mesh>
+                      <mesh position={[0.075, -0.02, 0]}>
+                        <sphereGeometry args={[0.065, 14, 14]} />
+                        <meshStandardMaterial
+                          color="#10b981"
+                          emissive="#34d399"
+                          emissiveIntensity={0.35}
+                        />
+                      </mesh>
+                    </group>
+                  ) : dimerThis ? (
+                    // H-bonded dimer pair
+                    <group>
+                      <mesh>
+                        <sphereGeometry args={[0.072, 14, 14]} />
+                        <meshStandardMaterial
+                          color="#9333ea"
+                          emissive="#7e22ce"
+                          emissiveIntensity={0.35}
+                        />
+                      </mesh>
+                    </group>
+                  ) : (
+                    // Intact neutral molecule
                     <mesh>
-                      <sphereGeometry args={[0.072, 14, 14]} />
-                      <meshStandardMaterial
-                        color="#9333ea"
-                        emissive="#7e22ce"
-                        emissiveIntensity={0.35}
-                      />
+                      <sphereGeometry args={[0.065, 14, 14]} />
+                      <meshStandardMaterial color="#475569" roughness={0.3} />
                     </mesh>
-                  </group>
-                ) : (
-                  // Intact neutral molecule
-                  <mesh>
-                    <sphereGeometry args={[0.065, 14, 14]} />
-                    <meshStandardMaterial color="#475569" roughness={0.3} />
-                  </mesh>
-                )}
-              </group>
-            ))}
+                  )}
+                </group>
+              );
+            })}
           </group>
 
           {showLabels && (

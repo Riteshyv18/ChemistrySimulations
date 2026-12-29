@@ -579,7 +579,13 @@ export default function ColligativePropertiesLevel1GamePage({
   };
 
   return (
-    <div className="w-full h-full min-h-0 bg-white text-[#1E293B] relative overflow-hidden select-none font-sans rounded-3xl border border-slate-200 shadow-xl">
+    <div
+      className={`w-full bg-white text-[#1E293B] relative overflow-hidden select-none font-sans ${
+        isAutoplay
+          ? "min-h-[690px] h-full"
+          : "h-full min-h-0 rounded-3xl border border-slate-200 shadow-xl"
+      }`}
+    >
       {/* ── STEP 1: MISSION SCREEN (MATCHING IMAGE 1) ───────────────────────── */}
       {!isAutoplay && introStep === 'mission' && (
         <div className="absolute inset-0 z-40 flex flex-col justify-between p-4 sm:p-5 bg-white/98 backdrop-blur-md rounded-3xl">

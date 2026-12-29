@@ -20,10 +20,10 @@ const UNIT_CENTERS: [number, number, number][] = [
 ];
 
 const DIMER_CENTERS: [number, number, number][] = [
-  [0, 1.32, 0],
-  [0, 0.44, 0],
-  [0, -0.44, 0],
-  [0, -1.32, 0],
+  [0, 1.68, 0],
+  [0, 0.56, 0],
+  [0, -0.56, 0],
+  [0, -1.68, 0],
 ];
 
 function AtomLabel({
@@ -509,7 +509,11 @@ function ArenaScene({
           ))}
 
       {/* Top Live Equation Badge */}
-      <Html position={[0, 2.05, 0]} center style={{ pointerEvents: "none" }}>
+      <Html
+        position={[0, mode === "dimerization" ? 2.42 : 2.05, 0]}
+        center
+        style={{ pointerEvents: "none" }}
+      >
         <div
           className={`px-3.5 py-1 rounded-full border shadow-sm text-xs font-black whitespace-nowrap ${
             mode === "dissociation"
@@ -524,7 +528,11 @@ function ArenaScene({
       </Html>
 
       {/* Bottom Live Particle & Molar Mass Readout */}
-      <Html position={[0, -2.05, 0]} center style={{ pointerEvents: "none" }}>
+      <Html
+        position={[0, mode === "dimerization" ? -2.42 : -2.05, 0]}
+        center
+        style={{ pointerEvents: "none" }}
+      >
         <div className="px-3.5 py-1.5 rounded-2xl bg-white/95 border border-slate-200 shadow-md flex items-center gap-3 text-[11px] font-extrabold text-slate-700 whitespace-nowrap">
           <span>
             Particles:{" "}

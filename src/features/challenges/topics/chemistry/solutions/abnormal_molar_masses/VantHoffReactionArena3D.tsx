@@ -420,7 +420,7 @@ function DimerPairUnit({
   const dashOffsets = [-0.075, 0, 0.075];
 
   return (
-    <group ref={groupRef} position={center} scale={1.16}>
+    <group ref={groupRef} position={center} scale={1.32}>
       <group ref={leftRef} position={[-0.72, 0, 0]}>
         <AceticAcidMonomer side={-1} />
       </group>

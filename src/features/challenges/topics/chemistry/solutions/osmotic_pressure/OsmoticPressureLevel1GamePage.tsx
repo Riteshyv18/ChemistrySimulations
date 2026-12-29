@@ -660,14 +660,22 @@ export default function OsmoticPressureLevel1GamePage({
   difficulty = 'level1',
   onExit
 }: OsmoticPressureLevel1GamePageProps) {
+  const isAutoplay = difficulty === 'autoplay' || difficulty === 'auto';
+
   // Navigation & Intro Flow
-  const [introStep, setIntroStep] = useState<'mission' | 'instructions' | 'playing'>('mission');
+  const [introStep, setIntroStep] = useState<'mission' | 'instructions' | 'playing'>(
+    isAutoplay ? 'playing' : 'mission'
+  );
   const [currentStageIndex, setCurrentStageIndex] = useState<number>(0);
   const currentStage = STAGES[currentStageIndex];
 
   // Simulation Sliders State
-  const [soluteMolarity, setSoluteMolarity] = useState<number>(currentStage.initialSoluteMolarity);
-  const [appliedPressure, setAppliedPressure] = useState<number>(currentStage.initialAppliedPressure);
+  const [soluteMolarity, setSoluteMolarity] = useState<number>(
+    isAutoplay ? 0.22 : currentStage.initialSoluteMolarity
+  );
+  const [appliedPressure, setAppliedPressure] = useState<number>(
+    isAutoplay ? 1.50 : currentStage.initialAppliedPressure
+  );
 
   // Modals
   const [showExplanation, setShowExplanation] = useState<boolean>(false);
@@ -710,11 +718,12 @@ export default function OsmoticPressureLevel1GamePage({
     }
   };
 
-  // Reset sliders when stage changes
+  // Reset sliders when stage changes (interactive mode only)
   useEffect(() => {
+    if (isAutoplay) return;
     setSoluteMolarity(currentStage.initialSoluteMolarity);
     setAppliedPressure(currentStage.initialAppliedPressure);
-  }, [currentStageIndex, currentStage]);
+  }, [currentStageIndex, currentStage, isAutoplay]);
 
   // Real-time calculated Osmotic Pressure: π = i · c · R · T
   const calculatedOsmoticPressure = useMemo(() => {
@@ -792,10 +801,10 @@ export default function OsmoticPressureLevel1GamePage({
   };
 
   return (
-    <div className="w-full h-full min-h-0 bg-white text-[#1E293B] relative overflow-hidden select-none font-sans">
+    <div className="w-full h-full min-h-0 bg-white text-[#1E293B] relative overflow-hidden select-none font-sans rounded-3xl">
       {/* ── STEP 1: MISSION SCREEN (EXACTLY MATCHING IMAGE 1) ───────────────── */}
       {introStep === 'mission' && (
-        <div className="absolute inset-0 z-40 flex flex-col justify-between p-4 sm:p-5 bg-white/98 backdrop-blur-md">
+        <div className="absolute inset-0 z-40 flex flex-col justify-between p-4 sm:p-5 bg-white/98 backdrop-blur-md rounded-3xl">
           {/* Top Left Exit Button */}
           <div className="w-full flex items-center justify-between z-10 shrink-0">
             <button
@@ -839,7 +848,7 @@ export default function OsmoticPressureLevel1GamePage({
 
       {/* ── STEP 2: INSTRUCTIONS SCREEN (MATCHING IMAGE 2 & INCREASED HEIGHT) ─── */}
       {introStep === 'instructions' && (
-        <div className="absolute inset-0 z-40 flex flex-col justify-between p-3 sm:p-4 bg-white/98 backdrop-blur-md overflow-y-auto">
+        <div className="absolute inset-0 z-40 flex flex-col justify-between p-3 sm:p-4 bg-white/98 backdrop-blur-md overflow-y-auto rounded-3xl">
           {/* Top Left Exit Button */}
           <div className="w-full flex items-center justify-between shrink-0">
             <button
@@ -1015,40 +1024,130 @@ export default function OsmoticPressureLevel1GamePage({
         </Canvas>
       </div>
 
-      {/* ── Top Floating Header (Module 11 Minimalist Pill Style) ── */}
-      <header className="absolute top-0 left-0 right-0 z-20 p-3 sm:p-4 flex items-center justify-between pointer-events-none gap-2">
-        <button
-          type="button"
-          onClick={handleExit}
-          className="pointer-events-auto flex items-center gap-1.5 px-4 py-1.5 rounded-full font-extrabold text-xs uppercase tracking-wider bg-slate-900 hover:bg-slate-800 text-slate-100 border border-slate-700 shadow-md transition-all cursor-pointer active:scale-95 shrink-0"
-          title="Exit Simulation"
-        >
-          <ChevronLeft className="w-4 h-4 text-slate-300 shrink-0" />
-          <span>EXIT</span>
-        </button>
+      {/* ── Top Floating Header ── */}
+      {isAutoplay ? (
+        <header className="absolute top-3 left-0 right-0 z-20 px-3 flex flex-col items-center gap-1.5 pointer-events-auto">
+          <div className="inline-flex items-center p-1 rounded-full bg-white/95 backdrop-blur-md border border-slate-200 shadow-sm gap-1">
+            <button
+              type="button"
+              onClick={() => setAppliedPressure(1.5)}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold transition-all cursor-pointer ${
+                !isEquilibrium && !isReverseOsmosis
+                  ? 'bg-sky-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              Osmosis (P &lt; π)
+            </button>
+            <button
+              type="button"
+              onClick={() => setAppliedPressure(calculatedOsmoticPressure)}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold transition-all cursor-pointer ${
+                isEquilibrium
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              Equilibrium (P = π)
+            </button>
+            <button
+              type="button"
+              onClick={() => setAppliedPressure(Math.min(10, Number((calculatedOsmoticPressure + 2.8).toFixed(2))))}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold transition-all cursor-pointer ${
+                isReverseOsmosis
+                  ? 'bg-purple-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              Reverse Osmosis (P &gt; π)
+            </button>
+          </div>
+          <div className="px-3 py-0.5 rounded-full bg-white/90 border border-slate-200 shadow-xs text-[11px] font-mono font-bold text-slate-700">
+            π = <span className="text-sky-700">{calculatedOsmoticPressure.toFixed(2)} atm</span> | P ={' '}
+            <span className="text-purple-700">{appliedPressure.toFixed(2)} atm</span>
+          </div>
+        </header>
+      ) : (
+        <header className="absolute top-0 left-0 right-0 z-20 p-3 sm:p-4 flex items-center justify-between pointer-events-none gap-2">
+          <button
+            type="button"
+            onClick={handleExit}
+            className="pointer-events-auto flex items-center gap-1.5 px-4 py-1.5 rounded-full font-extrabold text-xs uppercase tracking-wider bg-slate-900 hover:bg-slate-800 text-slate-100 border border-slate-700 shadow-md transition-all cursor-pointer active:scale-95 shrink-0"
+            title="Exit Simulation"
+          >
+            <ChevronLeft className="w-4 h-4 text-slate-300 shrink-0" />
+            <span>EXIT</span>
+          </button>
 
-        {/* Central Minimalist Stage Pill */}
-        <div className="pointer-events-none px-3.5 py-1 rounded-full bg-white/95 backdrop-blur-md border border-slate-200 shadow-sm font-mono select-none flex items-center justify-center text-xs">
-          <span className="font-extrabold text-sky-700">
-            Stage {currentStage.id}/2
-          </span>
-        </div>
+          {/* Central Minimalist Stage Pill */}
+          <div className="pointer-events-none px-3.5 py-1 rounded-full bg-white/95 backdrop-blur-md border border-slate-200 shadow-sm font-mono select-none flex items-center justify-center text-xs">
+            <span className="font-extrabold text-sky-700">
+              Stage {currentStage.id}/2
+            </span>
+          </div>
 
-        <button
-          type="button"
-          onClick={() => setShowExplanation(true)}
-          className="pointer-events-auto flex items-center gap-1.5 px-4 py-1.5 rounded-full font-extrabold text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer active:scale-95 shrink-0"
-          title="View Explanation"
-        >
-          <BookOpen className="w-3.5 h-3.5 text-white shrink-0" />
-          <span>EXPLANATION</span>
-        </button>
-      </header>
+          <button
+            type="button"
+            onClick={() => setShowExplanation(true)}
+            className="pointer-events-auto flex items-center gap-1.5 px-4 py-1.5 rounded-full font-extrabold text-xs uppercase tracking-wider bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-md shadow-sky-600/30 transition-all cursor-pointer active:scale-95 shrink-0"
+            title="View Explanation"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-white shrink-0" />
+            <span>EXPLANATION</span>
+          </button>
+        </header>
+      )}
 
-      {/* ── Bottom Minimalist Floating Dock (Module 11 Style) ── */}
+      {/* ── Bottom Minimalist Floating Dock ── */}
       <footer className="absolute bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-20 pointer-events-auto w-[94%] max-w-2xl">
         <div className="bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-xl rounded-3xl px-4 sm:px-6 py-3.5 sm:py-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
-          {currentStage.lockedSlider === 'concentration' ? (
+          {isAutoplay ? (
+            <>
+              <div className="flex-1 flex flex-col gap-1.5 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-sky-700 whitespace-nowrap">
+                    Solute Conc (c)
+                  </span>
+                  <span className="text-xs font-mono font-black text-sky-900 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md whitespace-nowrap">
+                    {soluteMolarity.toFixed(2)} M
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="0.05"
+                  max="0.35"
+                  step="0.01"
+                  value={soluteMolarity}
+                  onChange={(e) => setSoluteMolarity(parseFloat(e.target.value))}
+                  className="w-full h-2 bg-sky-100 accent-sky-600 rounded-lg appearance-none cursor-pointer"
+                />
+              </div>
+
+              <div className="hidden sm:block h-8 w-px bg-slate-200 shrink-0" />
+
+              <div className="flex-1 flex flex-col gap-1.5 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-purple-700 whitespace-nowrap">
+                    Applied Pressure (P)
+                  </span>
+                  <span className="text-xs font-mono font-black text-purple-900 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-md whitespace-nowrap">
+                    {appliedPressure.toFixed(2)} atm
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="0.00"
+                  max="10.00"
+                  step="0.05"
+                  value={appliedPressure}
+                  onChange={(e) => setAppliedPressure(parseFloat(e.target.value))}
+                  className="w-full h-2 bg-purple-100 accent-purple-600 rounded-lg appearance-none cursor-pointer"
+                />
+              </div>
+            </>
+          ) : (
+            <>
+              {currentStage.lockedSlider === 'concentration' ? (
             <>
               <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-mono font-bold text-slate-600 whitespace-nowrap shrink-0">
                 <span>c = {soluteMolarity.toFixed(2)} M 🔒</span>
@@ -1145,12 +1244,14 @@ export default function OsmoticPressureLevel1GamePage({
           >
             Submit
           </button>
+            </>
+          )}
         </div>
       </footer>
 
       {/* ── STEP 4: FULL-SCREEN EXPLANATION MODAL ─────────── */}
       {showExplanation && (
-        <div className="absolute inset-0 z-50 bg-white flex flex-col justify-between overflow-hidden animate-in fade-in duration-200">
+        <div className="absolute inset-0 z-50 bg-white flex flex-col justify-between overflow-hidden animate-in fade-in duration-200 rounded-3xl">
           {/* Header */}
           <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-200 bg-white/95 backdrop-blur-md shrink-0">
             <div>
@@ -1321,7 +1422,7 @@ export default function OsmoticPressureLevel1GamePage({
 
       {/* ── SUCCESS MODAL ────────────────────────────────────────────────────── */}
       {showSuccessModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
+        <div className="absolute inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200 rounded-3xl">
           <div className="bg-white rounded-3xl p-5 sm:p-6 max-w-sm w-full text-center space-y-3.5 shadow-2xl border border-slate-100">
             <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-inner">
               <Trophy className="w-8 h-8" />
@@ -1360,7 +1461,7 @@ export default function OsmoticPressureLevel1GamePage({
 
       {/* ── INCORRECT / RETRY MODAL ──────────────────────────────────────────── */}
       {showIncorrectModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
+        <div className="absolute inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200 rounded-3xl">
           <div className="bg-white rounded-3xl p-5 sm:p-6 max-w-sm w-full text-center space-y-3.5 shadow-2xl border border-rose-100">
             <div className="w-14 h-14 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto shadow-inner">
               <RotateCcw className="w-7 h-7" />

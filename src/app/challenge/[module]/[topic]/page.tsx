@@ -58,7 +58,7 @@ export default async function TopicPage({ params }: PageProps) {
         }
       />
 
-      {topic.topicId === "11" || topic.topicId === "106" ? (
+      {topic.topicId === "11" || topic.topicId === "106" || topic.topicId === "12" ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 mb-8">
           {(topic.topicId === "106"
             ? [
@@ -67,6 +67,15 @@ export default async function TopicPage({ params }: PageProps) {
                   title: "Molar Mass Balance & van't Hoff (i)",
                   description:
                     "Weigh calculated vs. observed molar mass on a 3D dual-pan scale as solutes dissociate into ions or dimerize in solution.",
+                },
+              ]
+            : topic.topicId === "12"
+            ? [
+                {
+                  slug: "osmosis-and-reverse-osmosis",
+                  title: "Osmosis & Reverse Osmosis",
+                  description:
+                    "Adjust Applied Pressure (P) and Solute Concentration (C) on a 3D U-tube semipermeable membrane to observe Osmosis, Equilibrium, and Reverse Osmosis.",
                 },
               ]
             : [

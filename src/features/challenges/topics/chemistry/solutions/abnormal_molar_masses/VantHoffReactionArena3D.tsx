@@ -68,40 +68,40 @@ const DISSOCIATION_SPECS: Record<
     ionLabel: "Cl⁻",
     coreColor: "#2563eb",
     coreEmissive: "#1d4ed8",
-    coreRadius: 0.17,
+    coreRadius: 0.20,
     ionColor: "#10b981",
     ionEmissive: "#059669",
-    ionRadius: 0.21,
+    ionRadius: 0.24,
   },
   3: {
     coreLabel: "Ca²⁺",
     ionLabel: "Cl⁻",
     coreColor: "#0284c7",
     coreEmissive: "#0369a1",
-    coreRadius: 0.18,
+    coreRadius: 0.21,
     ionColor: "#10b981",
     ionEmissive: "#059669",
-    ionRadius: 0.19,
+    ionRadius: 0.22,
   },
   4: {
     coreLabel: "Al³⁺",
     ionLabel: "Cl⁻",
     coreColor: "#4f46e5",
     coreEmissive: "#4338ca",
-    coreRadius: 0.16,
+    coreRadius: 0.19,
     ionColor: "#10b981",
     ionEmissive: "#059669",
-    ionRadius: 0.18,
+    ionRadius: 0.21,
   },
   5: {
     coreLabel: "[Fe(CN)₆]⁴⁻",
     ionLabel: "K⁺",
     coreColor: "#7c3aed",
     coreEmissive: "#6d28d9",
-    coreRadius: 0.24,
+    coreRadius: 0.27,
     ionColor: "#f59e0b",
     ionEmissive: "#d97706",
-    ionRadius: 0.14,
+    ionRadius: 0.17,
   },
 };
 
@@ -303,14 +303,14 @@ function AceticAcidMonomer({ side }: { side: -1 | 1 }) {
       </mesh>
 
       {/* O - H single bond */}
-      <mesh position={[0.27, -0.21, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.02, 0.02, 0.22, 10]} />
+      <mesh position={[0.28, -0.21, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.02, 0.02, 0.24, 10]} />
         <meshStandardMaterial color="#64748b" roughness={0.32} metalness={0.3} />
       </mesh>
 
       {/* Methyl group (CH3) */}
       <mesh position={[-0.36, 0, 0]}>
-        <sphereGeometry args={[0.115, 28, 28]} />
+        <sphereGeometry args={[0.135, 28, 28]} />
         <meshPhysicalMaterial
           color="#334155"
           roughness={0.22}
@@ -323,7 +323,7 @@ function AceticAcidMonomer({ side }: { side: -1 | 1 }) {
 
       {/* Carboxyl Carbon (C) */}
       <mesh position={[0, 0, 0]}>
-        <sphereGeometry args={[0.095, 28, 28]} />
+        <sphereGeometry args={[0.112, 28, 28]} />
         <meshPhysicalMaterial
           color="#475569"
           roughness={0.22}
@@ -336,7 +336,7 @@ function AceticAcidMonomer({ side }: { side: -1 | 1 }) {
 
       {/* Carbonyl Oxygen (=O) */}
       <mesh position={[0.16, 0.21, 0]}>
-        <sphereGeometry args={[0.088, 28, 28]} />
+        <sphereGeometry args={[0.105, 28, 28]} />
         <meshPhysicalMaterial
           color="#ef4444"
           roughness={0.18}
@@ -349,7 +349,7 @@ function AceticAcidMonomer({ side }: { side: -1 | 1 }) {
 
       {/* Hydroxyl Oxygen (-O-) */}
       <mesh position={[0.16, -0.21, 0]}>
-        <sphereGeometry args={[0.088, 28, 28]} />
+        <sphereGeometry args={[0.105, 28, 28]} />
         <meshPhysicalMaterial
           color="#ef4444"
           roughness={0.18}
@@ -361,8 +361,8 @@ function AceticAcidMonomer({ side }: { side: -1 | 1 }) {
       </mesh>
 
       {/* Hydroxyl Hydrogen (H) */}
-      <mesh position={[0.38, -0.21, 0]}>
-        <sphereGeometry args={[0.062, 24, 24]} />
+      <mesh position={[0.40, -0.21, 0]}>
+        <sphereGeometry args={[0.076, 24, 24]} />
         <meshPhysicalMaterial
           color="#94a3b8"
           roughness={0.2}
@@ -488,7 +488,7 @@ function ArenaScene({
       : 8 - dimerUnits * 2 + dimerUnits;
 
   return (
-    <group position={[0, 0.1, 0]} scale={mode === "dimerization" ? 0.78 : 0.68}>
+    <group position={[0, 0.1, 0]} scale={mode === "dimerization" ? 0.78 : 0.72}>
       {mode === "dissociation"
         ? UNIT_CENTERS.map((c, idx) => (
             <DissociationUnit

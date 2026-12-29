@@ -1206,7 +1206,7 @@ export function ChallengeDispatcher({
       <div
         className={`w-full bg-[#070D1E] select-none relative ${
           isVantHoffAuto
-            ? "min-h-[737px] h-screen h-[100dvh] overflow-y-auto"
+            ? "min-h-[690px] h-screen h-[100dvh] overflow-y-auto"
             : "h-screen h-[100dvh] overflow-hidden"
         }`}
       >

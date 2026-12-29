@@ -278,11 +278,10 @@ export default function VantHoffBalanceLevel1GamePage({
 
   return (
     <div
-      className={`w-full bg-[#F8FAFC] text-[#1E293B] relative overflow-hidden select-none font-sans flex flex-col ${
-        isAutoplay
-          ? "min-h-[737px] h-full"
-          : "h-full min-h-0 rounded-3xl border border-slate-200 shadow-xl"
-      }`}
+      className={`w-full bg-[#F8FAFC] text-[#1E293B] relative overflow-hidden select-none font-sans flex flex-col ${isAutoplay
+        ? "min-h-[690px] h-full"
+        : "h-full min-h-0 rounded-3xl border border-slate-200 shadow-xl"
+        }`}
     >
       {/* ── FULL-SCREEN 3D CANVAS ─────────────────────────────────────────────── */}
       <div className="absolute inset-0 z-0 bg-[#F8FAFC]">
@@ -511,11 +510,10 @@ export default function VantHoffBalanceLevel1GamePage({
                               setObservedI(null);
                               setOpenMenu(null);
                             }}
-                            className={`w-full text-left px-3 py-1.5 rounded-xl font-bold text-xs transition-all cursor-pointer flex items-center justify-between ${
-                              isSelected
-                                ? "bg-sky-50 text-sky-700 border border-sky-200"
-                                : "text-slate-700 hover:bg-slate-100"
-                            }`}
+                            className={`w-full text-left px-3 py-1.5 rounded-xl font-bold text-xs transition-all cursor-pointer flex items-center justify-between ${isSelected
+                              ? "bg-sky-50 text-sky-700 border border-sky-200"
+                              : "text-slate-700 hover:bg-slate-100"
+                              }`}
                           >
                             <span>{opt.label}</span>
                             {isSelected && (
@@ -564,11 +562,10 @@ export default function VantHoffBalanceLevel1GamePage({
                               setObservedI(null);
                               setOpenMenu(null);
                             }}
-                            className={`w-full text-left px-3 py-1.5 rounded-xl font-bold text-xs transition-all cursor-pointer flex items-center justify-between ${
-                              isSelected
-                                ? "bg-slate-100 text-slate-900 border border-slate-300"
-                                : "text-slate-700 hover:bg-slate-100"
-                            }`}
+                            className={`w-full text-left px-3 py-1.5 rounded-xl font-bold text-xs transition-all cursor-pointer flex items-center justify-between ${isSelected
+                              ? "bg-slate-100 text-slate-900 border border-slate-300"
+                              : "text-slate-700 hover:bg-slate-100"
+                              }`}
                           >
                             <span>{cItem.label}</span>
                             {isSelected && (
@@ -607,16 +604,14 @@ export default function VantHoffBalanceLevel1GamePage({
                 type="button"
                 disabled={isAnimating}
                 onClick={handleWeighAndObserve}
-                className={`w-full py-2.5 rounded-full font-extrabold text-xs sm:text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-md cursor-pointer active:scale-95 ${
-                  isAnimating
-                    ? "bg-slate-300 text-slate-500 cursor-not-allowed"
-                    : "bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-sky-600/25"
-                }`}
+                className={`w-full py-2.5 rounded-full font-extrabold text-xs sm:text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-md cursor-pointer active:scale-95 ${isAnimating
+                  ? "bg-slate-300 text-slate-500 cursor-not-allowed"
+                  : "bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-sky-600/25"
+                  }`}
               >
                 <Play
-                  className={`w-3.5 h-3.5 fill-current ${
-                    isAnimating ? "animate-pulse" : ""
-                  }`}
+                  className={`w-3.5 h-3.5 fill-current ${isAnimating ? "animate-pulse" : ""
+                    }`}
                 />
                 <span>{isAnimating ? "WEIGHING..." : "WEIGH & OBSERVE"}</span>
               </button>
@@ -689,22 +684,20 @@ export default function VantHoffBalanceLevel1GamePage({
               <button
                 type="button"
                 onClick={() => setAutoMode("dissociation")}
-                className={`px-3 py-1 rounded-full text-xs font-extrabold transition-all cursor-pointer ${
-                  autoMode === "dissociation"
-                    ? "bg-[#0284C7] text-white shadow-xs"
-                    : "text-slate-600 hover:bg-slate-100"
-                }`}
+                className={`px-3 py-1 rounded-full text-xs font-extrabold transition-all cursor-pointer ${autoMode === "dissociation"
+                  ? "bg-[#0284C7] text-white shadow-xs"
+                  : "text-slate-600 hover:bg-slate-100"
+                  }`}
               >
                 Dissociation (Water)
               </button>
               <button
                 type="button"
                 onClick={() => setAutoMode("dimerization")}
-                className={`px-3 py-1 rounded-full text-xs font-extrabold transition-all cursor-pointer ${
-                  autoMode === "dimerization"
-                    ? "bg-violet-600 text-white shadow-xs"
-                    : "text-slate-600 hover:bg-slate-100"
-                }`}
+                className={`px-3 py-1 rounded-full text-xs font-extrabold transition-all cursor-pointer ${autoMode === "dimerization"
+                  ? "bg-violet-600 text-white shadow-xs"
+                  : "text-slate-600 hover:bg-slate-100"
+                  }`}
               >
                 Dimerization (Benzene)
               </button>

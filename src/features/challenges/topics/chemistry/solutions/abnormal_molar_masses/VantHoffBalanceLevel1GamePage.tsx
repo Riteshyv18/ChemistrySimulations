@@ -278,8 +278,10 @@ export default function VantHoffBalanceLevel1GamePage({
 
   return (
     <div
-      className={`w-full bg-[#F8FAFC] text-[#1E293B] relative overflow-hidden select-none font-sans rounded-3xl border border-slate-200 shadow-xl flex flex-col ${
-        isAutoplay ? "min-h-[737px] h-full" : "h-full min-h-0"
+      className={`w-full bg-[#F8FAFC] text-[#1E293B] relative overflow-hidden select-none font-sans flex flex-col ${
+        isAutoplay
+          ? "min-h-[737px] h-full"
+          : "h-full min-h-0 rounded-3xl border border-slate-200 shadow-xl"
       }`}
     >
       {/* ── FULL-SCREEN 3D CANVAS ─────────────────────────────────────────────── */}

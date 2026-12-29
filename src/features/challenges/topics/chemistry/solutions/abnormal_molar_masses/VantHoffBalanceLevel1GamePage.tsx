@@ -277,7 +277,11 @@ export default function VantHoffBalanceLevel1GamePage({
     CONDITION_OPTIONS.find((c) => c.id === condition)?.label || condition;
 
   return (
-    <div className="w-full h-full min-h-0 bg-[#F8FAFC] text-[#1E293B] relative overflow-hidden select-none font-sans rounded-3xl border border-slate-200 shadow-xl flex flex-col">
+    <div
+      className={`w-full bg-[#F8FAFC] text-[#1E293B] relative overflow-hidden select-none font-sans rounded-3xl border border-slate-200 shadow-xl flex flex-col ${
+        isAutoplay ? "min-h-[737px] h-full" : "h-full min-h-0"
+      }`}
+    >
       {/* ── FULL-SCREEN 3D CANVAS ─────────────────────────────────────────────── */}
       <div className="absolute inset-0 z-0 bg-[#F8FAFC]">
         {isAutoplay ? (

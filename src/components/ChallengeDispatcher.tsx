@@ -1197,9 +1197,19 @@ export function ChallengeDispatcher({
   const isMotLevel2 = isMot && isLevel2;
   const isMotLevel3 = isMot && isLevel3;
 
+  const isVantHoffAuto =
+    isAbnormalMolarMasses &&
+    (normDifficulty === "autoplay" || normDifficulty === "auto");
+
   return (
     <CanvasErrorBoundary>
-      <div className="w-full h-screen h-[100dvh] overflow-hidden bg-[#070D1E] select-none relative">
+      <div
+        className={`w-full bg-[#070D1E] select-none relative ${
+          isVantHoffAuto
+            ? "min-h-[737px] h-screen h-[100dvh] overflow-y-auto"
+            : "h-screen h-[100dvh] overflow-hidden"
+        }`}
+      >
         {/* ─── TOP LEFT CANVAS: EXIT BUTTON (For full-screen canvases without integrated header) ─── */}
         {showExitButton && !isAromaticEas && !isAlkyneReactions && !isAlkeneAddition && !isAlkaneHalogenation && !isCarboxylicAcidityHvz && !isAldolCannizzaro && !isQualitativeTests && !isCarbonylStructureDimerization && !isNucleophilicAddition && !isCrystalPacking && !isUnitCellBuilder && !isSolidStateClassification && !isRefiningOfMetals && !isReductionExtraction && !isCrushingRoastingCalcination && !isOreConcentration && !isGibbsFreeEnergy && !isEntropy && !isHesssLaw && !isEnthalpyHeatCapacity && !isFirstLawThermodynamics && !isSolubilityProduct && !isIonicEquilibrium && !isLeChatelier && !isEquilibriumConstant && !isChemicalEquilibrium && !isCollisionTheory && !isReactionRateControl && !isActivationEnergy && !isRateLawHalfLife && !isIntroductionToSolution && !isTypesOfSolutions && !isSolubility && !isHenrysLaw && !isIdealNonIdeal && !isAbnormalMolarMasses && !isConcentrationTerms && !isRaoultsLaw && !isColligativeProperties && !isOsmoticPressure && !isSolutions && !isGalvanicCell && !isElectronIonFlow && !isElectrodePotential && !isElectrolysis && !isDualNature && !isAtomicOrbitals && !isElectronicConfig && !isBohr && !isVsepr && !isQuantumNumbers && !isHybridizationLevel1 && !isHybridizationLevel2 && !isHybridizationLevel3 && !isMotLevel1 && !isMotLevel2 && !isMotLevel3 && (
           <div className="absolute top-0.9 sm:top-1.6 left-2 sm:left-3.5 z-[60] pointer-events-auto">

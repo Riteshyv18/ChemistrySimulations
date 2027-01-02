@@ -58,7 +58,10 @@ export default async function TopicPage({ params }: PageProps) {
         }
       />
 
-      {topic.topicId === "11" || topic.topicId === "106" || topic.topicId === "12" ? (
+      {topic.topicId === "11" ||
+      topic.topicId === "106" ||
+      topic.topicId === "12" ||
+      topic.topicId === "101" ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 mb-8">
           {(topic.topicId === "106"
             ? [
@@ -76,6 +79,15 @@ export default async function TopicPage({ params }: PageProps) {
                   title: "Osmosis & Reverse Osmosis",
                   description:
                     "Adjust Applied Pressure (P) and Solute Concentration (C) on a 3D U-tube semipermeable membrane to observe Osmosis, Equilibrium, and Reverse Osmosis.",
+                },
+              ]
+            : topic.topicId === "101"
+            ? [
+                {
+                  slug: "solute-and-solvent",
+                  title: "Solute vs. Solvent in Solutions",
+                  description:
+                    "Identify the Solvent and Solute in binary mixtures, or drag the Ethanol–Water ratio slider live to watch their roles flip at 50%.",
                 },
               ]
             : [

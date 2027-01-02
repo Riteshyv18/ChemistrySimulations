@@ -1198,7 +1198,10 @@ export function ChallengeDispatcher({
   const isMotLevel3 = isMot && isLevel3;
 
   const isVantHoffAuto =
-    (isAbnormalMolarMasses || isOsmoticPressure || isColligativeProperties) &&
+    (isAbnormalMolarMasses ||
+      isOsmoticPressure ||
+      isColligativeProperties ||
+      isIntroductionToSolution) &&
     (normDifficulty === "autoplay" || normDifficulty === "auto");
 
   return (

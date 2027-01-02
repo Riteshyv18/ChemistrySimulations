@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 
 import { exitSimulation } from '@/lib/mobileBridge';
+import EthanolWaterChamber3D from './EthanolWaterChamber3D';
 
 type ComponentChoice = 'A' | 'B';
 
@@ -342,7 +343,10 @@ export default function IntroductionToSolutionLevel1GamePage({
   difficulty?: string;
   onExit?: () => void;
 }) {
-  const [gameStarted, setGameStarted] = useState(false);
+  const isAutoplay = difficulty === 'autoplay' || difficulty === 'auto';
+  const [ethanolPct, setEthanolPct] = useState<number>(20);
+
+  const [gameStarted, setGameStarted] = useState(isAutoplay);
   const [introStep, setIntroStep] = useState<'mission' | 'instructions'>('mission');
 
   const [stages, setStages] = useState<StageEntry[]>(() =>
@@ -367,8 +371,25 @@ export default function IntroductionToSolutionLevel1GamePage({
   }, []);
 
   const currentStage = stages[stageIndex] || stages[0];
-  const activeMixture =
-    SOLUTE_SOLVENT_MIXTURES.find((m) => m.id === currentStage.id) || SOLUTE_SOLVENT_MIXTURES[0];
+  const waterPct = 100 - ethanolPct;
+  const autoMixture: BinaryMixture = {
+    id: 'etoh80',
+    shortLabel: `${ethanolPct}% EtOH`,
+    title: `${ethanolPct}% Ethanol + ${waterPct}% Water`,
+    stateLabel: 'Homogeneous Liquid Solution',
+    compA: { name: 'Ethanol', pct: ethanolPct, color: '#8b5cf6' },
+    compB: { name: 'Water', pct: waterPct, color: '#0284C7' },
+    solvent: ethanolPct >= 50 ? 'A' : 'B',
+    reason:
+      ethanolPct > 50
+        ? `Ethanol (${ethanolPct}%) is in larger quantity, so Ethanol is the Solvent and Water (${waterPct}%) is the Solute!`
+        : ethanolPct < 50
+        ? `Water (${waterPct}%) is in larger quantity, so Water is the Solvent and Ethanol (${ethanolPct}%) is the Solute!`
+        : 'Equal 50%–50% mixture: neither component is in excess!',
+  };
+  const activeMixture = isAutoplay
+    ? autoMixture
+    : SOLUTE_SOLVENT_MIXTURES.find((m) => m.id === currentStage.id) || SOLUTE_SOLVENT_MIXTURES[0];
   const targetComp =
     currentStage.askComp === 'A' ? activeMixture.compA : activeMixture.compB;
   const expectedRole: 'solvent' | 'solute' =
@@ -426,36 +447,46 @@ export default function IntroductionToSolutionLevel1GamePage({
   };
 
   return (
-    <div className="w-full h-full min-h-0 bg-[#F8FAFC] text-[#1E293B] relative overflow-hidden select-none font-sans rounded-3xl border border-slate-200 shadow-xl flex flex-col">
+    <div
+      className={`w-full bg-[#F8FAFC] text-[#1E293B] relative overflow-hidden select-none font-sans flex flex-col ${
+        isAutoplay
+          ? 'min-h-[690px] h-full'
+          : 'h-full min-h-0 rounded-3xl border border-slate-200 shadow-xl'
+      }`}
+    >
       {/* ── FULL-SCREEN 3D CANVAS ─────────────────────────────────────────────── */}
       <div className="absolute inset-0 z-0 bg-[#F8FAFC]">
-        <Canvas camera={{ position: [0, 0.5, 9.5], fov: 44 }}>
-          <color attach="background" args={['#F8FAFC']} />
-          <ambientLight intensity={0.85} />
-          <directionalLight position={[5, 8, 6]} intensity={1.15} />
-          <directionalLight position={[-5, 4, -4]} intensity={0.45} />
-          <pointLight position={[0, 1.5, 3]} intensity={0.45} color="#38bdf8" />
+        {isAutoplay ? (
+          <EthanolWaterChamber3D ethanolPct={ethanolPct} />
+        ) : (
+          <Canvas camera={{ position: [0, 0.5, 9.5], fov: 44 }}>
+            <color attach="background" args={['#F8FAFC']} />
+            <ambientLight intensity={0.85} />
+            <directionalLight position={[5, 8, 6]} intensity={1.15} />
+            <directionalLight position={[-5, 4, -4]} intensity={0.45} />
+            <pointLight position={[0, 1.5, 3]} intensity={0.45} color="#38bdf8" />
 
-          <RatioVessel3D
-            mixture={activeMixture}
-            showRatio={showRatio}
-            isVerified={isVerified}
-            stageIndex={stageIndex}
-            showLabels={gameStarted}
-          />
+            <RatioVessel3D
+              mixture={activeMixture}
+              showRatio={showRatio}
+              isVerified={isVerified}
+              stageIndex={stageIndex}
+              showLabels={gameStarted}
+            />
 
-          <OrbitControls
-            enablePan={false}
-            minDistance={6}
-            maxDistance={13}
-            enableDamping
-            dampingFactor={0.07}
-          />
-        </Canvas>
+            <OrbitControls
+              enablePan={false}
+              minDistance={6}
+              maxDistance={13}
+              enableDamping
+              dampingFactor={0.07}
+            />
+          </Canvas>
+        )}
       </div>
 
       {/* ── SCREEN 1: INTRO MISSION & INSTRUCTIONS OVERLAY ───────────────────── */}
-      {!gameStarted && (
+      {!isAutoplay && !gameStarted && (
         <div className="absolute inset-0 z-40 flex flex-col justify-between p-2 sm:p-4 bg-white/95 backdrop-blur-md overflow-y-auto">
           <div className="w-full flex items-center justify-between z-10 shrink-0">
             <button
@@ -583,7 +614,96 @@ export default function IntroductionToSolutionLevel1GamePage({
       )}
 
       {/* ── SCREEN 2: ACTIVE 3D SIMULATION HUD OVERLAY ──────────────────────── */}
-      {gameStarted && (
+      {gameStarted && isAutoplay && (
+        <div className="absolute inset-0 z-20 pointer-events-none flex flex-col justify-between p-3 sm:p-4">
+          {/* Top Live Role-Flipper Badges */}
+          <div className="w-full max-w-md mx-auto pointer-events-auto space-y-2">
+            <div className="grid grid-cols-2 gap-2">
+              <div
+                className={`rounded-2xl px-3 py-2 border shadow-sm transition-all ${
+                  ethanolPct > 50
+                    ? 'bg-violet-600 text-white border-violet-500 shadow-violet-600/20'
+                    : ethanolPct === 50
+                    ? 'bg-amber-50 text-amber-900 border-amber-300'
+                    : 'bg-white/95 text-slate-800 border-slate-200'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs font-extrabold flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-violet-400 ring-1 ring-black/15" />
+                    Ethanol
+                  </span>
+                  <span className="text-xs font-mono font-black">{ethanolPct}%</span>
+                </div>
+                <div className="mt-1 text-[10px] font-black uppercase tracking-wider">
+                  {ethanolPct > 50
+                    ? 'Solvent (Larger %)'
+                    : ethanolPct < 50
+                    ? 'Solute (Smaller %)'
+                    : 'Equal (50%)'}
+                </div>
+              </div>
+
+              <div
+                className={`rounded-2xl px-3 py-2 border shadow-sm transition-all ${
+                  waterPct > 50
+                    ? 'bg-[#0284C7] text-white border-sky-500 shadow-sky-600/20'
+                    : waterPct === 50
+                    ? 'bg-amber-50 text-amber-900 border-amber-300'
+                    : 'bg-white/95 text-slate-800 border-slate-200'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs font-extrabold flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-sky-300 ring-1 ring-black/15" />
+                    Water
+                  </span>
+                  <span className="text-xs font-mono font-black">{waterPct}%</span>
+                </div>
+                <div className="mt-1 text-[10px] font-black uppercase tracking-wider">
+                  {waterPct > 50
+                    ? 'Solvent (Larger %)'
+                    : waterPct < 50
+                    ? 'Solute (Smaller %)'
+                    : 'Equal (50%)'}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Ethanol-Water Ratio Slider */}
+          <div className="w-full max-w-md mx-auto pointer-events-auto">
+            <div className="bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-xl rounded-3xl px-4 py-3.5 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-black uppercase tracking-wider text-violet-700">
+                  Ethanol Ratio
+                </span>
+                <span className="text-xs font-mono font-black text-slate-800 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-md">
+                  {ethanolPct}% EtOH : {waterPct}% H₂O
+                </span>
+              </div>
+              <input
+                type="range"
+                min="10"
+                max="90"
+                step="5"
+                value={ethanolPct}
+                onChange={(e) => setEthanolPct(parseInt(e.target.value, 10))}
+                className="w-full h-2 bg-violet-100 accent-violet-600 rounded-lg appearance-none cursor-pointer"
+              />
+              <div className="text-[11px] font-semibold text-slate-600 text-center">
+                {ethanolPct === 50
+                  ? '50%–50% equal ratio — slide past 50% to flip Solvent & Solute!'
+                  : ethanolPct > 50
+                  ? 'Ethanol > 50%, so Ethanol is the Solvent and Water is the Solute!'
+                  : 'Water > 50%, so Water is the Solvent and Ethanol is the Solute!'}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {gameStarted && !isAutoplay && (
         <div className="absolute inset-0 z-20 pointer-events-none flex flex-col justify-between p-2.5 sm:p-3.5">
           {/* Top Toolbar + Correct Badge */}
           <div className="space-y-2 pointer-events-auto">
